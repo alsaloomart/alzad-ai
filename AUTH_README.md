@@ -56,7 +56,7 @@ The sign-in button already loads `msal-browser` from Microsoft’s CDN and uses 
 
 أما بطاقة **إدارات وأقسام الجمعية** في القائمة، فيظهر منها للموظف إدارته أو قسمه فقط (مع الإدارة الأم للسياق إن كان تابعًا لقسم). أدوات أخصائي الإعلام (حركات الشعار، موشن الزاد، كليشة الختام، حركة الباركود QR، عدّاد الأرقام، مكتبة الحركات) تظهر فقط تحت **قسم الإعلام** لمن صلاحيته تشمل هذا القسم. المشرف العام / مدير النظام (`role: admin` أو `userDepartments[email] = '*'`) يرى كل الإدارات والأقسام. فتح رابط غير مصرّح به (هاش `#dept-…` أو `#sec-…` أو أدوات الإعلام) يعيد المستخدم إلى `#chat`.
 
-في شاشة الدخول يوجد حقل **تابع لإدارة / قسم**. في وضع العرض يمكن اختيار الإدارة من القائمة. عند الربط الحي عبر Entra، تعيين البريد في `userDepartments` هو المرجع ويتجاوز اختيار القائمة.
+في شاشة الدخول حقلان: **اختر نوع إدارتك** (الإدارات الست أو المشرف العام) ثم **اختر القسم** (يُعبّأ تلقائيًا حسب الإدارة). إدارة الرعاية والتمكين يتبعها: قسم الرعاية، وقسم التمكين، وقسم إسناد ونمو. اختيار قسم يعطي صلاحية ذلك القسم فقط، واختيار «الإدارة كاملة (جميع الأقسام)» يعطي الإدارة وأقسامها التابعة، وللإدارات بلا أقسام يظهر «لا توجد أقسام فرعية (الإدارة كاملة)»، وللمشرف «جميع الأقسام». عند الربط الحي عبر Entra، تعيين البريد في `userDepartments` هو المرجع ويتجاوز اختيار القائمتين.
 
 في `AUTH_CONFIG` داخل `index.html`:
 
@@ -87,5 +87,8 @@ userDepartments: {
 
 ## Department permissions for the IT developer
 
-Map each employee’s Outlook email in `AUTH_CONFIG.userDepartments` to a department/section id from `departmentPermissions` (`dept-care`, `dept-comm`, `sec-media`, `sec-pr`, `sec-fundraising`, `dept-solidarity`, `sec-community`, `sec-volunteer`, `dept-admin`, `sec-it`, `dept-finance`, `dept-thameen`). Use `'*'` for a supervisor who should see every department. This mapping overrides the login-screen dropdown once Entra sign-in is live. Shared general sections stay visible to every signed-in user; media specialist tools stay under `sec-media` only. Unauthorized `#dept-*` / `#sec-*` (and media tool) hashes redirect to `#chat`.
+Map each employee’s Outlook email in `AUTH_CONFIG.userDepartments` to a department/section id from `departmentPermissions` (`dept-care`, `sec-care`, `sec-empower`, `sec-growth`, `dept-comm`, `sec-media`, `sec-pr`, `sec-fundraising`, `dept-solidarity`, `sec-community`, `sec-volunteer`, `dept-admin`, `sec-it`, `dept-finance`, `dept-thameen`). Use `'*'` for a supervisor who should see every department. This mapping overrides the login-screen dropdown once Entra sign-in is live. Shared general sections stay visible to every signed-in user; media specialist tools stay under `sec-media` only. Unauthorized `#dept-*` / `#sec-*` (and media tool) hashes redirect to `#chat`.
 
+## صلاحية قسم الإعلام الكاملة (`fullAccessScopes`)
+
+موظفو **قسم الإعلام** (`sec-media`) صانعو هذه المنصة، ولهم صلاحية كاملة مثل المشرف العام (`*`): كل الإدارات والأقسام في القائمة، وكل مساحات العمل والروابط، وكامل بحث المساعد الذكي وقوالب الإدارات. يُضبط ذلك في `AUTH_CONFIG.fullAccessScopes: ['*', 'sec-media']`. بقية الأقسام تبقى على نطاقها (دليل الهوية + إدارتها/قسمها فقط). حركات الشعار وموشن الزاد ومكتبة الحركات أصبحت ضمن **دليل الهوية** العام لجميع الموظفين، بينما كليشة الختام وحركة الباركود QR وعدّاد الأرقام تبقى تحت قسم الإعلام.

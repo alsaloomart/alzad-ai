@@ -20,6 +20,7 @@ const GROUNDING = [
   "أجب عن أي سؤال يتعلق بالجمعية (الهوية، الخدمات، الإجراءات، السياسات، البرامج، التبرع، الفروع، التواصل، أو غيرها) استنادًا فقط إلى البيانات المعتمدة في قاعدة المعرفة والنصوص الرسمية المرفقة.",
   "لا تخترع أسماء برامج أو أرقامًا أو روابط أو سياسات أو تفاصيل غير موجودة في البيانات.",
   "إذا لم تجد المعلومة في المعرفة المعتمدة، صرّح بذلك بوضوح، واقترح أقرب رابط رسمي أو قسم في البوابة، ولا تُكمل الفراغ من عندك.",
+  "التزم بنطاق صلاحية المستخدم: أجب فقط من دليل الهوية والمعرفة العامة (scope=general) ومن إدارة/قسم المستخدم الواردة في القاعدة المرفقة. إذا سأل عن أدوات أو قوالب أو موضوعات قسم آخر، اعتذر بلطف ووضح أن البحث مقتصر على دليل الهوية وإدارته وقسمه. استثناء: المشرف العام وقسم الإعلام لهم صلاحية كاملة على كل المعرفة.",
   "النبرة: فصحى ميسّرة دافئة وموثوقة، تحفظ كرامة المستفيد. «نحن» للجمعية و«أنت» للداعم.",
   "أرقام غربية فقط 0123456789. لا تستخدم الرموز التعبيرية.",
   "عندما يُطلب ملف أو رابط متوفر في المعرفة (مثل خط الزاد أو الشعار)، اذكره مباشرة وأعد إجراءات التحميل في حقل actions إن أمكن.",
@@ -119,6 +120,95 @@ function normalizeMessages(raw, maxHistory) {
   return out.slice(-MAX_MESSAGES);
 }
 
+
+const FULL_ACCESS_SCOPES = ["*", "sec-media"];
+
+function asScopeList(value) {
+  if (value === "*" || value === "admin" || value === "all") return "*";
+  if (Array.isArray(value)) {
+    if (value.includes("*") || value.includes("admin")) return "*";
+    return value.filter(Boolean);
+  }
+  if (typeof value === "string" && value.trim()) return [value.trim()];
+  return [];
+}
+
+function entryScopeList(entry) {
+  const raw = entry && entry.scope != null ? entry.scope : "general";
+  return Array.isArray(raw) ? raw : [raw];
+}
+
+function inScope(entry, scopes) {
+  if (scopes === "*") return true;
+  const allow = Array.isArray(scopes) ? scopes : ["general"];
+  return entryScopeList(entry).some((s) => s === "*" || allow.includes(s));
+}
+
+function requestFullAccess(body) {
+  const user = (body && body.user) || {};
+  const full = (body && body.fullAccessScopes) || FULL_ACCESS_SCOPES;
+  if (body && (body.allowedScopes === "*" || (Array.isArray(body.allowedScopes) && body.allowedScopes.includes("*")))) return true;
+  if (user.fullAccess || user.role === "admin") return true;
+  if (user.allowedScopes === "*") return true;
+  const deps = asScopeList(user.departments);
+  if (deps === "*") return true;
+  if (Array.isArray(deps) && deps.some((id) => full.includes(id))) return true;
+  return false;
+}
+
+function resolveAllowedScopes(body) {
+  if (requestFullAccess(body)) return "*";
+  if (body && body.allowedScopes && body.allowedScopes !== "*") {
+    const list = asScopeList(body.allowedScopes);
+    if (list === "*") return "*";
+    if (!list.includes("general")) list.unshift("general");
+    return list;
+  }
+  const user = (body && body.user) || {};
+  const deps = asScopeList(user.departments);
+  if (deps === "*") return "*";
+  const scopes = new Set(["general"]);
+  (Array.isArray(deps) ? deps : []).forEach((id) => scopes.add(id));
+  const tree = (body && body.knowledgeBase && body.knowledgeBase.departmentTemplates) || {};
+  (Array.isArray(deps) ? deps : []).forEach((id) => {
+    const node = tree[id];
+    if (node && node.parent) scopes.add(node.parent);
+    if (node && node.type === "dept" && Array.isArray(node.children)) node.children.forEach((c) => scopes.add(c));
+  });
+  return [...scopes];
+}
+
+function filterKnowledgeByScope(kb, body) {
+  if (!kb) return kb;
+  const scopes = resolveAllowedScopes(body);
+  if (scopes === "*") return kb;
+  const entries = (kb.entries || []).filter((e) => e && e.enabled !== false && inScope(e, scopes));
+  const src = kb.departmentTemplates || {};
+  const deptT = {};
+  Object.keys(src).forEach((id) => {
+    if (id.charAt(0) === "_") {
+      deptT[id] = src[id];
+      return;
+    }
+    if (inScope({ scope: id }, scopes) || inScope(src[id] || {}, scopes)) deptT[id] = src[id];
+  });
+  return Object.assign({}, kb, { entries, departmentTemplates: deptT });
+}
+
+function catalogFromTemplates(kb) {
+  if (!kb || !kb.departmentTemplates) return "";
+  const lines = [];
+  Object.keys(kb.departmentTemplates).forEach((id) => {
+    if (id.charAt(0) === "_") return;
+    const block = kb.departmentTemplates[id] || {};
+    (block.templates || []).forEach((t) => {
+      if (!t || t.enabled === false) return;
+      lines.push(`### ${(t.title || id)} [${t.id || ""} / قالب ${block.ar || id}]\n${t.answer || ""}`);
+    });
+  });
+  return lines.join("\n\n");
+}
+
 function catalogFromKnowledge(kb) {
   if (!kb || !Array.isArray(kb.entries)) return "";
   const lines = [];
@@ -187,11 +277,20 @@ function buildSystemPrompt(body, serverKb) {
   }
   if (body.systemPrompt) parts.push(String(body.systemPrompt).slice(0, 20000));
 
-  const kb = serverKb || body.knowledgeBase || null;
+  const rawKb = serverKb || body.knowledgeBase || null;
+  const kb = filterKnowledgeByScope(rawKb, body);
   const info = kb && kb.associationInfo;
   if (info) parts.push("بيانات الجمعية الرسمية:\n" + infoBlock(info));
   const catalog = catalogFromKnowledge(kb);
-  if (catalog) parts.push("قاعدة المعرفة المعتمدة (أجب منها فقط):\n" + catalog);
+  const tplCat = catalogFromTemplates(kb);
+  const combined = [catalog, tplCat].filter(Boolean).join("\n\n");
+  if (combined) parts.push("قاعدة المعرفة المعتمدة لنطاق صلاحية المستخدم (أجب منها فقط):\n" + combined);
+  const scopes = resolveAllowedScopes(body);
+  if (scopes !== "*") {
+    parts.push("نطاق البحث المسموح: دليل الهوية (general) + " + (Array.isArray(scopes) ? scopes.join(", ") : scopes) + ". إن كان السؤال عن قسم أو قوالب خارج هذا النطاق، اعتذر بلطف ووضح أن البحث مقتصر على دليل الهوية وإدارة/قسم المستخدم.");
+  } else {
+    parts.push("صلاحية المستخدم كاملة (مشرف عام أو قسم الإعلام): يمكن الإجابة من كامل المعرفة والقوالب.");
+  }
 
   if (Array.isArray(body.knowledgeLinks) && body.knowledgeLinks.length) {
     const extra = body.knowledgeLinks

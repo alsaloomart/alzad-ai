@@ -112,7 +112,8 @@
           "action": "section",
           "primary": true
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "logo",
@@ -199,7 +200,8 @@
           "action": "section",
           "primary": true
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "lguide",
@@ -234,7 +236,8 @@
           "url": "assets/guide.pdf",
           "action": "download"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "colors",
@@ -267,7 +270,8 @@
           "url": "#colors",
           "action": "section"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "icons",
@@ -290,7 +294,8 @@
           "url": "#icons",
           "action": "section"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "cert",
@@ -313,7 +318,8 @@
           "url": "#cert",
           "action": "section"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "condo",
@@ -335,33 +341,29 @@
           "url": "#condo",
           "action": "section"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
-      "id": "media-tools",
-      "category": "media",
-      "title": "أدوات أخصائي الإعلام",
+      "id": "brand-motion",
+      "category": "identity",
+      "scope": "general",
+      "title": "حركات الشعار وموشن الزاد ومكتبة الحركات",
       "keywords": [
-        "اعلام",
-        "ادوات الاعلام",
-        "اخصائي الاعلام",
         "حركات الشعار",
+        "حركه الشعار",
         "موشن",
         "موشن الزاد",
-        "كليشه",
-        "كليشه الختام",
-        "باركود",
-        "qr",
-        "عداد",
-        "عداد الارقام",
         "مكتبه الحركات",
         "فاصل الشعار",
         "bumper",
         "lgm",
         "motion",
-        "endcard"
+        "mlib",
+        "حركة الشعار",
+        "الحركات"
       ],
-      "answer": "أدوات أخصائي الإعلام موجودة في البوابة تحت قسم الإعلام (إدارة الاتصال المؤسسي).\n\nأدوات أخصائي الإعلام في البوابة تساعدك على إنتاج مواد متحركة وثابتة بهوية الزاد دون الخروج عن الدليل:\n• حركات الشعار: شعار متحرك بألوان ومقاسات معتمدة، مع إمكانية التحميل كفيديو أو صور متسلسلة أو GIF أو SVG.\n• موشن الزاد: مشاهد وحركات جاهزة بنمط الجمعية.\n• كليشة الختام: الكليشة الرسمية الشفافة للستوري والفيديو (الشعار أسفل اليمين والكليشة أسفل اليسار).\n• حركة الباركود QR: توليد باركود متحرك، والنص الافتراضي «موقعنا الإلكتروني» وalzaad.org.sa.\n• عدّاد الأرقام: عداد بصري لأرقام الجمعية المؤكدة فقط.\n• مكتبة الحركات: كل الحركات في مكان واحد.\n\nهذه الأدوات للتصدير والتصميم داخل البوابة، وليست بديلًا عن تأكيد أي رقم أو إحصائية من الجمعية قبل النشر.",
+      "answer": "حركات الشعار وموشن الزاد ومكتبة الحركات جزء من دليل هوية جمعية الزاد في البوابة، ومتاحة لجميع الإدارات والأقسام:\n• حركات الشعار: شعار متحرك بألوان ومقاسات معتمدة، مع إمكانية التحميل كفيديو أو صور متسلسلة أو GIF أو SVG.\n• موشن الزاد: مشاهد وحركات جاهزة بنمط الجمعية.\n• مكتبة الحركات: كل الحركات في مكان واحد.\n\nهذه الأدوات للتصدير والتصميم داخل البوابة بهوية الزاد المعتمدة.",
       "links": [
         {
           "label": "حركات الشعار",
@@ -373,6 +375,31 @@
           "url": "#motion",
           "action": "section"
         },
+        {
+          "label": "مكتبة الحركات",
+          "url": "#mlib",
+          "action": "section"
+        }
+      ]
+    },
+    {
+      "id": "media-tools",
+      "category": "media",
+      "title": "أدوات قسم الإعلام",
+      "keywords": [
+        "كليشه",
+        "كليشه الختام",
+        "باركود",
+        "qr",
+        "عداد",
+        "عداد الارقام",
+        "ادوات قسم الاعلام",
+        "endcard",
+        "counter",
+        "كليشة"
+      ],
+      "answer": "أدوات قسم الإعلام الخاصة في البوابة (لفريق قسم الإعلام):\n• كليشة الختام: الكليشة الرسمية الشفافة للستوري والفيديو (الشعار أسفل اليمين والكليشة أسفل اليسار).\n• حركة الباركود QR: توليد باركود متحرك، والنص الافتراضي «موقعنا الإلكتروني» وalzaad.org.sa.\n• عدّاد الأرقام: عداد بصري لأرقام الجمعية المؤكدة فقط.\n\nحركات الشعار وموشن الزاد ومكتبة الحركات أصبحت ضمن دليل الهوية ومتاحة لجميع الأقسام.",
+      "links": [
         {
           "label": "كليشة الختام",
           "url": "#endcard",
@@ -387,13 +414,9 @@
           "label": "عدّاد الأرقام",
           "url": "#counter",
           "action": "section"
-        },
-        {
-          "label": "مكتبة الحركات",
-          "url": "#mlib",
-          "action": "section"
         }
-      ]
+      ],
+      "scope": "sec-media"
     },
     {
       "id": "prompt",
@@ -439,7 +462,8 @@
           "url": "assets/fonts-itf-huwiya.zip",
           "action": "download"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "contact",
@@ -504,7 +528,8 @@
           "url": "#about",
           "action": "section"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "about",
@@ -538,7 +563,8 @@
           "url": "https://alzaad.org.sa",
           "action": "external"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "voice",
@@ -572,7 +598,8 @@
           "url": "https://alzaad.org.sa",
           "action": "external"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "id": "departments",
@@ -597,13 +624,35 @@
         "التقني",
         "الشؤون الماليه",
         "ثمين",
-        "ادارة ثمين"
+        "ادارة ثمين",
+        "قسم الرعايه",
+        "الرعاية",
+        "قسم التمكين",
+        "التمكين",
+        "اسناد ونمو",
+        "إسناد ونمو",
+        "قسم اسناد"
       ],
-      "answer": "الهيكل التنظيمي لإدارات وأقسام جمعية الزاد المعتمد في البوابة:\n\n1. إدارة الرعاية والتمكين.\n2. إدارة الاتصال المؤسسي، ويتبعها: قسم الإعلام، وقسم العلاقات والشراكات، وقسم تنمية الموارد.\n3. إدارة التكافل المجتمعي، ويتبعها: قسم المجتمعي، وقسم التطوع.\n4. إدارة الشؤون الإدارية، ويتبعها: القسم التقني.\n5. إدارة الشؤون المالية.\n6. إدارة ثمين.\n\nلكل إدارة وقسم في البوابة مساحة عمل خاصة، جاهزة لإضافة الأقسام والأدوات الداخلية لاحقًا حسب طلب الإدارة. قسم الإعلام يرتبط بأدوات الهوية والإعلام في البوابة، والقسم التقني يتولى تهيئة المساعد الذكي وإعدادات البوابة (AUTH_CONFIG وZAD_CHAT_CONFIG وملف knowledge-base.json).",
+      "answer": "الهيكل التنظيمي لإدارات وأقسام جمعية الزاد المعتمد في البوابة:\n\n1. إدارة الرعاية والتمكين، ويتبعها: قسم الرعاية، وقسم التمكين، وقسم إسناد ونمو.\n2. إدارة الاتصال المؤسسي، ويتبعها: قسم الإعلام، وقسم العلاقات والشراكات، وقسم تنمية الموارد.\n3. إدارة التكافل المجتمعي، ويتبعها: قسم المجتمعي، وقسم التطوع.\n4. إدارة الشؤون الإدارية، ويتبعها: القسم التقني.\n5. إدارة الشؤون المالية.\n6. إدارة ثمين.\n\nلكل إدارة وقسم في البوابة مساحة عمل خاصة، جاهزة لإضافة الأقسام والأدوات الداخلية لاحقًا حسب طلب الإدارة. قسم الإعلام يرتبط بأدوات الهوية والإعلام في البوابة، والقسم التقني يتولى تهيئة المساعد الذكي وإعدادات البوابة (AUTH_CONFIG وZAD_CHAT_CONFIG وملف knowledge-base.json).",
       "links": [
         {
           "label": "إدارة الرعاية والتمكين",
           "url": "#dept-care",
+          "action": "section"
+        },
+        {
+          "label": "قسم الرعاية",
+          "url": "#sec-care",
+          "action": "section"
+        },
+        {
+          "label": "قسم التمكين",
+          "url": "#sec-empower",
+          "action": "section"
+        },
+        {
+          "label": "قسم إسناد ونمو",
+          "url": "#sec-growth",
           "action": "section"
         },
         {
@@ -661,7 +710,8 @@
           "url": "#dept-thameen",
           "action": "section"
         }
-      ]
+      ],
+      "scope": "general"
     }
   ],
   "entryTemplates": [
@@ -684,7 +734,8 @@
           "url": "https://alzaad.org.sa/",
           "action": "external"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "enabled": false,
@@ -705,7 +756,8 @@
           "url": "https://alzaad.org.sa/",
           "action": "external"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "enabled": false,
@@ -726,7 +778,8 @@
           "url": "assets/your-file.pdf",
           "action": "download"
         }
-      ]
+      ],
+      "scope": "general"
     },
     {
       "enabled": false,
@@ -740,7 +793,8 @@
         "مواعيد العمل"
       ],
       "answer": "اسم الفرع، العنوان، ساعات العمل، ورقم التواصل المعتمد إن وُجد.",
-      "links": []
+      "links": [],
+      "scope": "general"
     },
     {
       "enabled": false,
@@ -761,11 +815,133 @@
           "url": "https://alzaad.org.sa/",
           "action": "external"
         }
-      ]
+      ],
+      "scope": "general"
     }
   ],
   "_developerNotes": {
-    "ar": "لتغذية المساعد بأي بيانات جديدة عن الجمعية: أضف عنصرًا داخل entries بنفس الحقول (id, category, title, keywords, answer, links). المساعد يحمّل هذا الملف تلقائيًا من ZAD_CHAT_CONFIG.knowledgeUrl. بعد الحفظ يكفي تحديث الصفحة. لا تعدّل index.html. الروابط ذات action=section تستخدم هاش البوابة مثل #font و#logo و#colors. التحميل يستخدم مسار ملف حقيقي موجود في الموقع. يمكنك بدلًا من ذلك ربط قاعدة بيانات أو RAG عبر endpoint في ZAD_CHAT_CONFIG مع إبقاء هذا الملف مرجعًا للروابط المعتمدة.",
-    "en": "To add any new association data, append an object to entries with id, category, title, keywords, answer, and links. The chatbot loads this file from ZAD_CHAT_CONFIG.knowledgeUrl (with an inline fallback in index.html). No HTML/JS changes are required. Use only real URLs. You may also connect a database or RAG service via ZAD_CHAT_CONFIG.endpoint."
+    "ar": "لتغذية المساعد بأي بيانات جديدة عن الجمعية: أضف عنصرًا داخل entries بنفس الحقول (id, category, title, keywords, answer, links). المساعد يحمّل هذا الملف تلقائيًا من ZAD_CHAT_CONFIG.knowledgeUrl. بعد الحفظ يكفي تحديث الصفحة. لا تعدّل index.html. الروابط ذات action=section تستخدم هاش البوابة مثل #font و#logo و#colors. التحميل يستخدم مسار ملف حقيقي موجود في الموقع. يمكنك بدلًا من ذلك ربط قاعدة بيانات أو RAG عبر endpoint في ZAD_CHAT_CONFIG مع إبقاء هذا الملف مرجعًا للروابط المعتمدة. حقل scope في كل عنصر من entries: القيمة general لدليل الهوية والمعرفة العامة، أو معرّف إدارة/قسم (مثل sec-media أو sec-pr أو sec-care). المساعد يبحث فقط في general + نطاق المستخدم، إلا المشرف العام وقسم الإعلام فلهم صلاحية كاملة. القوالب المستقبلية تُضاف في departmentTemplates.",
+    "en": "To add any new association data, append an object to entries with id, category, title, keywords, answer, and links. The chatbot loads this file from ZAD_CHAT_CONFIG.knowledgeUrl (with an inline fallback in index.html). No HTML/JS changes are required. Use only real URLs. You may also connect a database or RAG service via ZAD_CHAT_CONFIG.endpoint.  Each entry has a scope: \"general\" for the brand guide and shared knowledge, or a department/section id. The assistant searches only general + the signed-in user's scopes, except supervisor and Media section (sec-media) who have full access. Add future templates under departmentTemplates."
+  },
+  "departmentTemplates": {
+    "_comment": "أضف قوالب كل إدارة أو قسم داخل المصفوفة templates. انسخ _exampleTemplate، املأه، واضبط enabled إلى true. المساعد يعرض القالب فقط لمن صلاحياته تشمل نطاق هذا المفتاح (scope = معرّف الإدارة أو القسم). المشرف العام وقسم الإعلام (صانعو المنصة) يرون كل القوالب.",
+    "_exampleTemplate": {
+      "enabled": false,
+      "id": "template-example",
+      "title": "عنوان القالب",
+      "keywords": [
+        "كلمة مفتاحية"
+      ],
+      "answer": "النص المعتمد للقالب فقط.",
+      "links": [
+        {
+          "label": "فتح القسم",
+          "url": "#chat",
+          "action": "section"
+        }
+      ]
+    },
+    "dept-care": {
+      "ar": "إدارة الرعاية والتمكين",
+      "type": "dept",
+      "scope": "dept-care",
+      "templates": []
+    },
+    "sec-care": {
+      "ar": "قسم الرعاية",
+      "type": "sec",
+      "scope": "sec-care",
+      "templates": [],
+      "parent": "dept-care"
+    },
+    "sec-empower": {
+      "ar": "قسم التمكين",
+      "type": "sec",
+      "scope": "sec-empower",
+      "templates": [],
+      "parent": "dept-care"
+    },
+    "sec-growth": {
+      "ar": "قسم إسناد ونمو",
+      "type": "sec",
+      "scope": "sec-growth",
+      "templates": [],
+      "parent": "dept-care"
+    },
+    "dept-comm": {
+      "ar": "إدارة الاتصال المؤسسي",
+      "type": "dept",
+      "scope": "dept-comm",
+      "templates": []
+    },
+    "sec-media": {
+      "ar": "قسم الإعلام",
+      "type": "sec",
+      "scope": "sec-media",
+      "templates": [],
+      "parent": "dept-comm"
+    },
+    "sec-pr": {
+      "ar": "قسم العلاقات والشراكات",
+      "type": "sec",
+      "scope": "sec-pr",
+      "templates": [],
+      "parent": "dept-comm"
+    },
+    "sec-fundraising": {
+      "ar": "قسم تنمية الموارد",
+      "type": "sec",
+      "scope": "sec-fundraising",
+      "templates": [],
+      "parent": "dept-comm"
+    },
+    "dept-solidarity": {
+      "ar": "إدارة التكافل المجتمعي",
+      "type": "dept",
+      "scope": "dept-solidarity",
+      "templates": []
+    },
+    "sec-community": {
+      "ar": "قسم المجتمعي",
+      "type": "sec",
+      "scope": "sec-community",
+      "templates": [],
+      "parent": "dept-solidarity"
+    },
+    "sec-volunteer": {
+      "ar": "قسم التطوع",
+      "type": "sec",
+      "scope": "sec-volunteer",
+      "templates": [],
+      "parent": "dept-solidarity"
+    },
+    "dept-admin": {
+      "ar": "إدارة الشؤون الإدارية",
+      "type": "dept",
+      "scope": "dept-admin",
+      "templates": []
+    },
+    "sec-it": {
+      "ar": "القسم التقني",
+      "type": "sec",
+      "scope": "sec-it",
+      "templates": [],
+      "parent": "dept-admin"
+    },
+    "dept-finance": {
+      "ar": "إدارة الشؤون المالية",
+      "type": "dept",
+      "scope": "dept-finance",
+      "templates": []
+    },
+    "dept-thameen": {
+      "ar": "إدارة ثمين",
+      "type": "dept",
+      "scope": "dept-thameen",
+      "templates": []
+    }
+  },
+  "templates": {
+    "_comment": "القوالب المعتمدة حسب الإدارة والقسم موجودة في departmentTemplates (مفتاح = معرّف مثل sec-media أو sec-pr أو dept-care). أضف العناصر داخل templates لكل مفتاح."
   }
 }
