@@ -1939,10 +1939,21 @@ body.home .hglass>*{animation:none}
 .dash-note i{flex:0 0 16px;width:16px;height:16px;display:grid;place-items:center;color:#C19A12}
 .dash-note i svg{width:14px;height:14px;display:block;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-.dash-summary{display:grid;gap:14px}
-.dash-summary h3,.dash-details-bar h3{
+.dash-summary{
+  display:grid;gap:14px;
+  padding:18px 16px;
+  border-radius:24px;
+  background:rgba(109,107,108,.07);
+  border:1px solid rgba(109,107,108,.10);
+}
+.dash-summary h3{
+  margin:0;font-size:16px;line-height:1.35;font-weight:700;color:#951A41;
+  text-align:center;
+}
+.dash-details-bar h3{
   margin:0;font-size:16px;line-height:1.35;font-weight:700;color:#951A41;
 }
+.dash-summary .dash-more{justify-self:center}
 .dash-top4{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dash-top4[data-count="1"]{grid-template-columns:1fr}
 @media (min-width:900px){
@@ -2061,19 +2072,93 @@ body.home .hglass>*{animation:none}
 :root.zdark .dash-dbar,:root[data-zt="dark"] .dash-dbar{background:rgba(255,255,255,.08)}
 :root.zdark .mgrp.mdash-card a.mdash,:root[data-zt="dark"] .mgrp.mdash-card a.mdash{color:#E8C9D0}
 
-/* Sidebar: لوحة القيادة — quiet glass, assistant stays the gradient hero */
-.mgrp.mdash-card{padding:4px}
-.mgrp.mdash-card a.mdash{
-  color:#951A41!important;font-weight:600;font-size:15.5px;
-  padding:10px 12px;border-radius:14px;outline:none!important;box-shadow:none!important;
-  justify-content:flex-start!important;
+/* Sidebar: لوحة القيادة — matching Al-Zad gradient card, centered white text & 24px icon */
+.mgrp.mdash-card{
+  background:linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%)!important;
+  border:0!important;
+  outline:none!important;
+  border-radius:18px!important;
+  box-shadow:0 3px 12px rgba(80,10,28,.12)!important;
+  padding:0!important;
 }
-.mgrp.mdash-card a.mdash .mic{color:#951A41!important;width:18px;height:18px}
-.mgrp.mdash-card a.mdash:hover{background:rgba(149,26,65,.08)!important}
-.mgrp.mdash-card a.mdash[aria-current="page"]{background:#951A41!important;color:#fff!important}
-.mgrp.mdash-card a.mdash[aria-current="page"] .mic{color:#fff!important}
+.mgrp.mdash-card a.mdash,
+.mgrp.mdash-card a.mdash:hover,
+.mgrp.mdash-card a.mdash:focus-visible,
+.mgrp.mdash-card a.mdash[aria-current="page"]{
+  color:#FFFFFF!important;
+  background:transparent!important;
+  border:0!important;
+  justify-content:center!important;
+  text-align:center!important;
+  font-weight:700!important;
+  font-size:18px!important;
+  padding:15px 16px!important;
+  border-radius:18px!important;
+  outline:none!important;
+  box-shadow:none!important;
+}
+.mgrp.mdash-card a.mdash .mic,
+.mgrp.mdash-card a.mdash:hover .mic,
+.mgrp.mdash-card a.mdash[aria-current="page"] .mic{
+  color:#FFFFFF!important;
+  flex:0 0 24px!important;
+  width:24px!important;
+  height:24px!important;
+}
+:root.zdark .mgrp.mdash-card,
+:root[data-zt="dark"] .mgrp.mdash-card{
+  background:linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%)!important;
+}
+:root.zdark .mgrp.mdash-card a.mdash,
+:root.zdark .mgrp.mdash-card a.mdash .mic,
+:root[data-zt="dark"] .mgrp.mdash-card a.mdash,
+:root[data-zt="dark"] .mgrp.mdash-card a.mdash .mic{
+  color:#FFFFFF!important;
+}
 
-.mgrp.mprompt-card{padding:6px}
+/* Sidebar: برومبت لتهيئة وكيل ذكاء اصطناعي — matching Al-Zad gradient card */
+.mgrp.mprompt-card{
+  background:linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%)!important;
+  border:0!important;
+  outline:none!important;
+  border-radius:18px!important;
+  box-shadow:0 3px 12px rgba(80,10,28,.12)!important;
+  padding:0!important;
+}
+.mgrp.mprompt-card a.mprompt,
+.mgrp.mprompt-card a.mprompt:hover,
+.mgrp.mprompt-card a.mprompt:focus-visible,
+.mgrp.mprompt-card a.mprompt[aria-current="page"]{
+  color:#FFFFFF!important;
+  background:transparent!important;
+  border:0!important;
+  justify-content:center!important;
+  text-align:center!important;
+  font-weight:700!important;
+  font-size:16px!important;
+  padding:15px 14px!important;
+  border-radius:18px!important;
+  outline:none!important;
+  box-shadow:none!important;
+}
+.mgrp.mprompt-card a.mprompt .mic,
+.mgrp.mprompt-card a.mprompt:hover .mic,
+.mgrp.mprompt-card a.mprompt[aria-current="page"] .mic{
+  color:#FFFFFF!important;
+  flex:0 0 22px!important;
+  width:22px!important;
+  height:22px!important;
+}
+:root.zdark .mgrp.mprompt-card,
+:root[data-zt="dark"] .mgrp.mprompt-card{
+  background:linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%)!important;
+}
+:root.zdark .mgrp.mprompt-card a.mprompt,
+:root.zdark .mgrp.mprompt-card a.mprompt .mic,
+:root[data-zt="dark"] .mgrp.mprompt-card a.mprompt,
+:root[data-zt="dark"] .mgrp.mprompt-card a.mprompt .mic{
+  color:#FFFFFF!important;
+}
 /* Prevent the compact header/gold line from ghosting through the glass sidebar */
 body.menu-open .hdr{visibility:hidden}
 </style>
@@ -2135,11 +2220,11 @@ body.menu-open .hdr{visibility:hidden}
 <div class="menu" id="menu" hidden>
   <nav class="mpane" aria-label="أقسام البوابة">
     <div class="mhead"><b>وكيل جمعية الزاد للذكاء الاصطناعي</b><button class="x" id="menuClose" type="button" aria-label="إغلاق القائمة">×</button></div>
-    <div class="mgrp mdash-card"><a href="#dashboard" data-v="dashboard" class="mdash"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="1.8"/><path d="M14.2 16.2h5.4M16.9 13.5v5.4"/></svg><span>لوحة القيادة</span></a></div>
-    <div class="mgrp mchat-card"><a href="#chat" data-v="chat" class="mchat"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/><path d="M19.2 3.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg><span>المساعــــد الذكــــي</span></a></div>
+    <div class="mgrp mdash-card"><a href="#dashboard" data-v="dashboard" class="mdash"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="1.8"/><path d="M14.2 16.2h5.4M16.9 13.5v5.4"/></svg><span>لوحــــــــــــــــــــة القـــــــــــيـــــــــــادة</span></a></div>
+    <div class="mgrp mchat-card"><a href="#chat" data-v="chat" class="mchat"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/><path d="M19.2 3.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg><span>المســـــــــــاعــــــــــــــد الذكـــــــــــي</span></a></div>
     <div class="mgrp mprompt-card"><a href="#prompt" data-v="prompt" class="mprompt"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg><span>برومبت لتهيئة وكيل ذكاء اصطناعي</span></a></div>
     <div class="mgrp"><h4>دليل الهوية</h4><a href="#about" data-v="about"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg><span>عن الجمعية ونبرة الكتابة</span></a><a href="#lguide" data-v="lguide"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h8v8H8z"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>استخدام الشعار وأماكن وضعه</span></a><a href="#colors" data-v="colors"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 13.8a6 6 0 1 0 12 0c0-3.2-2-6.3-6-11.1z"/></svg><span>الألوان وخلفيات التدرّج</span></a><a href="#font" data-v="font"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8.5 19h7"/></svg><span>خط جمعية الزاد</span></a><a href="#logo" data-v="logo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg><span>الشعار والسوشل ميديا</span></a><a href="#icons" data-v="icons"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>أيقونات الزاد</span></a><a href="#lgm" data-v="lgm"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/></svg><span>حركات الشعار</span></a><a href="#motion" data-v="motion"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span>موشن الزاد</span></a><a href="#mlib" data-v="mlib"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/></svg><span>مكتبة الحركات</span></a></div>
-    <div class="mgrp"><h4>قوالب التصميم</h4><a href="#cert" data-v="cert"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5L17 21l-1.5-7.8"/></svg><span>شهادة شكر وتقدير</span></a><a href="#condo" data-v="condo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span>تعزية</span></a></div>
+    <div class="mgrp"><h4>قوالب التصميم</h4><a href="#cert" data-v="cert"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5L17 21l-1.5-7.8"/></svg><span>شهادة شكر وتقدير</span></a><a href="#condo" data-v="condo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span>تعزية</span></a><a href="#pptx" data-v="pptx"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M12 16.5V20M8 20h8M7.5 11.5l2.5-2.5 2.2 2.2 4.3-4.2"/></svg><span>قوالب عروض بوربوينت</span></a></div>
     <div class="mgrp mdepts">
       <h4>إدارات وأقسام الجمعية</h4>
       <div class="mdept-block"><a href="#dept-care" data-v="dept-care" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.2 8.8-7 10-3.8-1.2-7-5-7-10V6l7-3z"/><path d="M12 16.5s-3.6-2.2-3.6-4.6A1.9 1.9 0 0 1 12 10.4 1.9 1.9 0 0 1 15.6 11.9c0 2.4-3.6 4.6-3.6 4.6z"/></svg><span>إدارة الرعاية والتمكين</span></a><a href="#sec-care" data-v="sec-care" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>قسم الرعاية</span></a><a href="#sec-empower" data-v="sec-empower" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="2.3"/><path d="M6.5 19v-1.2c0-2.6 2.3-4.3 5.5-4.3s5.5 1.7 5.5 4.3V19"/><path d="M17.5 8.5v4M15.5 10.5h4"/></svg><span>قسم التمكين</span></a><a href="#sec-growth" data-v="sec-growth" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V11.5a6 6 0 0 1 12 0V20"/><path d="M4 20h16"/><path d="M12 11.5V5.5M9.8 7.6L12 5.5l2.2 2.1"/></svg><span>قسم إسناد ونمو</span></a></div>
@@ -3554,6 +3639,38 @@ body.menu-open .hdr{visibility:hidden}
   </section>
 </section>
 
+<section class="view wrap icv" id="v-pptx" hidden>
+  <div class="hd">
+    <h1>قوالب عروض بوربوينت</h1>
+    <p>قوالب العروض التقديمية الرسمية المعتمدة لهوية جمعية الزاد — جاهزة للاستخدام في الاجتماعات والتقارير وعروض الشراكات.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:8px">
+    <div style="background:rgba(255,255,255,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(149,26,65,.12);border-radius:20px;padding:20px;display:grid;gap:10px;box-shadow:0 4px 18px rgba(0,0,0,.04)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:rgba(149,26,65,.08);color:#951A41"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M12 16.5V20M8 20h8M7.5 11.5l2.5-2.5 2.2 2.2 4.3-4.2"/></svg></span>
+        <span style="font-size:12px;font-weight:700;color:#951A41;background:rgba(149,26,65,.08);padding:4px 10px;border-radius:999px">قريبا</span>
+      </div>
+      <h3 style="margin:0;font-size:17px;font-weight:700;color:#2E302D">العرض التعريفي للجمعية</h3>
+      <p style="margin:0;font-size:13.5px;line-height:1.7;color:#6D6B6C">قالب شرائح متكامل للتعريف بالجمعية ورؤيتها وبرامجها وإنجازاتها بألوان وخطوط الزاد المعتمدة (16:9).</p>
+    </div>
+    <div style="background:rgba(255,255,255,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(149,26,65,.12);border-radius:20px;padding:20px;display:grid;gap:10px;box-shadow:0 4px 18px rgba(0,0,0,.04)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:rgba(149,26,65,.08);color:#951A41"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg></span>
+        <span style="font-size:12px;font-weight:700;color:#951A41;background:rgba(149,26,65,.08);padding:4px 10px;border-radius:999px">قريبا</span>
+      </div>
+      <h3 style="margin:0;font-size:17px;font-weight:700;color:#2E302D">قالب التقارير والاجتماعات</h3>
+      <p style="margin:0;font-size:13.5px;line-height:1.7;color:#6D6B6C">شرائح جاهزة لمؤشرات الأداء، الجداول، المقارنات الزمنية، وملخصات الإدارات والأقسام.</p>
+    </div>
+    <div style="background:rgba(255,255,255,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(149,26,65,.12);border-radius:20px;padding:20px;display:grid;gap:10px;box-shadow:0 4px 18px rgba(0,0,0,.04)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:rgba(149,26,65,.08);color:#951A41"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <span style="font-size:12px;font-weight:700;color:#951A41;background:rgba(149,26,65,.08);padding:4px 10px;border-radius:999px">قريبا</span>
+      </div>
+      <h3 style="margin:0;font-size:17px;font-weight:700;color:#2E302D">قالب عروض الشراكات والرعاية</h3>
+      <p style="margin:0;font-size:13.5px;line-height:1.7;color:#6D6B6C">تصميم مخصص لتقديم المبادرات وباقات الرعاية للجهات الداعمة والشركاء.</p>
+    </div>
+  </div>
+</section>
 <section class="view wrap icv" id="v-condo" hidden>
   <h2>تعزية</h2>
   <p class="lead">قالب التعزية الرسمي. اكتب اسم المعزّى واسم المتوفى، واختر الصيغة وصلة القرابة، فتتعدل كل العبارات تلقائيًا، ويمكنك تعديل أي سطر بعد ذلك.</p>
@@ -6071,8 +6188,8 @@ const DEPTUI = (()=>{
   return { is, render, crumbOf, ORG };
 })();
 window.DEPTUI=DEPTUI;
-const VT={dashboard:['لوحة القيادة','لوحة القيادة والتقارير'],chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['هوية الزاد','قوالب التصميم › تعزية'],cert:['هوية الزاد','قوالب التصميم › شهادة شكر وتقدير'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات أخصائي الإعلام','موشن الزاد'],mlib:['أدوات أخصائي الإعلام','مكتبة الحركات'],counter:['أدوات أخصائي الإعلام','عدّاد الأرقام'],lgm:['أدوات أخصائي الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات أخصائي الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات أخصائي الإعلام','كليشة الختام'],icons:['الأيقونات','أيقونات الزاد'],'dept-care':['إدارات وأقسام الجمعية','إدارة الرعاية والتمكين'],'sec-care':['إدارة الرعاية والتمكين','قسم الرعاية'],'sec-empower':['إدارة الرعاية والتمكين','قسم التمكين'],'sec-growth':['إدارة الرعاية والتمكين','قسم إسناد ونمو'],'dept-comm':['إدارات وأقسام الجمعية','إدارة الاتصال المؤسسي'],'sec-media':['إدارة الاتصال المؤسسي','قسم الإعلام'],'sec-pr':['إدارة الاتصال المؤسسي','قسم العلاقات والشراكات'],'sec-fundraising':['إدارة الاتصال المؤسسي','قسم تنمية الموارد'],'dept-solidarity':['إدارات وأقسام الجمعية','إدارة التكافل المجتمعي'],'sec-community':['إدارة التكافل المجتمعي','قسم المجتمعي'],'sec-volunteer':['إدارة التكافل المجتمعي','قسم التطوع'],'dept-admin':['إدارات وأقسام الجمعية','إدارة الشؤون الإدارية'],'sec-it':['إدارة الشؤون الإدارية','القسم التقني'],'dept-finance':['إدارات وأقسام الجمعية','إدارة الشؤون المالية'],'dept-thameen':['إدارات وأقسام الجمعية','إدارة ثمين']};
-const views={dashboard:$('#v-dashboard'),chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo'),'dept-care':$('#v-dept'),'sec-care':$('#v-dept'),'sec-empower':$('#v-dept'),'sec-growth':$('#v-dept'),'dept-comm':$('#v-dept'),'sec-media':$('#v-dept'),'sec-pr':$('#v-dept'),'sec-fundraising':$('#v-dept'),'dept-solidarity':$('#v-dept'),'sec-community':$('#v-dept'),'sec-volunteer':$('#v-dept'),'dept-admin':$('#v-dept'),'sec-it':$('#v-dept'),'dept-finance':$('#v-dept'),'dept-thameen':$('#v-dept')};
+const VT={dashboard:['لوحة القيادة','لوحة القيادة والتقارير'],chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['هوية الزاد','قوالب التصميم › تعزية'],pptx:['هوية الزاد','قوالب التصميم › قوالب عروض بوربوينت'],cert:['هوية الزاد','قوالب التصميم › شهادة شكر وتقدير'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات أخصائي الإعلام','موشن الزاد'],mlib:['أدوات أخصائي الإعلام','مكتبة الحركات'],counter:['أدوات أخصائي الإعلام','عدّاد الأرقام'],lgm:['أدوات أخصائي الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات أخصائي الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات أخصائي الإعلام','كليشة الختام'],icons:['الأيقونات','أيقونات الزاد'],'dept-care':['إدارات وأقسام الجمعية','إدارة الرعاية والتمكين'],'sec-care':['إدارة الرعاية والتمكين','قسم الرعاية'],'sec-empower':['إدارة الرعاية والتمكين','قسم التمكين'],'sec-growth':['إدارة الرعاية والتمكين','قسم إسناد ونمو'],'dept-comm':['إدارات وأقسام الجمعية','إدارة الاتصال المؤسسي'],'sec-media':['إدارة الاتصال المؤسسي','قسم الإعلام'],'sec-pr':['إدارة الاتصال المؤسسي','قسم العلاقات والشراكات'],'sec-fundraising':['إدارة الاتصال المؤسسي','قسم تنمية الموارد'],'dept-solidarity':['إدارات وأقسام الجمعية','إدارة التكافل المجتمعي'],'sec-community':['إدارة التكافل المجتمعي','قسم المجتمعي'],'sec-volunteer':['إدارة التكافل المجتمعي','قسم التطوع'],'dept-admin':['إدارات وأقسام الجمعية','إدارة الشؤون الإدارية'],'sec-it':['إدارة الشؤون الإدارية','القسم التقني'],'dept-finance':['إدارات وأقسام الجمعية','إدارة الشؤون المالية'],'dept-thameen':['إدارات وأقسام الجمعية','إدارة ثمين']};
+const views={dashboard:$('#v-dashboard'),chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo'),pptx:$('#v-pptx'),'dept-care':$('#v-dept'),'sec-care':$('#v-dept'),'sec-empower':$('#v-dept'),'sec-growth':$('#v-dept'),'dept-comm':$('#v-dept'),'sec-media':$('#v-dept'),'sec-pr':$('#v-dept'),'sec-fundraising':$('#v-dept'),'dept-solidarity':$('#v-dept'),'sec-community':$('#v-dept'),'sec-volunteer':$('#v-dept'),'dept-admin':$('#v-dept'),'sec-it':$('#v-dept'),'dept-finance':$('#v-dept'),'dept-thameen':$('#v-dept')};
 document.addEventListener('click',e=>{const a=e.target.closest('.sonav a[data-sec]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.sec);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
 const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('m-')){mid=MLUI.fromHk(v.slice(2));v='mlib'}if(!v||v==='home'||v==='top'||!views[v]){const dest='#'+((window.ZadAuth&&ZadAuth.homeSection)?ZadAuth.homeSection():'chat');if(location.hash!==dest){location.hash=dest;return}v=dest.slice(1)}document.body.classList.remove('home');$('#crumb').hidden=false;Object.values(views).forEach(el=>el.hidden=true);const k=v;views[k].hidden=false;if(window.DEPTUI&&DEPTUI.is(k))DEPTUI.render(k);
   $$('.menu a[data-v]').forEach(a=>{if(a.dataset.v===k||(k==='social'&&a.dataset.v==='logo'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -6125,7 +6242,7 @@ const AUTH_CONFIG = {
     { email: 'ai@alzaad.org.sa',        name: 'حساب الذكاء الاصطناعي', role: 'ai',        password: 'zad2026' }
   ],
   /* أقسام عامة تظهر لكل موظف بعد تسجيل الدخول */
-  sharedSections: ['dashboard','chat','prompt','about','lguide','colors','font','logo','social','icons','cert','condo','lgm','motion','mlib'],
+  sharedSections: ['dashboard','chat','prompt','about','lguide','colors','font','logo','social','icons','cert','condo','pptx','lgm','motion','mlib'],
   /* أدوات تظهر فقط لمن صلاحياته تشمل قسم الإعلام */
   mediaTools: ['endcard','qr','counter'],
   /* قسم الإعلام (صانعو هذه المنصة) والمشرف العام يرون كل الإدارات والأقسام وكامل معرفة المساعد */
@@ -6204,6 +6321,7 @@ window.ZadDash = (() => {
   const TEMPLATES = [
     { id: "cert", name: "شهادة شكر وتقدير", hash: "#cert", scope: "general", icon: '<circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5L17 21l-1.5-7.8"/>' },
     { id: "condo", name: "تعزية", hash: "#condo", scope: "general", icon: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>' },
+    { id: "pptx", name: "قوالب عروض بوربوينت", hash: "#pptx", scope: "general", icon: '<rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M12 16.5V20M8 20h8M7.5 11.5l2.5-2.5 2.2 2.2 4.3-4.2"/>' },
     { id: "font", name: "خط جمعية الزاد", hash: "#font", scope: "general", icon: '<path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8.5 19h7"/>' },
     { id: "lgm", name: "حركات الشعار", hash: "#lgm", scope: "general", icon: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/>' },
     { id: "logo", name: "الشعار والسوشل ميديا", hash: "#logo", scope: "general", icon: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/>' },
@@ -6456,10 +6574,10 @@ window.ZAD_CHAT_CONFIG = {
 
 const ZadAuth = (()=>{
   const KEY = 'zad-auth-session';
-  const ALL = ['lguide','colors','font','about','logo','social','cert','condo','prompt','lgm','qr','endcard','motion','mlib','counter','icons','dashboard','chat','dept-care','sec-care','sec-empower','sec-growth','dept-comm','sec-media','sec-pr','sec-fundraising','dept-solidarity','sec-community','sec-volunteer','dept-admin','sec-it','dept-finance','dept-thameen'];
+  const ALL = ['lguide','colors','font','about','logo','social','cert','condo','pptx','prompt','lgm','qr','endcard','motion','mlib','counter','icons','dashboard','chat','dept-care','sec-care','sec-empower','sec-growth','dept-comm','sec-media','sec-pr','sec-fundraising','dept-solidarity','sec-community','sec-volunteer','dept-admin','sec-it','dept-finance','dept-thameen'];
   let session = null, appRoute = null;
 
-  const SHARED = (AUTH_CONFIG.sharedSections || ['dashboard','chat','prompt','about','lguide','colors','font','logo','social','icons','cert','condo']).slice();
+  const SHARED = (AUTH_CONFIG.sharedSections || ['dashboard','chat','prompt','about','lguide','colors','font','logo','social','icons','cert','condo','pptx']).slice();
   const MEDIA_TOOLS = (AUTH_CONFIG.mediaTools || ['endcard','qr','counter']).slice();
   const sectionsOf = role => {
     const p = (AUTH_CONFIG.sectionPermissions && AUTH_CONFIG.sectionPermissions[role])
