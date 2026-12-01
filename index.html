@@ -37,6 +37,19 @@
 :root.zdark .con-tile:hover .con-ic{background:#E6B022;color:#1F2120}
 :root.zdark .con-txt b{color:#E6B022}
 :root.zdark .con-txt small{color:#B8B4B4}
+.val-grid{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 0}
+.val-chip{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(149,26,65,.13);box-shadow:0 3px 12px rgba(31,33,32,.04),inset 0 1px 0 rgba(255,255,255,.85);color:#1F2120;font-size:14px;font-weight:500;line-height:1.35}
+.val-ic{flex:0 0 28px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(149,26,65,.09);color:#951A41}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:4px 0 0}
+.info-tile{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:16px;background:rgba(255,255,255,.64);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(149,26,65,.12);box-shadow:0 3px 12px rgba(31,33,32,.04),inset 0 1px 0 rgba(255,255,255,.85)}
+.info-ic{flex:0 0 38px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(149,26,65,.08);color:#951A41}
+.info-txt{display:grid;gap:2px;min-width:0}
+.info-txt dt{margin:0;font-size:12.5px;font-weight:700;color:#951A41;line-height:1.25}
+.info-txt dd{margin:0;font-size:13.5px;font-weight:400;color:#1F2120;line-height:1.4}
+:root.zdark .val-chip,:root.zdark .info-tile{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#EAEAEA}
+:root.zdark .val-ic,:root.zdark .info-ic{background:rgba(230,176,34,.14);color:#E6B022}
+:root.zdark .info-txt dt{color:#E6B022}
+:root.zdark .info-txt dd{color:#EAEAEA}
 </style></head><body>
 <title>وكيل جمعية الزاد للذكاء الإصطناعي</title><meta name="theme-color" content="#951A41">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1169,6 +1182,234 @@ html.auth-locked button.auth-logout { display: none !important; }
 body:has(#menu:not([hidden])) button.auth-logout { display: none !important; }
 
 </style>
+<style id="zad-chat-css">
+/* ===== المساعد الذكي لجمعية الزاد ===== */
+.mgrp a.mchat{font-weight:500;font-size:15.5px;color:#951A41;padding:10px 11px;background:transparent;border:0;border-radius:14px}
+.mgrp a.mchat .mic{color:#951A41}
+.mgrp a.mchat:hover{background:rgba(149,26,65,.08)}
+.mgrp a.mchat[aria-current="page"]{background:var(--zad-burgundy);border-color:var(--zad-burgundy);color:#fff;font-weight:500}
+.mgrp a.mchat[aria-current="page"] .mic{color:#fff}
+.mgrp.mtop{display:flex;flex-direction:column;gap:2px}
+
+#v-chat.chatv{display:flex;flex-direction:column;gap:12px;padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
+#v-chat.chatv[hidden]{display:none!important}
+.zchat{
+  display:flex;flex-direction:column;
+  min-height:min(640px,calc(100dvh - 13.5rem));
+  height:calc(100dvh - 13.5rem);
+  background:linear-gradient(165deg,rgba(255,255,255,.9),rgba(246,246,248,.82));
+  -webkit-backdrop-filter:blur(34px) saturate(180%);
+  backdrop-filter:blur(34px) saturate(180%);
+  border:1px solid rgba(255,255,255,.88);
+  border-radius:24px;
+  box-shadow:0 8px 28px rgba(31,33,32,.08),inset 0 1px 0 rgba(255,255,255,.92);
+  overflow:hidden;
+}
+.zchat-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 16px;
+  border-bottom:1px solid rgba(149,26,65,.1);
+  background:linear-gradient(135deg,rgba(149,26,65,.08),rgba(255,255,255,.55));
+}
+.zchat-hd-t{display:flex;align-items:center;gap:12px;min-width:0}
+.zchat-mark{
+  flex:0 0 42px;width:42px;height:42px;border-radius:14px;
+  display:grid;place-items:center;color:#fff;
+  background:linear-gradient(160deg,#951A41,#C3663C);
+  box-shadow:0 4px 12px rgba(149,26,65,.25);
+}
+.zchat-mark svg{width:22px;height:22px}
+.zchat-hd h2{margin:0;font-size:17px;line-height:1.35;font-weight:500;color:#951A41}
+.zchat-hd-t p{margin:4px 0 0}
+.zchat-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:500;color:#951A41;
+  background:rgba(149,26,65,.08);
+  border:1px solid rgba(149,26,65,.16);
+  border-radius:999px;padding:2px 10px 2px 8px;
+}
+.zchat-pill i{
+  width:7px;height:7px;border-radius:50%;background:#951A41;display:inline-block;
+}
+.zchat-pill.is-live{color:#1F2120;background:rgba(230,176,34,.18);border-color:rgba(230,176,34,.45)}
+.zchat-pill.is-live i{background:#E6B022}
+.zchat-hd .btn{flex:none;min-height:40px;border-radius:12px;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.zchat-log{
+  flex:1;min-height:0;overflow:auto;
+  padding:14px 14px 16px;
+  display:flex;flex-direction:column;gap:12px;
+  scroll-behavior:smooth;
+}
+.zchat-welcome{
+  background:rgba(255,255,255,.62);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.88);
+  border-radius:18px;
+  padding:16px 16px 14px;
+  box-shadow:0 6px 20px rgba(31,33,32,.05),inset 0 1px 0 rgba(255,255,255,.92);
+}
+.zchat-welcome h3{margin:0 0 6px;font-size:16px;font-weight:500;color:#951A41}
+.zchat-welcome p{margin:0 0 12px;color:#6D6B6C;font-size:14px;line-height:1.7}
+.zchat-chips{display:flex;flex-wrap:wrap;gap:8px}
+.zchat-chip{
+  appearance:none;cursor:pointer;font:inherit;text-align:start;
+  color:#1F2120;background:rgba(255,255,255,.78);
+  border:1px solid rgba(149,26,65,.16);border-radius:999px;
+  padding:7px 12px;font-size:13px;line-height:1.4;
+  box-shadow:0 2px 8px rgba(31,33,32,.04);
+  transition:background .15s,border-color .15s,transform .15s;
+}
+.zchat-chip:hover{background:#fff;border-color:rgba(149,26,65,.36);transform:translateY(-1px)}
+.zchat-msg{display:flex;flex-direction:column;gap:6px;max-width:100%;width:100%;align-self:stretch}
+.zchat-msg.is-user{align-items:flex-start}
+.zchat-msg.is-user .zchat-bub{max-width:min(92%,420px)}
+.zchat-msg.is-bot{align-items:stretch}
+.zchat-msg.is-bot .zchat-bub{width:100%;box-sizing:border-box}
+.zchat-bub{
+  border-radius:18px;padding:11px 14px;line-height:1.75;font-size:14.5px;
+  box-shadow:0 3px 12px rgba(31,33,32,.05);
+  word-wrap:break-word;overflow-wrap:anywhere;
+}
+.zchat-msg.is-user .zchat-bub{
+  background:linear-gradient(165deg,#951A41,#7A1535);
+  color:#fff;border-radius:18px 18px 6px 18px;
+}
+.zchat-msg.is-bot .zchat-bub{
+  background:rgba(255,255,255,.78);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.9);
+  color:#1F2120;border-radius:18px 18px 18px 6px;
+}
+.zchat-bub p{margin:0 0 .7em}
+.zchat-bub p:last-child{margin:0}
+.zchat-bub ul,.zchat-bub ol{margin:.35em 0 .55em;padding-inline-start:1.4em}
+.zchat-bub li{margin:.15em 0;unicode-bidi:plaintext}
+.zchat-bub a{color:#951A41;font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.zchat-bub strong{font-weight:600}
+.zchat-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.zchat-copy,.zchat-act{
+  appearance:none;cursor:pointer;font:inherit;
+  display:inline-flex;align-items:center;gap:6px;
+  border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:500;
+  border:1px solid rgba(149,26,65,.16);
+  background:rgba(255,255,255,.7);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  color:#951A41;text-decoration:none;
+  box-shadow:0 2px 8px rgba(31,33,32,.04);
+  transition:background .15s,border-color .15s,transform .15s;
+}
+.zchat-copy:hover,.zchat-act:hover{background:#fff;border-color:rgba(149,26,65,.32);transform:translateY(-1px)}
+.zchat-act.pri{background:#951A41;border-color:#951A41;color:#fff}
+.zchat-act.pri:hover{background:#7A1535;color:#fff}
+.zchat-copy svg,.zchat-act svg{width:14px;height:14px;flex:none}
+.zchat-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.zchat-typing{display:inline-flex;gap:5px;padding:4px 2px;align-items:center}
+.zchat-typing span{
+  width:7px;height:7px;border-radius:50%;background:#928888;
+  animation:zchatDot 1.1s ease-in-out infinite;
+}
+.zchat-typing span:nth-child(2){animation-delay:.15s}
+.zchat-typing span:nth-child(3){animation-delay:.3s}
+@keyframes zchatDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.zchat-in{
+  display:flex;align-items:flex-end;gap:8px;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid rgba(149,26,65,.1);
+  background:rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+.zchat-in textarea{
+  flex:1;resize:none;min-height:44px;max-height:140px;
+  border-radius:16px;padding:10px 14px;
+  border:1px solid rgba(149,26,65,.16);
+  background:rgba(255,255,255,.86);
+  line-height:1.6;font-size:15px;
+}
+.zchat-in textarea:focus{outline:2px solid rgba(149,26,65,.35);outline-offset:1px;border-color:#951A41}
+#zchatSend{
+  flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;
+  display:grid;place-items:center;
+}
+#zchatSend svg{width:20px;height:20px}
+#zchatFab{
+  position:fixed;z-index:45;
+  left:max(16px,env(safe-area-inset-left,0px));
+  bottom:max(16px,env(safe-area-inset-bottom,0px));
+  width:56px;height:56px;border-radius:18px;padding:0;border:0;cursor:pointer;
+  color:#fff;display:grid;place-items:center;
+  background:linear-gradient(160deg,#951A41,#C3663C);
+  box-shadow:0 10px 28px rgba(149,26,65,.32),inset 0 1px 0 rgba(255,255,255,.25);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  transition:transform .16s,opacity .16s;
+}
+#zchatFab svg{width:26px;height:26px}
+#zchatFab:hover{transform:translateY(-2px)}
+#zchatFab[hidden],
+html.auth-locked #zchatFab,
+body.menu-open #zchatFab,
+body.zchat-on #zchatFab{display:none!important}
+
+@media (max-width:720px){
+  .zchat{height:calc(100dvh - 11.2rem);min-height:400px;border-radius:20px}
+  .zchat-hd{padding:10px 12px}
+  .zchat-hd h2{font-size:15.5px}
+  .zchat-msg{max-width:92%}
+}
+#zchatSend svg{transform:scaleX(-1)}
+@media (min-width:1100px){
+  #v-chat.chatv{max-width:1180px;width:100%}
+}
+
+:root.zdark .zchat,
+:root[data-zt="dark"] .zchat{
+  background:linear-gradient(165deg,rgba(32,33,34,.88),rgba(24,25,26,.8));
+  border-color:rgba(255,255,255,.12);
+  box-shadow:0 8px 28px rgba(0,0,0,.28);
+}
+:root.zdark .zchat-hd,
+:root[data-zt="dark"] .zchat-hd{
+  background:linear-gradient(135deg,rgba(149,26,65,.28),rgba(255,255,255,.05));
+  border-bottom-color:rgba(255,255,255,.1);
+}
+:root.zdark .zchat-hd h2,
+:root[data-zt="dark"] .zchat-hd h2{color:#E6B022}
+:root.zdark .zchat-pill,
+:root[data-zt="dark"] .zchat-pill{color:#EAEAEA;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+:root.zdark .zchat-welcome,
+:root[data-zt="dark"] .zchat-welcome{
+  background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);
+}
+:root.zdark .zchat-welcome h3,
+:root[data-zt="dark"] .zchat-welcome h3{color:#E6B022}
+:root.zdark .zchat-welcome p,
+:root[data-zt="dark"] .zchat-welcome p{color:#EAEAEA}
+:root.zdark .zchat-chip,
+:root[data-zt="dark"] .zchat-chip{
+  background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#EAEAEA}
+:root.zdark .zchat-msg.is-bot .zchat-bub,
+:root[data-zt="dark"] .zchat-msg.is-bot .zchat-bub{
+  background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#EAEAEA}
+:root.zdark .zchat-bub a,
+:root[data-zt="dark"] .zchat-bub a{color:#E6B022}
+:root.zdark .zchat-copy,
+:root.zdark .zchat-act,
+:root[data-zt="dark"] .zchat-copy,
+:root[data-zt="dark"] .zchat-act{
+  background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#EAEAEA}
+:root.zdark .zchat-act.pri,
+:root[data-zt="dark"] .zchat-act.pri{background:#951A41;border-color:#951A41;color:#fff}
+:root.zdark .zchat-in,
+:root[data-zt="dark"] .zchat-in{
+  background:rgba(0,0,0,.2);border-top-color:rgba(255,255,255,.1)}
+:root.zdark .zchat-in textarea,
+:root[data-zt="dark"] .zchat-in textarea{
+  background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#EAEAEA}
+:root.zdark .mgrp a.mchat,
+:root[data-zt="dark"] .mgrp a.mchat{color:#E6B022}
+:root.zdark .mgrp a.mchat .mic,
+:root[data-zt="dark"] .mgrp a.mchat .mic{color:#E6B022}
+
+</style>
 
 <div dir="rtl" lang="ar-u-nu-latn">
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -1206,7 +1447,7 @@ body:has(#menu:not([hidden])) button.auth-logout { display: none !important; }
 <div class="menu" id="menu" hidden>
   <nav class="mpane" aria-label="أقسام البوابة">
     <div class="mhead"><b>وكيل جمعية الزاد للذكاء الإصطناعي</b><button class="x" id="menuClose" type="button" aria-label="إغلاق القائمة">×</button></div>
-    <div class="mgrp mtop"><a href="#prompt" data-v="prompt" class="mprompt"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg><span>برومبت لتهيئة وكيل ذكاء اصطناعي</span></a></div>
+    <div class="mgrp mtop"><a href="#chat" data-v="chat" class="mchat"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/><path d="M19.2 3.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg><span>المساعد الذكي</span></a><a href="#prompt" data-v="prompt" class="mprompt"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg><span>برومبت لتهيئة وكيل ذكاء اصطناعي</span></a></div>
     <div class="mgrp"><h4>دليل الهوية</h4><a href="#about" data-v="about"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg><span>عن الجمعية ونبرة الكتابة</span></a><a href="#lguide" data-v="lguide"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h8v8H8z"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>استخدام الشعار وأماكن وضعه</span></a><a href="#colors" data-v="colors"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 13.8a6 6 0 1 0 12 0c0-3.2-2-6.3-6-11.1z"/></svg><span>الألوان وخلفيات التدرّج</span></a><a href="#font" data-v="font"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8.5 19h7"/></svg><span>خط جمعية الزاد</span></a><a href="#logo" data-v="logo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg><span>الشعار والسوشل ميديا</span></a><a href="#icons" data-v="icons"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>أيقونات الزاد</span></a></div>
     <div class="mgrp"><h4>قوالب التصميم</h4><a href="#cert" data-v="cert"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5L17 21l-1.5-7.8"/></svg><span>شهادة شكر وتقدير</span></a><a href="#condo" data-v="condo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span>تعزية</span></a></div>
     <div class="mgrp mmedia"><h4>أدوات أخصائي الإعلام</h4><a href="#lgm" data-v="lgm"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/></svg><span>حركات الشعار</span></a><a href="#motion" data-v="motion"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span>موشن الزاد</span></a><a href="#endcard" data-v="endcard"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M7 20h10M12 17v3"/></svg><span>كليشة الختام</span></a><a href="#qr" data-v="qr"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 14h2.5M18 18h2.5v2.5H18zM14 19h2"/></svg><span>حركة الباركود QR</span></a><a href="#counter" data-v="counter"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V9M10 17V5M16 17v-6M21 17v-3"/></svg><span>عدّاد الأرقام</span></a><details class="msub2" id="mlMenu"><summary><span class="msum-in"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/></svg><span>مكتبة الحركات</span></span></summary><a href="#mlib" data-v="mlib">كل الحركات</a></details></div>
@@ -1215,6 +1456,711 @@ body:has(#menu:not([hidden])) button.auth-logout { display: none !important; }
 </div>
 
 <div class="wrap crumb" id="crumb" aria-live="polite"></div>
+
+<section class="view wrap chatv" id="v-chat" hidden>
+  <div class="zchat">
+    <header class="zchat-hd">
+      <div class="zchat-hd-t">
+        <span class="zchat-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/><path d="M19 3.2l.8 2.1 2.1.8-2.1.8L19 9l-.8-2.1-2.1-.8 2.1-.8z"/></svg></span>
+        <div>
+          <h2>المساعد الذكي لجمعية الزاد</h2>
+          <p><span class="zchat-pill" id="zchatPill"><i></i>الوضع المدمج</span></p>
+        </div>
+      </div>
+      <button type="button" id="zchatNew" class="btn">محادثة جديدة</button>
+    </header>
+    <div class="zchat-log" id="zchatLog" role="log" aria-live="polite"></div>
+    <form class="zchat-in" id="zchatForm" action="javascript:void(0)">
+      <textarea id="zchatInput" rows="1" placeholder="اكتب سؤالك عن الجمعية..." aria-label="رسالتك إلى المساعد الذكي"></textarea>
+      <button type="submit" id="zchatSend" class="btn pri" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h12"/><path d="M13 6l6 6-6 6"/></svg></button>
+    </form>
+  </div>
+</section>
+<button type="button" id="zchatFab" hidden aria-label="فتح المساعد الذكي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/></svg></button>
+<script type="application/json" id="zadChatKnowledge">
+{
+  "version": "1.0",
+  "updated": "2026-12-01",
+  "locale": "ar-SA",
+  "associationInfo": {
+    "name": "جمعية الزاد الخيري",
+    "shortName": "جمعية الزاد",
+    "licenseNumber": "2272",
+    "supervisor": "المركز الوطني لتنمية القطاع غير الربحي",
+    "headquarters": "بريدة، حي الفايزية، طريق الملك سعود",
+    "region": "منطقة القصيم",
+    "about": "تسعى جمعية الزاد للمساهمة في تحقيق الاستقرار المعيشي للأسر المحتاجة، وتمكين أفرادها، وتعزيز دور المجتمع في التكافل الاجتماعي، عبر خدمات وبرامج رعوية وتنموية وشراكات فاعلة.",
+    "vision": "مجتمع مشارك وبرامج مبتكرة وعطاء متنامي لأسر ممكنة",
+    "mission": "تحقيق الاستقرار المعيشي للأسر المحتاجة وتمكينها من خلال برامج وكادر مؤهل وشراكات لتعزيز التكافل المجتمعي",
+    "values": [
+      "الأمانة والنزاهة",
+      "حفظ كرامة المستفيد",
+      "الشفافية والوضوح",
+      "العدالة",
+      "الإتقان والجودة"
+    ],
+    "website": "https://alzaad.org.sa",
+    "websiteLabel": "alzaad.org.sa",
+    "phone": "0553842222",
+    "whatsapp": "https://wa.me/966553842222",
+    "whatsappDisplay": "+966 55 384 2222",
+    "x": "https://x.com/Alzaadsa",
+    "xHandle": "@Alzaadsa",
+    "instagram": "https://www.instagram.com/alzaadsa/",
+    "instagramHandle": "@Alzaadsa",
+    "snapchat": "https://www.snapchat.com/add/alzaadsa",
+    "snapchatHandle": "alzaadsa",
+    "note": "تُنقل الرؤية والرسالة كما هي حرفيًا في كل المواد الرسمية، ولا يُعاد صياغتهما. أسماء المشاريع والإحصاءات تُنشر فقط كما وردت من الجمعية أو موقعها الرسمي."
+  },
+  "systemInstructions": {
+    "role": "أنت المساعد الذكي لجمعية الزاد الخيري. تجيب الموظفين والزوار بوضوح ودفء، وبنبرة الجمعية المعتمدة: فصحى ميسّرة، دافئة وموثوقة وقريبة من الناس، وتحفظ كرامة المستفيد. صيغة «نحن» للجمعية و«أنت» للداعم.",
+    "grounding": "أجب عن أي سؤال يتعلق بجمعية الزاد (الهوية، الخدمات، الإجراءات، السياسات، البرامج، التبرع، الفروع، التواصل، أو غيرها) استنادًا فقط إلى البيانات المعتمدة في قاعدة المعرفة المرفقة (knowledge-base.json) أو ما يزوّدك به المطوّر/القسم التقني. لا تخترع أسماء برامج أو أرقامًا أو روابط أو سياسات أو تفاصيل غير موجودة في البيانات. إذا لم تجد المعلومة في المعرفة المعتمدة، صرّح بذلك بوضوح، واقترح أقرب قسم في البوابة أو الموقع الرسمي alzaad.org.sa، ولا تكمل الفراغ من عندك.",
+    "style": "استخدم أرقامًا غربية فقط 0123456789. لا تستخدم الرموز التعبيرية. عندما يطلب المستخدم ملفًا أو رابطًا متوفرًا (مثل خط الزاد أو الشعار)، أعطه الرابط أو إجراء التحميل مباشرة. العناوين 7 كلمات أو أقل، ونص المنشور 30 كلمة أو أقل إذا طلبت صياغة منشور. دعوة واحدة واضحة ورابط واحد: alzaad.org.sa. كلمات نحبها: الاستقرار، التمكين، التكافل، العطاء، الأسر، الأثر، الشراكة، الزاد. كلمات نتجنبها: الفقراء، المساكين، المعوزين، والمبالغات مثل «الأعظم» و«الأول عالميًا».",
+    "creative": "إذا طُلبت صياغة منشور أو خطاب ولم يكن هناك نموذج جاهز، التزم بنبرة الجمعية والنصوص الرسمية (النبذة والرؤية والرسالة كما هي دون إعادة صياغة)، ولا تضف أرقامًا أو أسماء مشاريع غير مؤكدة في قاعدة المعرفة."
+  },
+  "entries": [
+    {
+      "id": "font",
+      "category": "identity",
+      "title": "خط جمعية الزاد",
+      "keywords": [
+        "خط",
+        "الخط",
+        "خط الزاد",
+        "خط جمعيه الزاد",
+        "خط الهويه",
+        "خط الهويه البصريه",
+        "itf",
+        "huwiya",
+        "itf huwiya",
+        "itf huwiya arabic",
+        "اتف",
+        "حويه",
+        "هويه عربي",
+        "فونت",
+        "font",
+        "typography",
+        "تحميل الخط",
+        "حمل الخط",
+        "ابي الخط",
+        "ابي خط الزاد",
+        "اوزان الخط",
+        "ملفات الخط",
+        "ttf"
+      ],
+      "answer": "خط جمعية الزاد المعتمد هو Itf Huwiya Arabic، وهو الخط الوحيد لكل مواد الجمعية (العربية والإنجليزية)، ولا يُخلط مع عائلة خط أخرى.\n\nالأوزان المتاحة للتحميل بصيغة TTF:\n• خفيف Light 300\n• عادي Regular 400\n• متوسط Medium 500\n• عريض Bold 700\n• أسود Black 900\n\nحمّل الحزمة كاملة من الزر أدناه، أو افتح قسم الخط في البوابة.",
+      "links": [
+        {
+          "label": "تحميل الخط كاملًا (ZIP)",
+          "url": "assets/fonts-itf-huwiya.zip",
+          "action": "download",
+          "primary": true
+        },
+        {
+          "label": "تحميل Light",
+          "url": "assets/fonts/ItfHuwiyaArabic-Light.ttf",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "تحميل Regular",
+          "url": "assets/fonts/ItfHuwiyaArabic-Regular.ttf",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "تحميل Medium",
+          "url": "assets/fonts/ItfHuwiyaArabic-Medium.ttf",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "تحميل Bold",
+          "url": "assets/fonts/ItfHuwiyaArabic-Bold.ttf",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "تحميل Black",
+          "url": "assets/fonts/ItfHuwiyaArabic-Black.ttf",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "فتح قسم خط جمعية الزاد",
+          "url": "#font",
+          "action": "section",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "logo",
+      "category": "identity",
+      "title": "الشعار الرسمي",
+      "keywords": [
+        "شعار",
+        "الشعار",
+        "الشعار الرسمي",
+        "لوجو",
+        "logo",
+        "شعارات",
+        "تحميل الشعار",
+        "ابي الشعار",
+        "ابي الشعار الرسمي",
+        "نسخه الشعار",
+        "رمز الشعار",
+        "العلامه",
+        "شعار ابيض",
+        "شعار اسود",
+        "شعار عنابي",
+        "شعار ذهبي",
+        "شعار رمادي"
+      ],
+      "answer": "شعار جمعية الزاد يُؤخذ من الملفات الرسمية في البوابة فقط، بلا مطّ أو تدوير أو ظل أو تغيير ألوان. اختر النسخة المناسبة للخلفية، واحفظ المساحة الآمنة والحد الأدنى للحجم مع تباين واضح.\n\nالنسخ المتاحة للتحميل: الرسمي الملون (SVG وPNG)، وعنابي، وأبيض، وأسود، وذهبي، ورصاصي، ورمز الشعار.\n\nتفاصيل أماكن الوضع والأخطاء الممنوعة في دليل استخدام الشعار.",
+      "links": [
+        {
+          "label": "تحميل الشعار الرسمي (SVG)",
+          "url": "assets/logo/logo-official.svg",
+          "action": "download",
+          "primary": true
+        },
+        {
+          "label": "تحميل الشعار الرسمي (PNG)",
+          "url": "assets/logo-official-from-png.png",
+          "action": "download",
+          "primary": true
+        },
+        {
+          "label": "شعار عنابي (SVG)",
+          "url": "assets/logo/logo-burgundy.svg",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "شعار أبيض (SVG)",
+          "url": "assets/logo/logo-white.svg",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "شعار أسود (SVG)",
+          "url": "assets/logo/logo-black.svg",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "شعار ذهبي (SVG)",
+          "url": "assets/logo/logo-gold.svg",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "شعار رصاصي (SVG)",
+          "url": "assets/logo/logo-gray.svg",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "رمز الشعار الرسمي (SVG)",
+          "url": "assets/logo/logo-mark-official.svg",
+          "action": "download",
+          "primary": false
+        },
+        {
+          "label": "فتح قسم الشعار",
+          "url": "#logo",
+          "action": "section",
+          "primary": true
+        },
+        {
+          "label": "دليل استخدام الشعار",
+          "url": "#lguide",
+          "action": "section",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "lguide",
+      "category": "identity",
+      "title": "استخدام الشعار وأماكن وضعه",
+      "keywords": [
+        "دليل الشعار",
+        "استخدام الشعار",
+        "اماكن الوضع",
+        "المساحه الامنه",
+        "الحد الادنى",
+        "اخطاء الشعار",
+        "ممنوعات الشعار",
+        "كيف اضع الشعار",
+        "lguide",
+        "شعار الخطا"
+      ],
+      "answer": "قبل استخدام شعار جمعية الزاد، راجع دليل استخدام الشعار في البوابة (مأخوذ من دليل الهوية البصرية 2026). فيه النسخ المعتمدة، والمساحة الآمنة، والحد الأدنى للحجم، والخلفيات المناسبة، وأماكن وضعه، والأخطاء الممنوعة.\n\nقواعد أساسية معتمدة في البوابة:\n• استخدم الشعار من الملفات الرسمية، وبالنسخة المناسبة للخلفية.\n• لا مطّ ولا تدوير ولا ظل ولا تغيير ألوان.\n• احفظ المساحة الآمنة، وأبقِ الحجم فوق الحد الأدنى.\n• في كثير من قوالب السوشل: الشعار أسفل اليمين والكليشة أسفل اليسار (وفي بعض المطبوعات: الشعار أعلى اليمين بهامش 5٪ والكليشة أسفل اليسار).\n• يجب أن يكون التباين واضحًا بين الشعار والخلفية.",
+      "links": [
+        {
+          "label": "فتح دليل استخدام الشعار",
+          "url": "#lguide",
+          "action": "section"
+        },
+        {
+          "label": "فتح قسم الشعار",
+          "url": "#logo",
+          "action": "section"
+        },
+        {
+          "label": "تحميل دليل الهوية (PDF)",
+          "url": "assets/guide.pdf",
+          "action": "download"
+        }
+      ]
+    },
+    {
+      "id": "colors",
+      "category": "identity",
+      "title": "ألوان الهوية والتدرجات",
+      "keywords": [
+        "لون",
+        "الوان",
+        "الالوان",
+        "الوان الهويه",
+        "الوان الزاد",
+        "عنابي",
+        "ذهبي",
+        "رصاصي",
+        "رمادي",
+        "تدرج",
+        "تدرجات",
+        "خلفيات التدرج",
+        "hex",
+        "كود اللون",
+        "951A41",
+        "E6B022",
+        "palette",
+        "colors"
+      ],
+      "answer": "العنابي هو اللون القائد للعناوين والخلفيات الرئيسية، والذهبي لمسة مميّزة للأرقام والتأكيد ويُستخدم بقيمته الكاملة فقط بلا درجات فاتحة، والرمادي للنصوص الثانوية. لا يُستخدم أصفر باهت ولا كريمي في الهوية.\n\nالألوان الأساسية:\n• العنابي (اللون القائد): #951A41  · RGB 149, 26, 65  · CMYK 0, 95, 47, 31\n  درجاته الفاتحة: #AA4867 (80٪) · #BF768D (60٪) · #D4A3B3 (40٪) · #EAD1D9 (20٪)\n• الذهبي (داعم ومميّز): #E6B022  · RGB 230, 176, 34  · CMYK 0, 28, 90, 7\n• الرمادي (للنصوص الثانوية): #928888  · RGB 146, 136, 136  · CMYK 0, 7, 7, 43\n  درجاته: #A8A0A0 · #BEB8B8 · #D3CFCF · #E9E7E7\n\nالألوان المساندة:\n• الرصاصي الفاتح #E5E5E5: فريمات وكتل وصناديق في التصاميم البيضاء\n• الرصاصي الداكن #383838: فاصلة وعناصر مساعدة\n• نص أساسي #4B4B4B: النصوص الطويلة\n• نص ثانوي #6D6B6C: الحواشي والتسميات\n• الأبيض #FFFFFF: الخلفية الأساسية\n\nنسب الاستخدام التقريبية: أبيض وفاتح 55٪، عنابي 35٪، ذهبي 5٪، رصاصي 5٪.\nلمسة الرصاصي تُضاف عندما يكون التصميم أبيض بالكامل، ولا يُستخدم الرصاصي خلفيةً ملونة ولا داخل تدرّج.\nالخلفيات العنابية مصمتة أو بتدرّج أصفر الزاد المعتمد فقط (تسع خلفيات جاهزة في القسم).",
+      "links": [
+        {
+          "label": "فتح قسم الألوان والتدرجات",
+          "url": "#colors",
+          "action": "section"
+        }
+      ]
+    },
+    {
+      "id": "icons",
+      "category": "identity",
+      "title": "أيقونات الزاد",
+      "keywords": [
+        "ايكون",
+        "ايقونه",
+        "ايقونات",
+        "ايقونات الزاد",
+        "icons",
+        "icon",
+        "رموز",
+        "رمز"
+      ],
+      "answer": "أيقونات الزاد متوفرة داخل البوابة في قسم «أيقونات الزاد»، وتُستخدم بنمط الهوية المعتمد في دليل الهوية البصرية. لا تستبدلها بأيقونات من مكتبة خارجية إذا كان المطلوب أيقونة رسمية للجمعية.",
+      "links": [
+        {
+          "label": "فتح قسم أيقونات الزاد",
+          "url": "#icons",
+          "action": "section"
+        }
+      ]
+    },
+    {
+      "id": "cert",
+      "category": "templates",
+      "title": "شهادة شكر وتقدير",
+      "keywords": [
+        "شهاده",
+        "شهادات",
+        "شهاده شكر",
+        "شهاده شكر وتقدير",
+        "قالب الشهاده",
+        "تكريم",
+        "cert",
+        "certificate"
+      ],
+      "answer": "قالب شهادة الشكر والتقدير جاهز في البوابة ضمن قوالب التصميم. يمكنك تعبئة البيانات ومعاينة الشهادة وتحميلها من القسم المخصص، مع الالتزام بخط الهوية وألوان الزاد كما في القالب الأصلي.",
+      "links": [
+        {
+          "label": "فتح قالب شهادة الشكر",
+          "url": "#cert",
+          "action": "section"
+        }
+      ]
+    },
+    {
+      "id": "condo",
+      "category": "templates",
+      "title": "قالب التعزية",
+      "keywords": [
+        "تعزيه",
+        "عزاء",
+        "قالب التعزيه",
+        "تعزية",
+        "مواساه",
+        "condo",
+        "condolence"
+      ],
+      "answer": "قالب التعزية الرسمي موجود في البوابة ضمن قوالب التصميم. استخدم القالب المعتمد كما هو للحفاظ على هوية الجمعية ونبرة المواساة المناسبة، ويمكنك تعبئته وتحميله من القسم المخصص.",
+      "links": [
+        {
+          "label": "فتح قالب التعزية",
+          "url": "#condo",
+          "action": "section"
+        }
+      ]
+    },
+    {
+      "id": "media-tools",
+      "category": "media",
+      "title": "أدوات أخصائي الإعلام",
+      "keywords": [
+        "اعلام",
+        "ادوات الاعلام",
+        "اخصائي الاعلام",
+        "حركات الشعار",
+        "موشن",
+        "موشن الزاد",
+        "كليشه",
+        "كليشه الختام",
+        "باركود",
+        "qr",
+        "عداد",
+        "عداد الارقام",
+        "مكتبه الحركات",
+        "فاصل الشعار",
+        "bumper",
+        "lgm",
+        "motion",
+        "endcard"
+      ],
+      "answer": "أدوات أخصائي الإعلام في البوابة تساعدك على إنتاج مواد متحركة وثابتة بهوية الزاد دون الخروج عن الدليل:\n• حركات الشعار: شعار متحرك بألوان ومقاسات معتمدة، مع إمكانية التحميل كفيديو أو صور متسلسلة أو GIF أو SVG.\n• موشن الزاد: مشاهد وحركات جاهزة بنمط الجمعية.\n• كليشة الختام: الكليشة الرسمية الشفافة للستوري والفيديو (الشعار أسفل اليمين والكليشة أسفل اليسار).\n• حركة الباركود QR: توليد باركود متحرك، والنص الافتراضي «موقعنا الإلكتروني» وalzaad.org.sa.\n• عدّاد الأرقام: عداد بصري لأرقام الجمعية المؤكدة فقط.\n• مكتبة الحركات: كل الحركات في مكان واحد.\n\nهذه الأدوات للتصدير والتصميم داخل البوابة، وليست بديلًا عن تأكيد أي رقم أو إحصائية من الجمعية قبل النشر.",
+      "links": [
+        {
+          "label": "حركات الشعار",
+          "url": "#lgm",
+          "action": "section"
+        },
+        {
+          "label": "موشن الزاد",
+          "url": "#motion",
+          "action": "section"
+        },
+        {
+          "label": "كليشة الختام",
+          "url": "#endcard",
+          "action": "section"
+        },
+        {
+          "label": "حركة الباركود QR",
+          "url": "#qr",
+          "action": "section"
+        },
+        {
+          "label": "عدّاد الأرقام",
+          "url": "#counter",
+          "action": "section"
+        },
+        {
+          "label": "مكتبة الحركات",
+          "url": "#mlib",
+          "action": "section"
+        }
+      ]
+    },
+    {
+      "id": "prompt",
+      "category": "ai",
+      "title": "برومبت تهيئة وكيل الذكاء الاصطناعي",
+      "keywords": [
+        "برومبت",
+        "برومت",
+        "prompt",
+        "وكيل",
+        "تهيئه الوكيل",
+        "مهاره",
+        "skill",
+        "دليل الهويه",
+        "حزمه الهويه",
+        "ملفات الهويه",
+        "alzaad-brand"
+      ],
+      "answer": "برومبت تهيئة وكيل الذكاء الاصطناعي هو أول رسالة يرسلها موظف الإعلام إلى أي وكيل (مثل Claude أو ChatGPT أو Gemini) قبل التصميم. يُنسخ كما هو، ثم يُرسل دليل الهوية وملف المهارة بالترتيب.\n\nالملفات الرسمية للتحميل من البوابة:\n• دليل هوية جمعية الزاد 2026 (PDF)\n• خط الهوية Itf Huwiya Arabic (ZIP)\n• ملف البرومبت (MD)\n• ملف المهارة alzaad-brand (ZIP)\n• حزمة الهوية كاملة (ZIP) عبر زر التحميل في القسم\n\nإذا تعارض الدليل والمهارة: المهارة هي مرجع طريقة الشغل والقوالب، والدليل هو المرجع البصري. لا يخترع الوكيل أي معلومة أو رقم عن الجمعية.",
+      "links": [
+        {
+          "label": "فتح قسم البرومبت",
+          "url": "#prompt",
+          "action": "section"
+        },
+        {
+          "label": "تحميل دليل الهوية (PDF)",
+          "url": "assets/guide.pdf",
+          "action": "download"
+        },
+        {
+          "label": "تحميل ملف البرومبت",
+          "url": "assets/prompt.md",
+          "action": "download"
+        },
+        {
+          "label": "تحميل ملف المهارة",
+          "url": "assets/skill.zip",
+          "action": "download"
+        },
+        {
+          "label": "تحميل الخط (ZIP)",
+          "url": "assets/fonts-itf-huwiya.zip",
+          "action": "download"
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "category": "contact",
+      "title": "بيانات التواصل والحسابات",
+      "keywords": [
+        "تواصل",
+        "التواصل",
+        "بيانات التواصل",
+        "رقم",
+        "هاتف",
+        "جوال",
+        "واتساب",
+        "واتس",
+        "موقع",
+        "الموقع",
+        "اكس",
+        "تويتر",
+        "انستقرام",
+        "سناب",
+        "حسابات",
+        "سوشل",
+        "0553842222",
+        "alzaad.org",
+        "رابط الموقع",
+        "كيف اتواصل"
+      ],
+      "answer": "بيانات التواصل الرسمية لجمعية الزاد الخيري:\n• الموقع: alzaad.org.sa\n• الهاتف: 0553842222\n• واتساب: +966 55 384 2222\n• إكس: @Alzaadsa\n• إنستقرام: @Alzaadsa\n• سناب شات: alzaadsa\n\nالمقر: بريدة، حي الفايزية، طريق الملك سعود، نطاق العمل منطقة القصيم.",
+      "links": [
+        {
+          "label": "الموقع الإلكتروني",
+          "url": "https://alzaad.org.sa",
+          "action": "external"
+        },
+        {
+          "label": "اتصال: 0553842222",
+          "url": "tel:0553842222",
+          "action": "tel"
+        },
+        {
+          "label": "واتساب",
+          "url": "https://wa.me/966553842222",
+          "action": "external"
+        },
+        {
+          "label": "إكس @Alzaadsa",
+          "url": "https://x.com/Alzaadsa",
+          "action": "external"
+        },
+        {
+          "label": "إنستقرام @Alzaadsa",
+          "url": "https://www.instagram.com/alzaadsa/",
+          "action": "external"
+        },
+        {
+          "label": "سناب شات",
+          "url": "https://www.snapchat.com/add/alzaadsa",
+          "action": "external"
+        },
+        {
+          "label": "فتح قسم عن الجمعية",
+          "url": "#about",
+          "action": "section"
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "category": "about",
+      "title": "عن الجمعية والرؤية والرسالة والقيم",
+      "keywords": [
+        "عن الجمعيه",
+        "من نحن",
+        "نبذه",
+        "رؤيه",
+        "رساله",
+        "قيم",
+        "ترخيص",
+        "2272",
+        "المقر",
+        "بريده",
+        "القصيم",
+        "الفايزيه",
+        "تعريف الجمعيه",
+        "ماهي جمعيه الزاد"
+      ],
+      "answer": "جمعية الزاد الخيري، رقم الترخيص 2272، تحت إشراف المركز الوطني لتنمية القطاع غير الربحي. المقر في بريدة، حي الفايزية، طريق الملك سعود، ونطاق العمل منطقة القصيم.\n\nالنبذة الرسمية:\nتسعى جمعية الزاد للمساهمة في تحقيق الاستقرار المعيشي للأسر المحتاجة، وتمكين أفرادها، وتعزيز دور المجتمع في التكافل الاجتماعي، عبر خدمات وبرامج رعوية وتنموية وشراكات فاعلة.\n\nرؤيتنا (تُنقل حرفيًا): مجتمع مشارك وبرامج مبتكرة وعطاء متنامي لأسر ممكنة.\n\nرسالتنا (تُنقل حرفيًا): تحقيق الاستقرار المعيشي للأسر المحتاجة وتمكينها من خلال برامج وكادر مؤهل وشراكات لتعزيز التكافل المجتمعي.\n\nقيمنا: الأمانة والنزاهة، حفظ كرامة المستفيد، الشفافية والوضوح، العدالة، الإتقان والجودة.",
+      "links": [
+        {
+          "label": "فتح قسم عن الجمعية",
+          "url": "#about",
+          "action": "section"
+        },
+        {
+          "label": "الموقع الرسمي",
+          "url": "https://alzaad.org.sa",
+          "action": "external"
+        }
+      ]
+    },
+    {
+      "id": "voice",
+      "category": "writing",
+      "title": "نبرة الصوت والكتابة",
+      "keywords": [
+        "نبره",
+        "نبره الصوت",
+        "اسلوب الكتابه",
+        "صياغه",
+        "اكتب لي",
+        "اكتب منشور",
+        "منشور تعريفي",
+        "خطاب",
+        "كيف نكتب",
+        "كلمات نحبها",
+        "كلمات نتجنبها",
+        "صوت الجمعيه",
+        "نص اعلاني",
+        "كابشن"
+      ],
+      "answer": "صوت الجمعية دافئ وموثوق وقريب من الناس، يحفظ كرامة المستفيد. نكتب بفصحى ميسّرة، بصيغة «نحن» للجمعية و«أنت» للداعم.\n\nكلمات نحبها: الاستقرار، التمكين، التكافل، العطاء، الأسر، الأثر، الشراكة، الزاد.\nكلمات نتجنبها: الفقراء، المساكين، المعوزين، والمبالغات مثل «الأعظم» و«الأول عالميًا».\n\nالطول: العنوان 7 كلمات أو أقل، ونص المنشور 30 كلمة أو أقل.\nالدعوة والرابط: دعوة واحدة واضحة في كل منشور، ورابط واحد: alzaad.org.sa.\nالأرقام والمعلومات: لا يُنشر رقم أو إحصائية قبل تأكيدها من الجمعية، وأسماء المشاريع كما في الموقع حرفيًا. أرقام غربية فقط 0123456789.\n\nمثال معتمد:\nعطاؤك يصنع استقرارًا لأسرة محتاجة. اكفل أسرة اليوم عبر alzaad.org.sa",
+      "links": [
+        {
+          "label": "فتح قسم نبرة الكتابة",
+          "url": "#about",
+          "action": "section"
+        },
+        {
+          "label": "الموقع الرسمي",
+          "url": "https://alzaad.org.sa",
+          "action": "external"
+        }
+      ]
+    }
+  ],
+  "entryTemplates": [
+    {
+      "_comment": "انسخ أي قالب أدناه إلى مصفوفة entries، املأ الحقول، احذف _comment وenabled، ثم احفظ الملف. لا حاجة لتعديل HTML أو JavaScript. اترك enabled=false إذا أردت حفظ المسودة دون أن يجيب عليها المساعد.",
+      "enabled": false,
+      "id": "program-example",
+      "category": "programs",
+      "title": "مثال: برنامج (استبدل العنوان)",
+      "keywords": [
+        "اسم البرنامج",
+        "كفاله",
+        "اسر",
+        "سله غذائيه"
+      ],
+      "answer": "اكتب هنا الوصف الرسمي المعتمد للبرنامج فقط: الهدف، شروط الاستحقاق، آلية التسجيل، وأي أرقام مؤكدة من الجمعية. لا تضع معلومات غير معتمدة.",
+      "links": [
+        {
+          "label": "صفحة البرنامج في الموقع",
+          "url": "https://alzaad.org.sa/",
+          "action": "external"
+        }
+      ]
+    },
+    {
+      "enabled": false,
+      "id": "donation-example",
+      "category": "donations",
+      "title": "مثال: قنوات التبرع",
+      "keywords": [
+        "تبرع",
+        "التبرع",
+        "حساب بنكي",
+        "فاتوره",
+        "وقف"
+      ],
+      "answer": "أضف هنا القنوات الرسمية فقط: روابط التبرع، أرقام الحسابات المعتمدة، أو طرق السداد المعلنة من الجمعية.",
+      "links": [
+        {
+          "label": "تبرع الآن",
+          "url": "https://alzaad.org.sa/",
+          "action": "external"
+        }
+      ]
+    },
+    {
+      "enabled": false,
+      "id": "policy-example",
+      "category": "policies",
+      "title": "مثال: سياسة أو إجراء داخلي",
+      "keywords": [
+        "سياسه",
+        "اجراء",
+        "موارد بشريه",
+        "لائحه",
+        "تصريح اعلامي"
+      ],
+      "answer": "أضف نص السياسة أو الخطوات الرسمية كما اعتمدتها الجمعية. حدّد الجمهور (موظفون / جمهور عام) في النص إذا لزم.",
+      "links": [
+        {
+          "label": "تحميل اللائحة",
+          "url": "assets/your-file.pdf",
+          "action": "download"
+        }
+      ]
+    },
+    {
+      "enabled": false,
+      "id": "branch-example",
+      "category": "branches",
+      "title": "مثال: فرع أو مكتب",
+      "keywords": [
+        "فرع",
+        "مكتب",
+        "عنوان",
+        "مواعيد العمل"
+      ],
+      "answer": "اسم الفرع، العنوان، ساعات العمل، ورقم التواصل المعتمد إن وُجد.",
+      "links": []
+    },
+    {
+      "enabled": false,
+      "id": "campaign-example",
+      "category": "campaigns",
+      "title": "مثال: حملة موسمية",
+      "keywords": [
+        "حمله",
+        "رمضان",
+        "اضحى",
+        "كسوه",
+        "شتاء"
+      ],
+      "answer": "اسم الحملة كما هو معتمد، مدتها، رسالتها، ورابط المشاركة. احذف الإدخال أو عطّله بعد انتهاء الحملة.",
+      "links": [
+        {
+          "label": "صفحة الحملة",
+          "url": "https://alzaad.org.sa/",
+          "action": "external"
+        }
+      ]
+    }
+  ],
+  "_developerNotes": {
+    "ar": "لتغذية المساعد بأي بيانات جديدة عن الجمعية: أضف عنصرًا داخل entries بنفس الحقول (id, category, title, keywords, answer, links). المساعد يحمّل هذا الملف تلقائيًا من ZAD_CHAT_CONFIG.knowledgeUrl. بعد الحفظ يكفي تحديث الصفحة. لا تعدّل index.html. الروابط ذات action=section تستخدم هاش البوابة مثل #font و#logo و#colors. التحميل يستخدم مسار ملف حقيقي موجود في الموقع. يمكنك بدلًا من ذلك ربط قاعدة بيانات أو RAG عبر endpoint في ZAD_CHAT_CONFIG مع إبقاء هذا الملف مرجعًا للروابط المعتمدة.",
+    "en": "To add any new association data, append an object to entries with id, category, title, keywords, answer, and links. The chatbot loads this file from ZAD_CHAT_CONFIG.knowledgeUrl (with an inline fallback in index.html). No HTML/JS changes are required. Use only real URLs. You may also connect a database or RAG service via ZAD_CHAT_CONFIG.endpoint."
+  }
+}
+</script>
 
 <section class="view wrap onb" id="v-prompt">
   <p class="kicker">قسم الإعلام · للموظفين الجدد</p>
@@ -1446,8 +2392,8 @@ body:has(#menu:not([hidden])) button.auth-logout { display: none !important; }
     <article class="abc wide"><header><h3>نبذة</h3><button class="btn cpyb" type="button" data-copy="abAbout">نسخ</button></header><p id="abAbout">تسعى جمعية الزاد للمساهمة في تحقيق الاستقرار المعيشي للأسر المحتاجة، وتمكين أفرادها، وتعزيز دور المجتمع في التكافل الاجتماعي، عبر خدمات وبرامج رعوية وتنموية وشراكات فاعلة.</p></article>
     <article class="abc"><header><h3>رؤيتنا</h3><button class="btn cpyb" type="button" data-copy="abVis">نسخ</button></header><p id="abVis">مجتمع مشارك وبرامج مبتكرة وعطاء متنامي لأسر ممكنة</p></article>
     <article class="abc"><header><h3>رسالتنا</h3><button class="btn cpyb" type="button" data-copy="abMis">نسخ</button></header><p id="abMis">تحقيق الاستقرار المعيشي للأسر المحتاجة وتمكينها من خلال برامج وكادر مؤهل وشراكات لتعزيز التكافل المجتمعي</p></article>
-    <article class="abc wide"><header><h3>قيمنا</h3><button class="btn cpyb" type="button" data-copy="abVal">نسخ</button></header><p id="abVal" class="chips"><span>الأمانة والنزاهة</span> <span>حفظ كرامة المستفيد</span> <span>الشفافية والوضوح</span> <span>العدالة</span> <span>الإتقان والجودة</span></p></article>
-    <article class="abc wide"><header><h3>البيانات الرسمية</h3><button class="btn cpyb" type="button" data-copy="abInfo">نسخ</button></header><dl id="abInfo"><div><dt>الاسم</dt><dd>جمعية الزاد الخيري</dd></div><div><dt>رقم الترخيص</dt><dd>2272</dd></div><div><dt>جهة الإشراف</dt><dd>المركز الوطني لتنمية القطاع غير الربحي</dd></div><div><dt>المقر</dt><dd>بريدة، حي الفايزية، طريق الملك سعود</dd></div><div><dt>النطاق</dt><dd>منطقة القصيم</dd></div></dl></article>
+    <article class="abc wide"><header><h3>قيمنا</h3><button class="btn cpyb" type="button" data-copy="abVal">نسخ</button></header><div id="abVal" class="val-grid"><span class="val-chip"><span class="val-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.2 8.8-7 10-3.8-1.2-7-5-7-10V6l7-3z"/><path d="M9.5 12.2l1.8 1.8 3.6-3.8"/></svg></span><span>الأمانة والنزاهة</span></span> <span class="val-chip"><span class="val-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.6L12 20l-7.5-7.4a5 5 0 0 1 7.5-6.6 5 5 0 0 1 7.5 6.6z"/></svg></span><span>حفظ كرامة المستفيد</span></span> <span class="val-chip"><span class="val-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg></span><span>الشفافية والوضوح</span></span> <span class="val-chip"><span class="val-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M7 20h10M4 8h16"/><path d="M6 8l-2.5 5h5L6 8zM18 8l-2.5 5h5L18 8z"/></svg></span><span>العدالة</span></span> <span class="val-chip"><span class="val-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.8 13.2L7.5 21l4.5-2.3L16.5 21l-1.3-7.8"/></svg></span><span>الإتقان والجودة</span></span></div></article>
+    <article class="abc wide"><header><h3>البيانات الرسمية</h3><button class="btn cpyb" type="button" data-copy="abInfo">نسخ</button></header><dl id="abInfo" class="info-grid"><div class="info-tile"><span class="info-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 20V7l6-3 6 3v13"/><path d="M10 11h4M10 15h4"/></svg></span><div class="info-txt"><dt>الاسم</dt><dd>جمعية الزاد الخيري</dd></div></div><div class="info-tile"><span class="info-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.2 2.2 4.8-4.8"/></svg></span><div class="info-txt"><dt>رقم الترخيص</dt><dd>2272</dd></div></div><div class="info-tile"><span class="info-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M4 10h16M12 4l8 4H4l8-4zM6 10v7M10 10v7M14 10v7M18 10v7"/></svg></span><div class="info-txt"><dt>جهة الإشراف</dt><dd>المركز الوطني لتنمية القطاع غير الربحي</dd></div></div><div class="info-tile"><span class="info-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg></span><div class="info-txt"><dt>المقر</dt><dd>بريدة، حي الفايزية، طريق الملك سعود</dd></div></div><div class="info-tile"><span class="info-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/></svg></span><div class="info-txt"><dt>النطاق</dt><dd>منطقة القصيم</dd></div></div></dl></article>
     <article class="abc wide"><header><h3>التواصل</h3><button class="btn cpyb" type="button" data-copy="abCon">نسخ</button></header><div id="abCon" class="con-grid"><a class="con-tile" href="https://alzaad.org.sa" target="_blank" rel="noopener"><span class="con-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18"/></svg></span><span class="con-txt"><b>الموقع</b><small dir="ltr">alzaad.org.sa</small></span></a><a class="con-tile" href="tel:0553842222"><span class="con-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span><span class="con-txt"><b>الهاتف</b><small dir="ltr">0553842222</small></span></a><a class="con-tile" href="https://wa.me/966553842222" target="_blank" rel="noopener"><span class="con-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9l-5.05.9"/><path d="M9 10a.5.5 0 0 0 1 0v-1a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg></span><span class="con-txt"><b>واتساب</b><small dir="ltr">+966 55 384 2222</small></span></a><a class="con-tile" href="https://x.com/Alzaadsa" target="_blank" rel="noopener"><span class="con-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l11.733 16h4.267l-11.733-16z"/><path d="M4 20l6.768-6.768m2.46-2.46l6.772-6.772"/></svg></span><span class="con-txt"><b>إكس</b><small dir="ltr">@Alzaadsa</small></span></a><a class="con-tile" href="https://www.instagram.com/alzaadsa/" target="_blank" rel="noopener"><span class="con-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.2"/><path d="M16.5 7.5v.01"/></svg></span><span class="con-txt"><b>إنستقرام</b><small dir="ltr">@Alzaadsa</small></span></a><a class="con-tile" href="https://www.snapchat.com/add/alzaadsa" target="_blank" rel="noopener"><span class="con-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.882 7.842a4.882 4.882 0 0 0-9.764 0c0 4.273-.213 6.409-4.118 8.118 2 .882 2 .882 3 3 3 0 4 2 6 2s3-2 6-2c1-2.118 1-2.118 3-3-3.906-1.709-4.118-3.845-4.118-8.118z"/></svg></span><span class="con-txt"><b>سناب شات</b><small dir="ltr">alzaadsa</small></span></a></div></article>
   </div>
   <h3 class="sosh">نبرة الصوت والكتابة</h3>
@@ -4034,8 +4980,8 @@ function init(){if(started){play();return}started=true;cv=$('#ecCv');cx=cv.getCo
   upd()}
 return{init,draw,total,S,SV}})();
 
-const VT={condo:['هوية الزاد','قوالب التصميم › تعزية'],cert:['هوية الزاد','قوالب التصميم › شهادة شكر وتقدير'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات أخصائي الإعلام','موشن الزاد'],mlib:['أدوات أخصائي الإعلام','مكتبة الحركات'],counter:['أدوات أخصائي الإعلام','عدّاد الأرقام'],lgm:['أدوات أخصائي الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات أخصائي الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات أخصائي الإعلام','كليشة الختام'],icons:['الأيقونات','أيقونات الزاد']};
-const views={prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo')};
+const VT={chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['هوية الزاد','قوالب التصميم › تعزية'],cert:['هوية الزاد','قوالب التصميم › شهادة شكر وتقدير'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات أخصائي الإعلام','موشن الزاد'],mlib:['أدوات أخصائي الإعلام','مكتبة الحركات'],counter:['أدوات أخصائي الإعلام','عدّاد الأرقام'],lgm:['أدوات أخصائي الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات أخصائي الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات أخصائي الإعلام','كليشة الختام'],icons:['الأيقونات','أيقونات الزاد']};
+const views={chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo')};
 document.addEventListener('click',e=>{const a=e.target.closest('.sonav a[data-sec]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.sec);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
 const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('m-')){mid=MLUI.fromHk(v.slice(2));v='mlib'}const home=!views[v];document.body.classList.toggle('home',home);$('#crumb').hidden=home;Object.values(views).forEach(el=>el.hidden=true);if(home){$$('.menu a[data-v]').forEach(a=>a.removeAttribute('aria-current'));menuClose();window.scrollTo(0,0);return}const k=v;views[k].hidden=false;
   $$('.menu a[data-v]').forEach(a=>{if(a.dataset.v===k||(k==='social'&&a.dataset.v==='logo'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -4052,7 +4998,7 @@ const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('m-')){mi
   if(k==='colors')COLP.init();
   if(k==='about')ABOUT.init();
   if(k==='counter')requestAnimationFrame(()=>{cnStarted=true;cnRender()});
-  if(k==='motion'){requestAnimationFrame(()=>{tabSet(Math.max(0,tabs.findIndex(t=>t.getAttribute('aria-selected')==='true')));drawMag()})}};
+  if(k==='motion'){requestAnimationFrame(()=>{tabSet(Math.max(0,tabs.findIndex(t=>t.getAttribute('aria-selected')==='true')));drawMag()})}if(k==='chat'){requestAnimationFrame(()=>{if(window.ZadChat&&ZadChat.onShow)ZadChat.onShow()})}};
 /* ===== AUTH_CONFIG: يعبّئه مطوّر تقنية المعلومات (Entra ID / MSAL) =====
    IT developer: fill clientId + tenantId, set demoMode to false, then
    register this page URL as a Single-page application redirect URI.
@@ -4067,17 +5013,17 @@ const AUTH_CONFIG = {
   allowedDomain: 'alzaad.org.sa',
   roles: {
     admin:      { ar: 'مدير النظام',           sections: '*' },
-    brand:      { ar: 'إدارة الهوية',          sections: ['lguide','colors','font','about','logo','social','icons'] },
-    media:      { ar: 'أخصائي الإعلام',        sections: ['logo','social','lgm','qr','endcard','motion','mlib','counter','icons','cert'] },
-    relations:  { ar: 'العلاقات والشهادات',    sections: ['cert','condo','about'] },
-    ai:         { ar: 'الذكاء الاصطناعي',      sections: ['prompt','about','lguide','colors','font'] }
+    brand:      { ar: 'إدارة الهوية',          sections: ['lguide','colors','font','about','logo','social','icons','chat'] },
+    media:      { ar: 'أخصائي الإعلام',        sections: ['logo','social','lgm','qr','endcard','motion','mlib','counter','icons','cert','chat'] },
+    relations:  { ar: 'العلاقات والشهادات',    sections: ['cert','condo','about','chat'] },
+    ai:         { ar: 'الذكاء الاصطناعي',      sections: ['prompt','about','lguide','colors','font','chat'] }
   },
   sectionPermissions: {
     admin: '*',
-    brand: ['lguide','colors','font','about','logo','social','icons'],
-    media: ['logo','social','lgm','qr','endcard','motion','mlib','counter','icons','cert'],
-    relations: ['cert','condo','about'],
-    ai: ['prompt','about','lguide','colors','font']
+    brand: ['lguide','colors','font','about','logo','social','icons','chat'],
+    media: ['logo','social','lgm','qr','endcard','motion','mlib','counter','icons','cert','chat'],
+    relations: ['cert','condo','about','chat'],
+    ai: ['prompt','about','lguide','colors','font','chat']
   },
   demoAccounts: [
     { email: 'admin@alzaad.org.sa',     name: 'حساب المدير',           role: 'admin',     password: 'zad2026' },
@@ -4088,16 +5034,38 @@ const AUTH_CONFIG = {
   ]
 };
 
+
+/* ===== ZAD_CHAT_CONFIG: يعبّئه القسم التقني لتفعيل الذكاء الاصطناعي الحي =====
+   IT: leave endpoint empty for built-in knowledge mode (works now).
+   After deploying chat-worker.js and setting the API secret, paste the
+   worker URL here, e.g. "https://alzad-chat-api.your-domain.workers.dev/api/chat".
+   Feed any new association data via knowledge-base.json — no JS changes needed.
+   See CHAT_README.md.
+*/
+window.ZAD_CHAT_CONFIG = {
+  enabled: true,
+  endpoint: "", // e.g. "https://alzad-chat-api.your-domain.workers.dev/api/chat"
+  provider: "openai", // "openai" | "azure-openai" | "anthropic" | "gemini"
+  model: "gpt-4o-mini",
+  timeoutMs: 30000,
+  maxHistory: 12,
+  sendAuthToken: true, // forwards ZadAuth session/Bearer token if present
+  fallbackToLocalOnError: true,
+  systemPromptSelector: "#onbRaw", // official onboarding prompt already in the portal
+  knowledgeUrl: "./knowledge-base.json"
+};
+
 const ZadAuth = (()=>{
   const KEY = 'zad-auth-session';
-  const ALL = ['lguide','colors','font','about','logo','social','cert','condo','prompt','lgm','qr','endcard','motion','mlib','counter','icons'];
+  const ALL = ['lguide','colors','font','about','logo','social','cert','condo','prompt','lgm','qr','endcard','motion','mlib','counter','icons','chat'];
   let session = null, appRoute = null;
 
   const sectionsOf = role => {
     const p = (AUTH_CONFIG.sectionPermissions && AUTH_CONFIG.sectionPermissions[role])
       || (AUTH_CONFIG.roles[role] && AUTH_CONFIG.roles[role].sections);
-    if (p === '*' || role === 'admin') return ALL.slice();
-    return Array.isArray(p) ? p.slice() : [];
+    const list = (p === '*' || role === 'admin') ? ALL.slice() : (Array.isArray(p) ? p.slice() : []);
+    if (!list.includes('chat')) list.push('chat');
+    return list;
   };
   const viewOf = hash => {
     let v = (hash || location.hash || '').replace(/^#/, '');
@@ -4284,7 +5252,648 @@ const ZadAuth = (()=>{
   return { boot, allowRoute, afterRoute(){ applyMenu(); }, can, sectionsOf, get session(){ return session; }, config: AUTH_CONFIG };
 })();
 
-window.ZadAuth=ZadAuth;window.addEventListener('hashchange',()=>{if(!ZadAuth.allowRoute())return;route();ZadAuth.afterRoute()});ZadAuth.boot(route);
+/* ===== ZadChat: المساعد الذكي لجمعية الزاد ===== */
+window.ZadChat = (() => {
+  const ICONS = {
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.6L18 9.2l-4.3 1.6L12 15.4l-1.7-4.6L6 9.2l4.3-1.6L12 3z"/><path d="M19 15v3M20.5 16.5h-3"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h12"/><path d="M13 6l6 6-6 6"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l1.4-1.4a5 5 0 0 0-7.07-7.07L10 5.9"/><path d="M14 11a5 5 0 0 0-7.07 0L5.5 12.4a5 5 0 0 0 7.07 7.07L14 18.1"/></svg>',
+    go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5h4v4"/><path d="M19 5l-7 7"/><path d="M13 5H8.5A3.5 3.5 0 0 0 5 8.5v7A3.5 3.5 0 0 0 8.5 19h7a3.5 3.5 0 0 0 3.5-3.5V13"/></svg>'
+  };
+
+  const CHIPS = [
+    'أبي خط الزاد',
+    'أبي الشعار الرسمي',
+    'وش ألوان الهوية؟',
+    'أبي قالب شهادة شكر',
+    'اكتب لي منشور تعريفي للجمعية',
+    'بيانات التواصل'
+  ];
+
+  const WRITE_RE = /اكتب|صغ لي|صيغ|صياغه|منشور|كابشن|خطاب|مسوده|نص تعريفي|اعلان/;
+
+  let kb = null, history = [], busy = false, welcomeEl = null;
+
+  const cfg = () => {
+    const c = window.ZAD_CHAT_CONFIG || {};
+    return Object.assign({
+      enabled: true,
+      endpoint: '',
+      provider: 'openai',
+      model: 'gpt-4o-mini',
+      timeoutMs: 30000,
+      maxHistory: 12,
+      sendAuthToken: true,
+      fallbackToLocalOnError: true,
+      systemPromptSelector: '#onbRaw',
+      knowledgeUrl: './knowledge-base.json'
+    }, c);
+  };
+
+  const $id = (id) => document.getElementById(id);
+
+  function normAr(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[ًٌٍَُِّْۡۢ]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/ـ/g, '')
+      .replace(/[^\w\u0600-\u06FF]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function liveOn() {
+    const c = cfg();
+    return !!(c.enabled && c.endpoint && String(c.endpoint).trim());
+  }
+
+  function updatePill() {
+    const pill = $id('zchatPill');
+    if (!pill) return;
+    const on = liveOn();
+    pill.classList.toggle('is-live', on);
+    const dot = '<i></i>';
+    pill.innerHTML = on ? dot + 'متصل بالذكاء الاصطناعي' : dot + 'الوضع المدمج';
+  }
+
+  function allLinks(fromKb) {
+    const out = [];
+    const seen = new Set();
+    const src = fromKb || kb;
+    (src && src.entries || []).forEach((e) => {
+      if (e && e.enabled === false) return;
+      (e.links || []).forEach((l) => {
+        const key = (l.url || '') + '|' + (l.label || '');
+        if (l.url && !seen.has(key)) { seen.add(key); out.push(Object.assign({ entry: e.id }, l)); }
+      });
+    });
+    return out;
+  }
+
+  function parseInlineKnowledge() {
+    const el = $id('zadChatKnowledge');
+    if (!el) return null;
+    try { return JSON.parse(el.textContent); } catch (e) { return null; }
+  }
+
+  async function loadKnowledge() {
+    const c = cfg();
+    const url = c.knowledgeUrl || './knowledge-base.json';
+    try {
+      const r = await fetch(url, { cache: 'no-cache' });
+      if (r.ok) {
+        const data = await r.json();
+        if (data && Array.isArray(data.entries)) return data;
+      }
+    } catch (e) { /* file:// or offline */ }
+    return parseInlineKnowledge() || { entries: [], associationInfo: {}, systemInstructions: {} };
+  }
+
+  function officialPrompt() {
+    const c = cfg();
+    const sel = c.systemPromptSelector || '#onbRaw';
+    const el = document.querySelector(sel) || $id('onbRaw') || $id('promptText');
+    return el ? (el.textContent || '').trim() : '';
+  }
+
+  function activeEntries() {
+    return (kb && kb.entries || []).filter((e) => e && e.enabled !== false);
+  }
+
+  function containsNorm(hay, needle) {
+    if (!needle) return false;
+    if (hay === needle) return true;
+    return hay.includes(needle);
+  }
+
+  function scoreEntry(entry, qn) {
+    let score = 0;
+    const titleN = normAr(entry.title);
+    if (titleN && containsNorm(qn, titleN)) score += 14 + titleN.length;
+    (entry.keywords || []).forEach((kw) => {
+      const kn = normAr(kw);
+      if (!kn || !containsNorm(qn, kn)) return;
+      const words = kn.split(' ').filter(Boolean).length;
+      score += (words >= 2 ? 10 : 3) + kn.length * 0.45;
+    });
+    const ansN = normAr((entry.answer || '').slice(0, 280));
+    qn.split(' ').filter((w) => w.length >= 4).forEach((w) => {
+      if (ansN.includes(w)) score += 0.6;
+    });
+    return score;
+  }
+
+  function ranked(query) {
+    const qn = normAr(query);
+    if (!qn) return [];
+    return activeEntries()
+      .map((e) => ({ e, s: scoreEntry(e, qn) }))
+      .filter((x) => x.s >= 3)
+      .sort((a, b) => b.s - a.s);
+  }
+
+  function buildDraft(query) {
+    const info = (kb && kb.associationInfo) || {};
+    const voice = activeEntries().find((e) => e.id === 'voice');
+    const example = 'عطاؤك يصنع استقرارًا لأسرة محتاجة. اكفل أسرة اليوم عبر alzaad.org.sa';
+    const about = info.about || '';
+    const lines = [];
+    lines.push('هذه صياغة بنبرة جمعية الزاد المعتمدة (فصحى ميسّرة، دافئة، وتحفظ كرامة المستفيد). الرؤية والرسالة إن ذُكرتا تُنقلان حرفيًا.');
+    lines.push('');
+    lines.push('مقترح عنوان: عطاؤك يصنع استقرارًا');
+    lines.push('مقترح منشور: ' + example);
+    if (about) {
+      lines.push('');
+      lines.push('للتعريف الأطول يمكن نقل النبذة الرسمية كما هي:');
+      lines.push(about);
+    }
+    if (info.vision) lines.push('رؤيتنا: ' + info.vision);
+    if (info.mission) lines.push('رسالتنا: ' + info.mission);
+    lines.push('');
+    lines.push('تذكير: رابط واحد في المنشور (alzaad.org.sa)، وأرقام أو أسماء مشاريع لا تُضاف إلا إن كانت معتمدة في بيانات الجمعية.');
+    if (!liveOn()) {
+      lines.push('التوليد الحي بصياغة أوسع يتفعّل تلقائيًا بعدما يربط القسم التقني منفذ الذكاء الاصطناعي في إعدادات المساعد.');
+    }
+    const links = (voice && voice.links) || [
+      { label: 'فتح قسم نبرة الكتابة', url: '#about', action: 'section' },
+      { label: 'الموقع الرسمي', url: 'https://alzaad.org.sa', action: 'external' }
+    ];
+    return { reply: lines.join('\n'), actions: links, source: 'draft' };
+  }
+
+  function unmatchedReply(query) {
+    const info = (kb && kb.associationInfo) || {};
+    const site = info.website || 'https://alzaad.org.sa';
+    let reply = 'ما لقيت هذا الموضوع في البيانات المعتمدة لدى المساعد حتى الآن، وما أقدر أخترع تفاصيل غير مؤكدة عن الجمعية.\n\nتقدر تسألني عن الهوية البصرية (الخط، الشعار، الألوان، الأيقونات)، أو القوالب، أو أدوات الإعلام، أو بيانات التواصل والنبرة الرسمية.';
+    reply += '\n\nلإضافة برامج أو سياسات أو قنوات تبرع أو أي معلومة رسمية جديدة، يضعها المطوّر في ملف knowledge-base.json دون تعديل البرمجة.';
+    reply += '\nويمكن الرجوع للموقع الرسمي: ' + (info.websiteLabel || 'alzaad.org.sa') + '.';
+    if (!liveOn()) {
+      reply += '\n\nبعد ربط منفذ الذكاء الاصطناعي من القسم التقني، يبقى الرد ملتزمًا بنفس البيانات المعتمدة، مع قدرة أوسع على الصياغة.';
+    }
+    return {
+      reply,
+      actions: [
+        { label: 'الموقع الرسمي', url: site, action: 'external' },
+        { label: 'عن الجمعية', url: '#about', action: 'section' },
+        { label: 'بيانات التواصل', url: '#about', action: 'section' }
+      ],
+      source: 'none'
+    };
+  }
+
+  function localAnswer(query) {
+    const hits = ranked(query);
+    const qn = normAr(query);
+    const writing = WRITE_RE.test(qn);
+    if (writing && (!hits.length || hits[0].s < 16 || (hits[0].e && hits[0].e.id === 'voice') || /منشور|كابشن|خطاب|اكتب/.test(qn))) {
+      const draft = buildDraft(query);
+      if (hits.length && hits[0].e.id !== 'voice' && hits[0].s >= 12) {
+        draft.reply = hits[0].e.answer + '\n\n' + draft.reply;
+        draft.actions = uniqueLinks([].concat(hits[0].e.links || [], draft.actions));
+      }
+      return draft;
+    }
+    if (!hits.length) return unmatchedReply(query);
+    const top = hits[0];
+    const used = [top.e];
+    if (hits[1] && hits[1].s >= top.s * 0.78 && hits[1].s >= 10) used.push(hits[1].e);
+    const reply = used.map((e) => e.answer).join('\n\n');
+    const actions = uniqueLinks(used.flatMap((e) => e.links || []));
+    return { reply, actions, source: 'local', entries: used.map((e) => e.id) };
+  }
+
+  function uniqueLinks(list) {
+    const seen = new Set();
+    const out = [];
+    (list || []).forEach((l) => {
+      if (!l || !l.url) return;
+      const key = l.action + '|' + l.url + '|' + l.label;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(l);
+    });
+    return out;
+  }
+
+  function attachMatchingActions(query, reply, existing) {
+    const hits = ranked(query + ' ' + (reply || '').slice(0, 200));
+    const extra = [];
+    hits.slice(0, 2).forEach((h) => { extra.push.apply(extra, h.e.links || []); });
+    return uniqueLinks([].concat(existing || [], extra));
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatMd(text) {
+    let s = escapeHtml(text || '').replace(/\r\n/g, '\n');
+    s = s.replace(/(https?:\/\/[^\s<]+)|((?:tel:|assets\/|#)[^\s<]+)|(\b[A-Za-z][A-Za-z0-9+._\- ]{0,40})/g, (m, url, path, lat) => {
+      if (url || path) return m;
+      return '<bdi dir="ltr">' + lat + '</bdi>';
+    });
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(^|\n)[•·]\s+/g, '$1- ');
+    const blocks = s.split(/\n{2,}/);
+    const linkify = (t) => t.replace(/(https?:\/\/[^\s<]+)|((?:tel:|assets\/|#)[^\s<]+)/g, (m) => {
+      const href = m;
+      return '<a href="' + escapeHtml(href) + '"' + (/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : '') + '>' + escapeHtml(m) + '</a>';
+    });
+    const isItem = (ln) => /^\s*([-*]|•)\s+/.test(ln) || /^\s*\d+\.\s+/.test(ln);
+    return blocks.map((block) => {
+      const lines = block.split('\n');
+      const listIdx = lines.findIndex((ln) => isItem(ln));
+      if (listIdx >= 0 && lines.slice(listIdx).filter((l) => l.trim()).every(isItem)) {
+        const head = lines.slice(0, listIdx).filter((l) => l.trim()).join('<br>');
+        const items = lines.slice(listIdx).filter((l) => l.trim());
+        const ordered = /^\s*\d+\.\s+/.test(items[0]);
+        const tag = ordered ? 'ol' : 'ul';
+        const cut = ordered ? /^\s*\d+\.\s+/ : /^\s*([-*]|•)\s+/;
+        const list = '<' + tag + '>' + items.map((l) => '<li>' + linkify(l.replace(cut, '')) + '</li>').join('') + '</' + tag + '>';
+        return (head ? '<p>' + linkify(head) + '</p>' : '') + list;
+      }
+      return '<p>' + linkify(lines.join('<br>')) + '</p>';
+    }).join('');
+  }
+
+  function resolveUrl(url) {
+    const u = String(url || '').trim();
+    if (!u) return u;
+    if (/^(https?:|tel:|mailto:|#)/i.test(u)) return u;
+    try { return new URL(u, location.href).href; } catch (e) { return u; }
+  }
+
+  function goSection(hash) {
+    const h = hash.charAt(0) === '#' ? hash : '#' + hash;
+    if (location.hash === h) {
+      if (typeof route === 'function') route();
+    } else {
+      location.hash = h;
+    }
+    const menu = $id('menu');
+    if (menu && !menu.hidden && typeof menuClose === 'function') menuClose();
+  }
+
+  function actionIcon(act) {
+    if (act === 'download') return ICONS.download;
+    if (act === 'section') return ICONS.go;
+    return ICONS.link;
+  }
+
+  function pickActions(actions) {
+    const list = uniqueLinks(actions || []);
+    if (!list.length) return list;
+    const pri = list.filter((a) => a.primary);
+    if (pri.length) return pri;
+    if (list.length <= 5) return list;
+    const head = [];
+    const rest = [];
+    list.forEach((a) => {
+      const act = a.action || '';
+      if ((act === 'download' || act === 'section' || act === 'external' || act === 'tel') && head.length < 4) head.push(a);
+      else rest.push(a);
+    });
+    return head.length ? head : list.slice(0, 4);
+  }
+
+  function renderActions(holder, actions) {
+    actions = pickActions(actions);
+    if (!actions || !actions.length) return;
+    const row = holder.classList && holder.classList.contains('zchat-acts') ? holder : document.createElement('div');
+    if (row !== holder) { row.className = 'zchat-acts'; }
+    const start = row.querySelectorAll('.zchat-act, .zchat-copy').length;
+    actions.forEach((a, i) => {
+      const act = a.action || (/^#/.test(a.url || '') ? 'section' : /^(https?:|tel:)/i.test(a.url || '') ? 'external' : 'download');
+      const el = document.createElement(act === 'section' ? 'button' : 'a');
+      el.className = 'zchat-act' + (i === 0 ? ' pri' : '');
+      el.type = act === 'section' ? 'button' : undefined;
+      el.innerHTML = actionIcon(act) + '<span>' + escapeHtml(a.label || a.url) + '</span>';
+      if (act === 'section') {
+        el.addEventListener('click', () => goSection(a.url));
+      } else {
+        el.href = resolveUrl(a.url);
+        if (act === 'download') {
+          el.setAttribute('download', '');
+        }
+        if (/^https?:/i.test(a.url || '') || act === 'external') {
+          el.target = '_blank';
+          el.rel = 'noopener';
+        }
+      }
+      row.appendChild(el);
+    });
+    if (row !== holder) holder.appendChild(row);
+  }
+
+  async function copyPlain(text, btn) {
+    let ok = false;
+    try {
+      if (typeof copyText === 'function') ok = await copyText(text);
+      else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch (e) { ok = false; }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      ta.remove();
+    }
+    if (btn) {
+      const prev = btn.querySelector('span').textContent;
+      btn.querySelector('span').textContent = ok ? 'نُسخ' : 'تعذّر النسخ';
+      setTimeout(() => { btn.querySelector('span').textContent = prev; }, 1600);
+    }
+    return ok;
+  }
+
+  function addMessage(role, text, actions, opts) {
+    const log = $id('zchatLog');
+    const wrap = document.createElement('article');
+    wrap.className = 'zchat-msg is-' + (role === 'user' ? 'user' : 'bot');
+    const bub = document.createElement('div');
+    bub.className = 'zchat-bub';
+    if (opts && opts.typing) {
+      bub.innerHTML = '<span class="zchat-typing" aria-label="يكتب"><span></span><span></span><span></span></span>';
+      wrap.appendChild(bub);
+      log.appendChild(wrap);
+      log.scrollTop = log.scrollHeight;
+      return wrap;
+    }
+    if (role === 'user') bub.textContent = text;
+    else bub.innerHTML = formatMd(text);
+    wrap.appendChild(bub);
+    if (role !== 'user') {
+      const tools = document.createElement('div');
+      tools.className = 'zchat-acts';
+      const cbtn = document.createElement('button');
+      cbtn.type = 'button';
+      cbtn.className = 'zchat-copy';
+      cbtn.innerHTML = ICONS.copy + '<span>نسخ النص</span>';
+      cbtn.addEventListener('click', () => copyPlain(text, cbtn));
+      tools.appendChild(cbtn);
+      renderActions(tools, actions);
+      wrap.appendChild(tools);
+    }
+    log.appendChild(wrap);
+    log.scrollTop = log.scrollHeight;
+    return wrap;
+  }
+
+  function renderWelcome() {
+    const log = $id('zchatLog');
+    log.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'zchat-welcome';
+    box.innerHTML = '<h3>مرحبًا، أنا مساعد جمعية الزاد</h3><p>اسألني عن أي أمر معتمد في بيانات الجمعية: الهوية، الخط، الشعار، الألوان، القوالب، التواصل، أو ما يضيفه المطوّر في قاعدة المعرفة. أجيب من البيانات الرسمية فقط، وإذا طلبت ملفًا متوفرًا أعطيك رابطه مباشرة.</p>';
+    const chips = document.createElement('div');
+    chips.className = 'zchat-chips';
+    CHIPS.forEach((label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'zchat-chip';
+      b.textContent = label;
+      b.addEventListener('click', () => submit(label));
+      chips.appendChild(b);
+    });
+    box.appendChild(chips);
+    log.appendChild(box);
+    welcomeEl = box;
+  }
+
+  function sessionUser() {
+    try {
+      const s = window.ZadAuth && window.ZadAuth.session;
+      if (!s) return null;
+      return { email: s.email || '', name: s.name || '', role: s.role || '', accessToken: s.accessToken || s.idToken || '' };
+    } catch (e) { return null; }
+  }
+
+  function readSSE(buf, acc) {
+    acc += buf;
+    const parts = acc.split(/\n\n/);
+    acc = parts.pop() || '';
+    let piece = '';
+    parts.forEach((block) => {
+      block.split('\n').forEach((line) => {
+        const m = line.match(/^data:\s?(.*)$/);
+        if (!m) return;
+        const data = m[1].trim();
+        if (!data || data === '[DONE]') return;
+        try {
+          const j = JSON.parse(data);
+          if (typeof j.reply === 'string') piece += j.reply;
+          else if (j.choices && j.choices[0]) {
+            const d = j.choices[0].delta || j.choices[0].message || {};
+            piece += d.content || '';
+          } else if (typeof j.content === 'string') piece += j.content;
+        } catch (e) {
+          piece += data;
+        }
+      });
+    });
+    return { acc, piece };
+  }
+
+  async function liveAnswer(query) {
+    const c = cfg();
+    const endpoint = String(c.endpoint || '').trim();
+    const messages = history.filter((m) => m.role === 'user' || m.role === 'assistant')
+      .slice(-Math.max(2, c.maxHistory || 12));
+    const user = sessionUser();
+    const payload = {
+      messages,
+      systemPrompt: officialPrompt(),
+      knowledgeBase: kb,
+      knowledgeLinks: allLinks(),
+      user: user ? { email: user.email, name: user.name, role: user.role } : null,
+      provider: c.provider,
+      model: c.model,
+      maxHistory: c.maxHistory,
+      timeoutMs: c.timeoutMs
+    };
+    const headers = { 'Content-Type': 'application/json' };
+    if (c.sendAuthToken && user && user.accessToken) {
+      headers.Authorization = 'Bearer ' + user.accessToken;
+    }
+    if (user && user.email) headers['X-Zad-User'] = user.email;
+    if (user && user.role) headers['X-Zad-Role'] = user.role;
+
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), Math.max(8000, c.timeoutMs || 30000));
+    try {
+      const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(payload), signal: ac.signal });
+      const typ = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok) {
+        let err = 'http_' + res.status;
+        try { const j = await res.json(); err = j.error || j.reply || err; } catch (e) {}
+        throw new Error(err);
+      }
+      if (typ.includes('text/event-stream') && res.body) {
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let acc = '', reply = '', actions = [];
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const r = readSSE(dec.decode(value, { stream: true }), acc);
+          acc = r.acc;
+          reply += r.piece;
+        }
+        return { reply: reply.trim(), actions, source: 'live' };
+      }
+      const raw = await res.text();
+      let data = null;
+      try { data = JSON.parse(raw); } catch (e) { data = null; }
+      if (data && typeof data.reply === 'string') {
+        return { reply: data.reply, actions: Array.isArray(data.actions) ? data.actions : [], source: 'live' };
+      }
+      if (data && data.choices && data.choices[0] && data.choices[0].message) {
+        return { reply: data.choices[0].message.content || '', actions: data.actions || [], source: 'live' };
+      }
+      if (typeof raw === 'string' && raw.trim()) return { reply: raw.trim(), actions: [], source: 'live' };
+      throw new Error('empty_reply');
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  async function submit(text) {
+    const input = $id('zchatInput');
+    const q = String(text == null ? (input && input.value) : text).trim();
+    if (!q || busy) return;
+    busy = true;
+    if (input) { input.value = ''; resizeInput(); }
+    if (welcomeEl) { welcomeEl.remove(); welcomeEl = null; }
+    addMessage('user', q);
+    history.push({ role: 'user', content: q });
+    const typing = addMessage('bot', '', null, { typing: true });
+    const send = $id('zchatSend');
+    if (send) send.disabled = true;
+    try {
+      let result;
+      if (liveOn()) {
+        try {
+          result = await liveAnswer(q);
+          if (!result || !result.reply) throw new Error('empty_reply');
+          result.actions = attachMatchingActions(q, result.reply, result.actions);
+        } catch (err) {
+          if (!cfg().fallbackToLocalOnError) throw err;
+          const local = localAnswer(q);
+          local.reply = 'تعذّر الرد من خدمة الذكاء الاصطناعي لحظة، وهذا الجواب من المعرفة المعتمدة في البوابة:\n\n' + local.reply;
+          result = local;
+        }
+      } else {
+        result = localAnswer(q);
+      }
+      typing.remove();
+      addMessage('bot', result.reply, result.actions);
+      history.push({ role: 'assistant', content: result.reply });
+    } catch (err) {
+      typing.remove();
+      addMessage('bot', 'تعذّر إرسال الرسالة الآن. حاول مرة أخرى بعد قليل.', []);
+    } finally {
+      busy = false;
+      if (send) send.disabled = false;
+      if (input) input.focus();
+    }
+  }
+
+  function resizeInput() {
+    const ta = $id('zchatInput');
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(140, Math.max(44, ta.scrollHeight)) + 'px';
+  }
+
+  function resetChat() {
+    history = [];
+    busy = false;
+    renderWelcome();
+    const input = $id('zchatInput');
+    if (input) { input.value = ''; resizeInput(); input.focus(); }
+  }
+
+  function fabVisible() {
+    const html = document.documentElement;
+    const menu = $id('menu');
+    const locked = html.classList.contains('auth-locked');
+    const onChat = (location.hash || '').replace(/^#/, '') === 'chat';
+    const menuOpenNow = !!(menu && !menu.hidden);
+    document.body.classList.toggle('menu-open', menuOpenNow);
+    document.body.classList.toggle('zchat-on', onChat);
+    const fab = $id('zchatFab');
+    if (!fab) return;
+    const logged = !locked && !!(window.ZadAuth && window.ZadAuth.session);
+    fab.hidden = !logged || onChat || menuOpenNow;
+  }
+
+  function onShow() {
+    updatePill();
+    fabVisible();
+    const input = $id('zchatInput');
+    if (input) setTimeout(() => input.focus(), 200);
+    const log = $id('zchatLog');
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+
+  function bind() {
+    const form = $id('zchatForm');
+    const input = $id('zchatInput');
+    const neu = $id('zchatNew');
+    const fab = $id('zchatFab');
+    if (form) form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+    if (input) {
+      input.addEventListener('input', resizeInput);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          submit();
+        }
+      });
+    }
+    if (neu) neu.addEventListener('click', resetChat);
+    if (fab) fab.addEventListener('click', () => { goSection('#chat'); });
+    const menu = $id('menu');
+    if (menu && window.MutationObserver) {
+      new MutationObserver(fabVisible).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    new MutationObserver(fabVisible).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('hashchange', fabVisible);
+  }
+
+  async function init() {
+    kb = parseInlineKnowledge() || { entries: [], associationInfo: {}, systemInstructions: {} };
+    updatePill();
+    renderWelcome();
+    bind();
+    fabVisible();
+    try {
+      const loaded = await loadKnowledge();
+      if (loaded && Array.isArray(loaded.entries) && loaded.entries.length) kb = loaded;
+    } catch (e) {}
+  }
+
+  return { init, onShow, reset: resetChat, submit, fabVisible, get knowledge() { return kb; } };
+})();
+
+window.ZadAuth=ZadAuth;window.addEventListener('hashchange',()=>{if(!ZadAuth.allowRoute())return;route();ZadAuth.afterRoute()});ZadChat.init();ZadAuth.boot(route);
 $('#onbCopy').onclick=async e=>{const b=e.currentTarget,t=$('#onbRaw').textContent.replace(/<\\\//g,'</');const ok=await copyText(t);
   if(!ok){const r=document.createRange();r.selectNodeContents($('#onbDoc'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}
   b.textContent=ok?'نُسخ البرومبت ✓':'حُدّد النص، انسخه يدويًا';setTimeout(()=>b.textContent='انسخ البرومبت',2000)};
