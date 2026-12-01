@@ -1,7 +1,14 @@
 claude_preview.png
 live_390.png
-*.png
 .DS_Store
 
-!assets/*.png
-!assets/**/*.png
+claude_blobs/
+shots_v2/
+brand_assets/
+debug/
+tools/
+
+*.png
+!assets/
+!assets/*
+!assets/**/*

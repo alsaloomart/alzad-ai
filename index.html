@@ -1010,11 +1010,14 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
   color: #E6B022;
 }
 
-html.auth-locked, html.auth-locked body { overflow: hidden; height: 100%; }
+html.auth-locked, html.auth-locked body { overflow: hidden; height: 100%; min-height: 100dvh; background: #941A41; }
+html.auth-locked body { margin: 0; }
 #authGate {
   position: fixed; inset: 0; z-index: 10000;
   display: grid; place-items: center;
-  padding: 24px 16px;
+  padding: 20px 16px;
+  min-height: 100dvh; height: 100dvh; width: 100%;
+  box-sizing: border-box;
   background:
     radial-gradient(1200px 800px at 12% 18%, rgba(195,102,60,.42), transparent 58%),
     radial-gradient(900px 700px at 92% 86%, rgba(230,176,34,.2), transparent 52%),
@@ -1034,60 +1037,62 @@ html.auth-locked, html.auth-locked body { overflow: hidden; height: 100%; }
 }
 .auth-card {
   position: relative;
-  width: min(400px, 92vw);
-  padding: 36px 28px 28px;
-  border-radius: 28px;
+  width: min(340px, 90vw);
+  max-width: 350px;
+  padding: 26px 24px 22px;
+  border-radius: 20px;
   background: rgba(255,255,255,.16);
   backdrop-filter: blur(22px) saturate(1.25);
   -webkit-backdrop-filter: blur(22px) saturate(1.25);
-  border: 1px solid rgba(255,255,255,.45);
-  box-shadow: 0 24px 64px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.4);
+  border: 1px solid rgba(255,255,255,.42);
+  box-shadow: 0 18px 48px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.38);
   color: #fff;
   display: grid;
-  gap: 16px;
+  gap: 10px;
   justify-items: stretch;
+  box-sizing: border-box;
 }
-.auth-logo { display: flex; justify-content: center; margin-bottom: 4px; }
-.auth-logo svg, .auth-logo img { height: 72px; width: auto; display: block; }
+.auth-logo { display: flex; justify-content: center; margin: 0 0 2px; }
+.auth-logo svg, .auth-logo img { height: 46px !important; width: auto; display: block; }
 .auth-card h1 {
   margin: 0; text-align: center;
-  font-size: 28px; font-weight: 500; color: #fff; line-height: 1.3;
+  font-size: 22px; font-weight: 500; color: #fff; line-height: 1.25;
 }
-.auth-sub {
-  margin: -8px 0 4px; text-align: center;
-  font-size: 14px; font-weight: 300; color: rgba(255,255,255,.82);
-}
+.auth-sub { display: none; }
 .auth-field {
   display: flex; align-items: center; gap: 10px;
   border-radius: 999px;
   background: rgba(255,255,255,.18);
   border: 1px solid rgba(255,255,255,.4);
-  padding: 12px 16px;
-  min-height: 48px;
+  padding: 0 14px;
+  height: 42px; min-height: 42px;
+  box-sizing: border-box;
 }
+.auth-field + .auth-field { margin-top: 2px; }
 .auth-field:focus-within {
   border-color: rgba(255,255,255,.75);
   background: rgba(255,255,255,.22);
 }
-.auth-field svg { flex: none; width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 1.7; opacity: .9; }
+.auth-field svg { flex: none; width: 16px; height: 16px; stroke: #fff; fill: none; stroke-width: 1.7; opacity: .9; }
 .auth-field input {
   flex: 1; border: 0; background: transparent; color: #fff;
-  font-weight: 300; outline: none; font-size: 15px;
+  font-weight: 300; outline: none; font-size: 13.5px;
   font-family: inherit; min-width: 0;
 }
 .auth-field input::placeholder { color: rgba(255,255,255,.7); }
 .auth-row {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 8px; font-size: 13px; font-weight: 300; color: rgba(255,255,255,.9);
+  gap: 8px; font-size: 12.5px; font-weight: 300; color: rgba(255,255,255,.9);
+  margin: 0;
 }
-.auth-check { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
-.auth-check input { accent-color: #E6B022; width: 16px; height: 16px; }
+.auth-check { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+.auth-check input { accent-color: #E6B022; width: 14px; height: 14px; margin: 0; }
 .auth-btn {
   border: 0; border-radius: 999px; cursor: pointer;
   background: linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%);
-  color: #fff; font-weight: 500; font-size: 16px;
-  padding: 14px 18px; width: 100%; font-family: inherit;
-  box-shadow: 0 8px 20px rgba(80,10,28,.25);
+  color: #fff; font-weight: 500; font-size: 15px;
+  height: 42px; padding: 0 16px; width: 100%; font-family: inherit;
+  box-shadow: 0 6px 16px rgba(80,10,28,.22);
 }
 .auth-btn:hover { filter: brightness(1.06); }
 .auth-btn:disabled { opacity: .65; cursor: default; }
@@ -1095,35 +1100,49 @@ html.auth-locked, html.auth-locked body { overflow: hidden; height: 100%; }
   border: 1px solid rgba(255,255,255,.45);
   background: rgba(255,255,255,.16);
   color: #fff; border-radius: 999px;
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  padding: 12px 16px; width: 100%; cursor: pointer;
-  font-family: inherit; font-weight: 500; font-size: 15px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 12px; width: 100%; cursor: pointer;
+  font-family: inherit; font-weight: 500; font-size: 13px;
+  box-sizing: border-box;
 }
 .auth-ms:hover { background: rgba(255,255,255,.24); }
-.auth-ms svg { width: 18px; height: 18px; }
+.auth-ms svg { width: 16px; height: 16px; flex: none; }
 .auth-or {
-  display: flex; align-items: center; gap: 10px;
-  font-size: 12px; font-weight: 300; color: rgba(255,255,255,.7);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 300; color: rgba(255,255,255,.7);
+  margin: 0;
 }
 .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.28); }
-.auth-msg { margin: 0; min-height: 1.2em; font-size: 13px; font-weight: 300; color: #FFD9A8; text-align: center; }
-.auth-demo {
-  border-top: 1px solid rgba(255,255,255,.22);
-  padding-top: 14px; display: grid; gap: 8px;
+.auth-msg { margin: 0; font-size: 12px; font-weight: 300; color: #FFD9A8; text-align: center; }
+.auth-msg:empty { display: none; }
+.auth-demo { padding-top: 2px; display: grid; gap: 0; }
+.auth-demo-toggle {
+  border: 0; background: none; color: rgba(255,255,255,.72);
+  font-family: inherit; font-size: 12px; font-weight: 300;
+  cursor: pointer; padding: 4px 0 0; text-align: center; width: 100%;
 }
-.auth-demo b { font-weight: 500; font-size: 13px; color: #fff; }
-.auth-demo p { margin: 0; font-weight: 300; font-size: 12px; color: rgba(255,255,255,.78); line-height: 1.55; }
-.auth-roles { display: flex; flex-wrap: wrap; gap: 8px; }
+.auth-demo-toggle:hover { color: rgba(255,255,255,.95); }
+.auth-demo-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .28s ease;
+}
+.auth-demo-panel > .auth-demo-inner { overflow: hidden; }
+.auth-demo.open .auth-demo-panel { grid-template-rows: 1fr; }
+.auth-demo-inner { display: grid; gap: 8px; padding-top: 8px; }
+.auth-demo-inner p { margin: 0; font-weight: 300; font-size: 11px; color: rgba(255,255,255,.72); line-height: 1.45; }
+.auth-roles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .auth-roles button {
   border: 1px solid rgba(255,255,255,.4);
   background: rgba(255,255,255,.12);
   color: #fff; border-radius: 999px;
-  padding: 8px 12px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+  padding: 6px 10px; font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
 }
 .auth-roles button:hover, .auth-roles button[aria-pressed="true"] {
   background: rgba(230,176,34,.28);
   border-color: rgba(230,176,34,.7);
 }
+
 #authBar {
   position: sticky; top: 0; z-index: 40;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -1153,16 +1172,16 @@ body.home #authBar { background: rgba(80,12,32,.35); }
 <div dir="rtl" lang="ar-u-nu-latn">
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <form class="auth-card" id="authForm" action="javascript:void(0)">
-    <div class="auth-logo" id="authLogo" aria-hidden="true"><svg style="height:72px;width:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3965.87 2505.17" role="img" aria-label="جمعية الزاد"><path fill="#FFFFFF" fill-rule="evenodd" d="M3305.48 147.78c-574.4 11.6-898.7 265.3-941.5 736.3c-1.1 12.4-2.5 29.5-3.1 38c-1.9 26.5-2.2 158.6-1.4 605l0.7 431.4l3.3 3.3c3.3 3.3 7 4.2 10.9 2.7c0.9-0.3 4-4.3 6.9-8.8c41.8-63.8 154.5-147.5 299.2-222.3c140.1-72.3 276.5-125.8 489-191.8c241.8-75.1 354.9-119.8 445.5-176.1c130.1-80.8 192.8-182.5 203-329.4c0.6-9.3 1-146.5 1-383.7c0-365.1 0-369.2-2-380.8c-11.4-66.5-65.4-116.7-132.9-123.5c-8.9-0.9-336.8-1.2-378.6-0.3Zm-189.6 294.4c35.7 50.5 48 71.6 55.7 95.3c10.7 33.1 10.8 65.3 0.3 95.3c-11.3 32.3-39 68.1-68.3 88.2l-4.7 3.3l-9.7-7.2c-14.5-10.9-36.2-33.2-45-46.3c-16.6-24.8-23.8-46.7-24.9-75.2c-1.7-45.8 17.5-96 56.3-146.5c10.7-13.9 23.4-28.2 24.7-27.7c0.7 0.2 7.7 9.5 15.6 20.8Zm-248.4 219.1c14.6 9.4 24.7 13.7 54.9 23.3c78 24.7 123.7 68.4 138.5 132.5c4 17.3 5.2 46.1 2.5 60.7l-0.6 3.3l-8.7 0c-74.6 0-137.8-30.3-173.3-83c-24.1-35.8-36.4-79.4-37.5-133l-0.5-25.5l8.8 8.6c4.9 4.8 12.1 10.7 15.9 13.1Zm480.4-3.6c0.4 62.7-17.7 121.7-48.9 159.9c-28.3 34.7-68.9 56.5-118.8 64c-13 1.9-41.4 3.7-42.5 2.6c-3.8-3.8-3.3-48.7 0.7-67.7c13.8-65.2 61.1-111.6 133.7-131.4c6.3-1.7 15.5-4.3 20.4-5.6c22.8-6.4 43.6-20.2 51.8-34.6c3-5.1 3.5-3.3 3.6 12.8Zm-495.7 211.9c15.7 14.8 36.7 26.8 66.3 38.1c85.2 32.3 134.6 84.4 146.6 154.4c1.5 8.3 1.8 36.4 0.6 42.3l-0.8 3.8l-12.2-0.7c-51.8-2.5-89.9-13.7-123.3-35.9c-51.4-34.2-82.9-98-86.2-174.4c-0.7-17-0.5-35.1 0.5-35.1c0.3 0 4.1 3.4 8.5 7.5Zm496.7 9.5c0.1 5.2-0.4 15.8-0.9 23.5c-9.5 126.7-79.7 200.6-195.1 205.2l-15.6 0.6l-0.6-2.4c-1.7-6.9-2.7-30.2-1.8-42.4c6.3-81.4 54-134.1 141.3-156.1c35.1-8.8 57.8-22.7 69.5-42.4l1.8-3.1l0.7 3.8c0.4 2.1 0.7 8.1 0.7 13.3Zm-483.3 227.9c11.2 7.4 28.2 15.8 48.4 24.1c83.3 34.1 131.2 80.6 147.4 143c4.6 17.6 6.6 43.6 4.2 55.4l-0.7 3.9l-14.2-0.7c-57.7-2.9-102-18.1-136.9-47.3c-47.1-39.2-73.4-108.6-71-187.1l0.3-10.3l7.3 6.9c4 3.7 10.8 9.2 15.2 12.1Zm482.4-0.4c0 117.7-54.5 198.3-149 220.4c-15.2 3.6-59.9 8.5-61.6 6.8c-3.3-3.2-2.9-48 0.6-65.2c10.6-53.3 43.4-94.6 95-119.4c15.3-7.4 24.5-10.8 46.5-17.2c34.2-10.1 58.1-24.6 65.3-39.6c2.5-5.2 3.2-2.2 3.2 14.2Z"/><path fill="#FFFFFF" fill-rule="evenodd" d="M3783.18 1471.28c-78.3 90-254.2 171.2-631.2 291.2c-273.6 87-472.8 191-625.5 326.4c-73.5 65.2-140.6 151-151.9 194.4c-8.6 33.1 7 60.7 39.3 69.7c14 3.9 22 4 286.1 4.3c277.9 0.3 268.8 0.5 329-4.7c463.9-40.1 737.1-293.6 770.5-715c3.8-48 5.1-160.4 2-166.5c-1.9-3.8-4.3-5-9.6-5c-3.8 0-4.6 0.5-8.7 5.2Z"/><path fill="#FFFFFF" fill-rule="evenodd" d="M693.48 682.98c-18.4 4.8-28.3 25.7-20.2 42.4c5.1 10.3 13.8 15.9 25.9 16.5c21.4 1.1 36.3-18.9 29.4-39.5c-4.5-13.6-21.6-23-35.1-19.4ZM763.48 683.38c-23.7 7.9-30 35.7-11.7 51.7c19 16.8 49.2 3 49.2-22.5c0-19.8-19.6-35.1-37.5-29.2ZM802.98 786.98l0 11.9l-39.7 0.4c-36.2 0.4-40.8 0.6-50.6 2.7c-52.4 10.7-82.9 42.2-87.8 90.6c-4.6 45 17.4 84.5 55.9 100.6c41.1 17.1 98.4 10.5 124.9-14.4c1.8-1.7 3.4-2.9 3.6-2.6c0.2 0.2 1.8 2.5 3.5 5c6 9 15 15.4 27.2 19.5c5.3 1.8 23.5 1.9 610.3 2.2l604.7 0.2l0-56.2c0-59.7-0.5-68.3-4.6-82.8c-13.9-48.3-56.4-74.5-127.4-78.5c-22.4-1.3-95 3.8-116.2 8.1l-2.8 0.6l0 20.8c0 25.5-1.1 23.9 14.3 21.6c30.7-4.6 79.3-6.9 98.7-4.7c39.2 4.5 61.4 20.1 68.6 48.2c1.3 5.1 1.7 13.4 2.1 41.6l0.5 35.3l-142.6 0c-78.4 0-142.6-0.2-142.6-0.4c0-0.2 2.1-3.4 4.7-7.2c13.6-20.1 19.6-39.2 19.7-62.4c0.1-28.4-8.1-49-26.1-66.2c-27.5-26.1-78-36.8-127.5-26.7c-44.9 9-75.5 36.3-83.3 74.3c-6.4 31.6 0.6 63.5 18.4 82.8l5.3 5.8l-82.1 0c-45.2 0-82.1-0.2-82.1-0.4c0-0.2 4.2-3.5 9.4-7.4c30-22.9 43.6-48.6 43.6-82.3c0-38.2-19-65.1-56.4-79.9c-37.7-14.9-96.2-14.8-143.6 0.2c-10.9 3.4-31.4 12.1-34.7 14.6c-2.7 2.1-26.3 45.8-26.3 48.7c0 1.4 15.3 22.1 40 54c22 28.4 40 51.9 40 52.1c0 0.2-39.8 0.4-88.5 0.4l-88.5 0l0-71l0-71l-33.5 0l-33.5 0l0 71l0 71l-53.5 0l-53.5 0l0-91l0-91l-34 0l-34 0l0 11.9Zm490 37.1c25.3 7.3 39.8 24 43 49.3c3.2 26.1-8.5 50.7-31.1 65.4c-6.4 4.1-17.4 9.3-19.8 9.3c-0.7 0-76.4-103.6-79.5-108.7c-1.1-2 17.2-10.3 30.5-13.9c19.2-5 42.6-5.6 56.9-1.4Zm328.3 14.5c38.7 8.2 52.2 58.5 28.3 105.9l-6.1 12.1l-19.5 0.3c-22.1 0.3-29.7-0.8-40.1-6c-38.4-19.2-40.2-87.6-2.9-107.2c11.9-6.3 26.3-8.1 40.3-5.1Zm-818.3 40c0 20.5-0.4 35.4-1.1 38.7c-5.1 24.5-27.3 39.8-57.7 39.8c-33.6 0-54.2-19.9-54.2-52.5c0-23.1 10-40.6 28.8-50.3c15-7.8 22-8.9 57.5-9.1l26.7-0.1l0 33.5ZM1906.18 1050.88c-12.7 4.6-20.2 15.2-20.2 28.6c0 31 41.5 41.3 55.7 13.7c4.1-7.7 4.6-18.6 1.4-25.8c-6.4-13.9-23.1-21.4-36.9-16.5ZM935.48 1052.38c-18.4 6.1-27.3 25.4-19.2 42c14 28.5 57.5 18.3 57-13.4c-0.3-19.1-20.4-34.3-37.8-28.6ZM1006.78 1052.38c-18.1 5.2-27.2 25.6-18.7 42.5c8.9 17.9 32.3 22 47.2 8.3c22.5-20.7 0.9-59.1-28.5-50.8ZM1617.58 1290.28c-0.3 17.7-1 135.1-1.6 260.8c-1.2 279.8-1.1 275-6.6 304.7c-11.1 60.5-43 92.9-100.9 102.3c-13.8 2.2-32.9 2.6-98.9 2.2l-66.9-0.4l0.6-85.2c0.4-46.8 1-133.8 1.4-193.4l0.6-108.2l-68.5 0l-68.6 0l-0.6 74.2c-0.3 40.9-1.1 154.8-1.6 253.3c-0.6 98.4-1.5 184.4-2 191c-6.7 81.9-37.3 125.5-98.9 141c-19.6 5-28.7 5.5-90.7 5.5l-57.4 0l0 60.1l0 60.1l69.8-0.5c83.2-0.5 98.3-1.8 136.4-11.7c110.7-28.7 171.6-113.9 178.4-249.6l0.7-13.5l92.1 0.3c101.8 0.3 102.4 0.3 134.8-6.3c101.4-20.5 163.6-89.3 182.3-201.3c5.3-31.8 5.5-37.3 6.5-156.6c1.2-138.4 3.1-459.3 2.7-459.6c-0.1-0.1-32.2-0.5-71.3-0.9l-71.2-0.7l-0.6 32.4ZM1910.68 1294.68c-0.4 20.3-0.7 59.4-0.7 87c0 27.5-1.1 196.7-2.5 375.9c-2.1 264-2.3 326.1-1.3 327.1c2.1 1.9 133.4 2.6 134.9 0.7c0.9-1 1.5-87.6 2.5-347.1c0.7-190.1 1.5-375.7 1.8-412.5l0.7-66.7l-32.3 0c-17.8 0-48.1-0.3-67.4-0.7l-35.1-0.6l-0.6 36.9ZM832.58 1328.28c-0.3 36.5-1.5 196.8-2.6 356.3c-1.1 159.5-2.3 313.5-2.6 342.2l-0.7 52.3l68.6 0l68.5 0l0.6-20.3c0.3-11.1 0.8-120.6 1.1-243.2c0.3-122.7 1-297 1.5-387.4c0.6-90.5 0.9-164.5 0.7-164.6c-0.1-0.1-30.4-0.5-67.3-0.9l-67.2-0.7l-0.6 66.3ZM1265.48 1291.18c-36.7 5.3-66.5 35-72.6 72.4c-1.5 9.4-0.6 29.6 1.6 38c6.4 23.4 25.7 46.2 47.8 56.5c21.3 10 48.9 10 70.5-0.1c26.6-12.3 44.9-35.9 49.8-64.2c10.3-58.8-39-111-97.1-102.6ZM220.68 1519.78c-1.3 26-0.8 109.3 0.6 109.4c0.6 0 36.3 0.5 79.2 0.9c70.7 0.8 79.2 1 90.6 2.8c85.4 13.7 129.1 64 140.9 162.2c2.3 19.7 2.9 46.6 2.3 102.4l-0.6 57.9l-192.7-0.8l-192.7-0.7l-0.8 61.1c-0.4 33.7-0.6 61.4-0.4 61.5c0.2 0.2 116.7 0.9 258.9 1.6c274.5 1.4 262.1 1.5 263.9-3.3c1.4-3.7 2.4-252.6 1.2-272.2c-11.9-181.2-97-274.3-268.1-293.1c-13.5-1.4-92.4-3.1-162.1-3.3l-19.6-0.1l-0.6 13.7Z"/></svg></div>
+    <div class="auth-logo" id="authLogo" aria-hidden="true"><svg style="height:46px;width:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3965.87 2505.17" role="img" aria-label="جمعية الزاد"><path fill="#FFFFFF" fill-rule="evenodd" d="M3305.48 147.78c-574.4 11.6-898.7 265.3-941.5 736.3c-1.1 12.4-2.5 29.5-3.1 38c-1.9 26.5-2.2 158.6-1.4 605l0.7 431.4l3.3 3.3c3.3 3.3 7 4.2 10.9 2.7c0.9-0.3 4-4.3 6.9-8.8c41.8-63.8 154.5-147.5 299.2-222.3c140.1-72.3 276.5-125.8 489-191.8c241.8-75.1 354.9-119.8 445.5-176.1c130.1-80.8 192.8-182.5 203-329.4c0.6-9.3 1-146.5 1-383.7c0-365.1 0-369.2-2-380.8c-11.4-66.5-65.4-116.7-132.9-123.5c-8.9-0.9-336.8-1.2-378.6-0.3Zm-189.6 294.4c35.7 50.5 48 71.6 55.7 95.3c10.7 33.1 10.8 65.3 0.3 95.3c-11.3 32.3-39 68.1-68.3 88.2l-4.7 3.3l-9.7-7.2c-14.5-10.9-36.2-33.2-45-46.3c-16.6-24.8-23.8-46.7-24.9-75.2c-1.7-45.8 17.5-96 56.3-146.5c10.7-13.9 23.4-28.2 24.7-27.7c0.7 0.2 7.7 9.5 15.6 20.8Zm-248.4 219.1c14.6 9.4 24.7 13.7 54.9 23.3c78 24.7 123.7 68.4 138.5 132.5c4 17.3 5.2 46.1 2.5 60.7l-0.6 3.3l-8.7 0c-74.6 0-137.8-30.3-173.3-83c-24.1-35.8-36.4-79.4-37.5-133l-0.5-25.5l8.8 8.6c4.9 4.8 12.1 10.7 15.9 13.1Zm480.4-3.6c0.4 62.7-17.7 121.7-48.9 159.9c-28.3 34.7-68.9 56.5-118.8 64c-13 1.9-41.4 3.7-42.5 2.6c-3.8-3.8-3.3-48.7 0.7-67.7c13.8-65.2 61.1-111.6 133.7-131.4c6.3-1.7 15.5-4.3 20.4-5.6c22.8-6.4 43.6-20.2 51.8-34.6c3-5.1 3.5-3.3 3.6 12.8Zm-495.7 211.9c15.7 14.8 36.7 26.8 66.3 38.1c85.2 32.3 134.6 84.4 146.6 154.4c1.5 8.3 1.8 36.4 0.6 42.3l-0.8 3.8l-12.2-0.7c-51.8-2.5-89.9-13.7-123.3-35.9c-51.4-34.2-82.9-98-86.2-174.4c-0.7-17-0.5-35.1 0.5-35.1c0.3 0 4.1 3.4 8.5 7.5Zm496.7 9.5c0.1 5.2-0.4 15.8-0.9 23.5c-9.5 126.7-79.7 200.6-195.1 205.2l-15.6 0.6l-0.6-2.4c-1.7-6.9-2.7-30.2-1.8-42.4c6.3-81.4 54-134.1 141.3-156.1c35.1-8.8 57.8-22.7 69.5-42.4l1.8-3.1l0.7 3.8c0.4 2.1 0.7 8.1 0.7 13.3Zm-483.3 227.9c11.2 7.4 28.2 15.8 48.4 24.1c83.3 34.1 131.2 80.6 147.4 143c4.6 17.6 6.6 43.6 4.2 55.4l-0.7 3.9l-14.2-0.7c-57.7-2.9-102-18.1-136.9-47.3c-47.1-39.2-73.4-108.6-71-187.1l0.3-10.3l7.3 6.9c4 3.7 10.8 9.2 15.2 12.1Zm482.4-0.4c0 117.7-54.5 198.3-149 220.4c-15.2 3.6-59.9 8.5-61.6 6.8c-3.3-3.2-2.9-48 0.6-65.2c10.6-53.3 43.4-94.6 95-119.4c15.3-7.4 24.5-10.8 46.5-17.2c34.2-10.1 58.1-24.6 65.3-39.6c2.5-5.2 3.2-2.2 3.2 14.2Z"/><path fill="#FFFFFF" fill-rule="evenodd" d="M3783.18 1471.28c-78.3 90-254.2 171.2-631.2 291.2c-273.6 87-472.8 191-625.5 326.4c-73.5 65.2-140.6 151-151.9 194.4c-8.6 33.1 7 60.7 39.3 69.7c14 3.9 22 4 286.1 4.3c277.9 0.3 268.8 0.5 329-4.7c463.9-40.1 737.1-293.6 770.5-715c3.8-48 5.1-160.4 2-166.5c-1.9-3.8-4.3-5-9.6-5c-3.8 0-4.6 0.5-8.7 5.2Z"/><path fill="#FFFFFF" fill-rule="evenodd" d="M693.48 682.98c-18.4 4.8-28.3 25.7-20.2 42.4c5.1 10.3 13.8 15.9 25.9 16.5c21.4 1.1 36.3-18.9 29.4-39.5c-4.5-13.6-21.6-23-35.1-19.4ZM763.48 683.38c-23.7 7.9-30 35.7-11.7 51.7c19 16.8 49.2 3 49.2-22.5c0-19.8-19.6-35.1-37.5-29.2ZM802.98 786.98l0 11.9l-39.7 0.4c-36.2 0.4-40.8 0.6-50.6 2.7c-52.4 10.7-82.9 42.2-87.8 90.6c-4.6 45 17.4 84.5 55.9 100.6c41.1 17.1 98.4 10.5 124.9-14.4c1.8-1.7 3.4-2.9 3.6-2.6c0.2 0.2 1.8 2.5 3.5 5c6 9 15 15.4 27.2 19.5c5.3 1.8 23.5 1.9 610.3 2.2l604.7 0.2l0-56.2c0-59.7-0.5-68.3-4.6-82.8c-13.9-48.3-56.4-74.5-127.4-78.5c-22.4-1.3-95 3.8-116.2 8.1l-2.8 0.6l0 20.8c0 25.5-1.1 23.9 14.3 21.6c30.7-4.6 79.3-6.9 98.7-4.7c39.2 4.5 61.4 20.1 68.6 48.2c1.3 5.1 1.7 13.4 2.1 41.6l0.5 35.3l-142.6 0c-78.4 0-142.6-0.2-142.6-0.4c0-0.2 2.1-3.4 4.7-7.2c13.6-20.1 19.6-39.2 19.7-62.4c0.1-28.4-8.1-49-26.1-66.2c-27.5-26.1-78-36.8-127.5-26.7c-44.9 9-75.5 36.3-83.3 74.3c-6.4 31.6 0.6 63.5 18.4 82.8l5.3 5.8l-82.1 0c-45.2 0-82.1-0.2-82.1-0.4c0-0.2 4.2-3.5 9.4-7.4c30-22.9 43.6-48.6 43.6-82.3c0-38.2-19-65.1-56.4-79.9c-37.7-14.9-96.2-14.8-143.6 0.2c-10.9 3.4-31.4 12.1-34.7 14.6c-2.7 2.1-26.3 45.8-26.3 48.7c0 1.4 15.3 22.1 40 54c22 28.4 40 51.9 40 52.1c0 0.2-39.8 0.4-88.5 0.4l-88.5 0l0-71l0-71l-33.5 0l-33.5 0l0 71l0 71l-53.5 0l-53.5 0l0-91l0-91l-34 0l-34 0l0 11.9Zm490 37.1c25.3 7.3 39.8 24 43 49.3c3.2 26.1-8.5 50.7-31.1 65.4c-6.4 4.1-17.4 9.3-19.8 9.3c-0.7 0-76.4-103.6-79.5-108.7c-1.1-2 17.2-10.3 30.5-13.9c19.2-5 42.6-5.6 56.9-1.4Zm328.3 14.5c38.7 8.2 52.2 58.5 28.3 105.9l-6.1 12.1l-19.5 0.3c-22.1 0.3-29.7-0.8-40.1-6c-38.4-19.2-40.2-87.6-2.9-107.2c11.9-6.3 26.3-8.1 40.3-5.1Zm-818.3 40c0 20.5-0.4 35.4-1.1 38.7c-5.1 24.5-27.3 39.8-57.7 39.8c-33.6 0-54.2-19.9-54.2-52.5c0-23.1 10-40.6 28.8-50.3c15-7.8 22-8.9 57.5-9.1l26.7-0.1l0 33.5ZM1906.18 1050.88c-12.7 4.6-20.2 15.2-20.2 28.6c0 31 41.5 41.3 55.7 13.7c4.1-7.7 4.6-18.6 1.4-25.8c-6.4-13.9-23.1-21.4-36.9-16.5ZM935.48 1052.38c-18.4 6.1-27.3 25.4-19.2 42c14 28.5 57.5 18.3 57-13.4c-0.3-19.1-20.4-34.3-37.8-28.6ZM1006.78 1052.38c-18.1 5.2-27.2 25.6-18.7 42.5c8.9 17.9 32.3 22 47.2 8.3c22.5-20.7 0.9-59.1-28.5-50.8ZM1617.58 1290.28c-0.3 17.7-1 135.1-1.6 260.8c-1.2 279.8-1.1 275-6.6 304.7c-11.1 60.5-43 92.9-100.9 102.3c-13.8 2.2-32.9 2.6-98.9 2.2l-66.9-0.4l0.6-85.2c0.4-46.8 1-133.8 1.4-193.4l0.6-108.2l-68.5 0l-68.6 0l-0.6 74.2c-0.3 40.9-1.1 154.8-1.6 253.3c-0.6 98.4-1.5 184.4-2 191c-6.7 81.9-37.3 125.5-98.9 141c-19.6 5-28.7 5.5-90.7 5.5l-57.4 0l0 60.1l0 60.1l69.8-0.5c83.2-0.5 98.3-1.8 136.4-11.7c110.7-28.7 171.6-113.9 178.4-249.6l0.7-13.5l92.1 0.3c101.8 0.3 102.4 0.3 134.8-6.3c101.4-20.5 163.6-89.3 182.3-201.3c5.3-31.8 5.5-37.3 6.5-156.6c1.2-138.4 3.1-459.3 2.7-459.6c-0.1-0.1-32.2-0.5-71.3-0.9l-71.2-0.7l-0.6 32.4ZM1910.68 1294.68c-0.4 20.3-0.7 59.4-0.7 87c0 27.5-1.1 196.7-2.5 375.9c-2.1 264-2.3 326.1-1.3 327.1c2.1 1.9 133.4 2.6 134.9 0.7c0.9-1 1.5-87.6 2.5-347.1c0.7-190.1 1.5-375.7 1.8-412.5l0.7-66.7l-32.3 0c-17.8 0-48.1-0.3-67.4-0.7l-35.1-0.6l-0.6 36.9ZM832.58 1328.28c-0.3 36.5-1.5 196.8-2.6 356.3c-1.1 159.5-2.3 313.5-2.6 342.2l-0.7 52.3l68.6 0l68.5 0l0.6-20.3c0.3-11.1 0.8-120.6 1.1-243.2c0.3-122.7 1-297 1.5-387.4c0.6-90.5 0.9-164.5 0.7-164.6c-0.1-0.1-30.4-0.5-67.3-0.9l-67.2-0.7l-0.6 66.3ZM1265.48 1291.18c-36.7 5.3-66.5 35-72.6 72.4c-1.5 9.4-0.6 29.6 1.6 38c6.4 23.4 25.7 46.2 47.8 56.5c21.3 10 48.9 10 70.5-0.1c26.6-12.3 44.9-35.9 49.8-64.2c10.3-58.8-39-111-97.1-102.6ZM220.68 1519.78c-1.3 26-0.8 109.3 0.6 109.4c0.6 0 36.3 0.5 79.2 0.9c70.7 0.8 79.2 1 90.6 2.8c85.4 13.7 129.1 64 140.9 162.2c2.3 19.7 2.9 46.6 2.3 102.4l-0.6 57.9l-192.7-0.8l-192.7-0.7l-0.8 61.1c-0.4 33.7-0.6 61.4-0.4 61.5c0.2 0.2 116.7 0.9 258.9 1.6c274.5 1.4 262.1 1.5 263.9-3.3c1.4-3.7 2.4-252.6 1.2-272.2c-11.9-181.2-97-274.3-268.1-293.1c-13.5-1.4-92.4-3.1-162.1-3.3l-19.6-0.1l-0.6 13.7Z"/></svg></div>
     <h1 id="authTitle">تسجيل الدخول</h1>
     <p class="auth-sub">وكيل جمعية الزاد للذكاء الاصطناعي</p>
     <label class="auth-field">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-      <input id="authEmail" type="email" dir="ltr" autocomplete="username" placeholder="البريد الإلكتروني (Outlook)" aria-label="البريد الإلكتروني (Outlook)">
+      <input id="authEmail" autocapitalize="none" autocorrect="off" spellcheck="false" type="email" dir="ltr" autocomplete="username" placeholder="البريد الإلكتروني (Outlook)" aria-label="البريد الإلكتروني (Outlook)">
     </label>
     <label class="auth-field" id="authPassWrap">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-      <input id="authPass" type="password" autocomplete="current-password" placeholder="كلمة المرور (وضع العرض)" aria-label="كلمة المرور">
+      <input id="authPass" autocapitalize="none" autocorrect="off" spellcheck="false" type="password" autocomplete="current-password" placeholder="كلمة المرور (وضع العرض)" aria-label="كلمة المرور">
     </label>
     <div class="auth-row">
       <label class="auth-check"><input type="checkbox" id="authRemember"> تذكرني</label>
@@ -1175,9 +1194,12 @@ body.home #authBar { background: rgba(80,12,32,.35); }
     </button>
     <p class="auth-msg" id="authMsg" role="status"></p>
     <div class="auth-demo" id="authDemo">
-      <b>وضع العرض التقديمي</b>
-      <p>للعرض على الموظفين فقط. اختر دوراً لمعاينة صلاحيات الأقسام. يُغلق هذا الوضع من AUTH_CONFIG.demoMode بعد ربط Microsoft Entra ID.</p>
-      <div class="auth-roles" id="authRoles"></div>
+      <button type="button" class="auth-demo-toggle" id="authDemoToggle" aria-expanded="false">وضع العرض التقديمي (تجربة الصلاحيات) ▾</button>
+      <div class="auth-demo-panel" id="authDemoPanel">
+        <div class="auth-demo-inner">
+          <div class="auth-roles" id="authRoles"></div>
+        </div>
+      </div>
     </div>
   </form>
 </div>
@@ -1668,7 +1690,7 @@ body.home #authBar { background: rgba(80,12,32,.35); }
     </div>
   </div>
   <div class="sointro sosec" id="soIntroSec">
-    <div class="sointro-v" id="soIntroBox"><video id="soIntro" src="" data-missing="logo-bumper" muted loop playsinline autoplay controls preload="auto"></video><button class="btn pri sosnd" id="soSnd" type="button">🔊 شغّل بالصوت</button></div>
+    <div class="sointro-v" id="soIntroBox"><video id="soIntro" src="assets/bumper-1.mp4" muted loop playsinline autoplay controls preload="auto"></video><button class="btn pri sosnd" id="soSnd" type="button">🔊 شغّل بالصوت</button></div>
     <div class="sointro-t">
       <h3>فاصل الشعار المتحرك</h3>
       <p>موشن شعار الزاد الرسمي (7 ثوانٍ) بمؤثراته الصوتية الأصلية كما هي. اختر الطولي أو العرضي، واضغط «شغّل بالصوت» لتسمعه. ضعه في بداية الإعلان أو نهايته، ثم ضع الكليشة فوق باقي الفيديو.</p>
@@ -3132,7 +3154,7 @@ return{init,svg:svgOf,LV}})();
 
 
 /* social: official transparent signature overlay */
-const SOCIAL=(()=>{const F={v:{intro:'',src:'assets/cliche-v.png',w:1080,h:1920,name:'كليشة الزاد طولي 1080x1920.png',safe:1540,lbl:'طولي'},h:{intro:'',src:'assets/cliche-h.png',w:1920,h:1080,name:'كليشة الزاد عرضي 1920x1080.png',safe:700,lbl:'عرضي'}};
+const SOCIAL=(()=>{const F={v:{intro:'assets/bumper-1.mp4',src:'assets/cliche-v.png',w:1080,h:1920,name:'كليشة الزاد طولي 1080x1920.png',safe:1540,lbl:'طولي'},h:{intro:'assets/bumper-2.mp4',src:'assets/cliche-h.png',w:1920,h:1080,name:'كليشة الزاد عرضي 1920x1080.png',safe:700,lbl:'عرضي'}};
   let o='v',bgImg=null,started=false,col='white',band='gray';const BNN={grad:'متدرج',burg:'عنابي',gray:'رصاصي',white:'أبيض'};const CN={official:'الرسمي',grad:'متدرج',burg:'عنابي',gray:'رصاصي',white:'أبيض'};const OV={};
   const orig=()=>false;const DSC={official:'بالألوان الرسمية',grad:'بالتدرج العنابي',burg:'بالعنابي',gray:'بالرصاصي',white:'بالأبيض'};const desc=()=>`تدرّج ${BNN[band]==='متدرج'?'بتدرج الزاد العنابي':BNN[band]} أسفل التصميم، والكليشة ${DSC[col]} أسفل اليسار، والشعار ${DSC[col]} أسفل اليمين`;const fname=()=>{const f=F[o];return orig()?f.name:f.name.replace('.png',' - تدرج '+BNN[band]+' - شعار '+CN[col]+'.png')};
   const loadImg=src=>new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=src});
@@ -3293,7 +3315,7 @@ ffmpeg -i [الفيديو.mp4] -i "${f.name}" -filter_complex "[0:v]scale=${f.w}
     $$('#soBand .cdot').forEach(d=>d.onclick=()=>{band=d.dataset.c;fix('band');upd()});
     $('#soDlC').onclick=e=>save(e.currentTarget,compose,'تصميم مع كليشة الزاد '+F[o].w+'x'+F[o].h+'.png');
     $$('#soIntroOri button').forEach(b=>b.onclick=()=>{o=b.dataset.o;upd()});
-    (function(){const v=$('#soIntro');if(v){v.addEventListener('error',()=>{v.hidden=true;const b=$('#soSnd');if(b)b.hidden=true;const n=document.createElement('p');n.className='dlnote';n.textContent='فاصل الشعار المرئي غير مضمّن في هذه النسخة بعد (كان ملفًا داخليًا في Claude). باقي الكليشة يعمل.';v.parentNode&&v.parentNode.appendChild(n);});}})();$('#soSnd').onclick=()=>{const v=$('#soIntro');v.muted=false;v.volume=1;v.currentTime=0;v.play().catch(()=>{})};$('#soIntro').addEventListener('volumechange',e=>{$('#soSnd').hidden=!e.target.muted});
+    $('#soSnd').onclick=()=>{const v=$('#soIntro');v.muted=false;v.volume=1;v.currentTime=0;v.play().catch(()=>{})};$('#soIntro').addEventListener('volumechange',e=>{$('#soSnd').hidden=!e.target.muted});
     aInit();rbInit();
     $('#soIntroDl').onclick=e=>save(e.currentTarget,async()=>{const r=await fetch(F[o].intro);if(!r.ok)throw new Error('fetch');return r.blob()},'فاصل شعار الزاد '+F[o].lbl+'.mp4');
     $$('.sopr .btn').forEach(b=>b.onclick=async()=>{const pre=$('#'+b.dataset.p),ok=await copyText(pre.textContent);if(!ok)selCopy(pre);flash(b,ok,'انسخ البرومبت')});
@@ -3301,7 +3323,7 @@ ffmpeg -i [الفيديو.mp4] -i "${f.name}" -filter_complex "[0:v]scale=${f.w}
   return{init,brand:(x,W,H,k)=>rbBrand(x,W,H,k)}})();
 
 /* certificate template */
-const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.body))};const BG='assets/cert-bg.png';let bg=null,started=false,rows=[];
+const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.body))};const BG='assets/cert-bg.jpg';let bg=null,started=false,rows=[];
   const TXT={m:['تقديراً لعطائه المتميز، وجهوده المخلصة، وإسهامه الفاعل في إنجاح أعمال الجمعية وبرامجها.',
       'إن ما قدمه من التزام وتعاون محل تقدير واعتزاز، ونسأل الله أن يجعل جهوده في ميزان حسناته، وأن يبارك في عطائه، ويكتب له مزيداً من التوفيق والنجاح.'],
     f:['تقديراً لعطائها المتميز، وجهودها المخلصة، وإسهامها الفاعل في إنجاح أعمال الجمعية وبرامجها.',
@@ -3453,7 +3475,7 @@ const CLIP=(()=>{
   return{save,capture}})();
 
 /* condolence template */
-const CONDO=(()=>{const CT={ink:'#4B4B4B',pill:'#4B4B4B'};const BG='assets/condo-bg.png';let bg=null,started=false,g='m',SN=1,ST=1;const REL={'عم':'m','عمة':'f','والد':'m','والدة':'f','أخ':'m','أخت':'f','ابن':'m','ابنة':'f','زوج':'m','زوجة':'f','جد':'m','جدة':'f','خال':'m','خالة':'f','ابن عم':'m','ابنة عم':'f'};
+const CONDO=(()=>{const CT={ink:'#4B4B4B',pill:'#4B4B4B'};const BG='assets/condo-bg.jpg';let bg=null,started=false,g='m',SN=1,ST=1;const REL={'عم':'m','عمة':'f','والد':'m','والدة':'f','أخ':'m','أخت':'f','ابن':'m','ابنة':'f','زوج':'m','زوجة':'f','جد':'m','جدة':'f','خال':'m','خالة':'f','ابن عم':'m','ابنة عم':'f'};
   const CX=897,FONT='"Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif';
   const suf=()=>g==='f'?'ها':'ه';
   function relWord(r){const s=suf();const p=r.split(' ');let w=p[0];if(w==='أخ')w='أخي';else if(w.endsWith('ة'))w=w.slice(0,-1)+'ت';p[0]=w+s;return p.join(' ')}
@@ -3651,7 +3673,7 @@ function prompt(){const[W,H,l]=dims();return`صمّم باركود QR متحرك
 
 القيود: هوية جمعية الزاد، لا تشوّه الباركود ولا تغطّ أجزاءه بعد اكتمال الظهور، وجرّب مسحه بالجوال قبل النشر، وبلا موسيقى ولا صوت.`}
 function loadDefault(){const im=new Image();im.onload=()=>{try{MASK=maskFrom(im);QKEY='default';srcName='الباركود الافتراضي للجمعية';$('#qrMsg').textContent='يظهر الباركود الافتراضي للجمعية. ارفع باركودك أو أنشئه من رابط لتغييره.';setup();play()}catch(e){}};im.onerror=()=>fromLink('https://alzaad.org.sa');im.src=DEFQR}
-const DEFQR='assets/qr-default.png';
+const DEFQR='assets/qr-default.jpg';
 async function loadQRLib(){if(window.qrcode)return true;return new Promise(ok=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.onload=()=>ok(!!window.qrcode);sc.onerror=()=>ok(false);document.head.append(sc)})}
 async function fromLink(url){const m=$('#qrMsg');if(!(await loadQRLib())){m.textContent='تعذّر تحميل مولّد الباركود الآن. ارفع صورة الباركود بدلًا من ذلك.';return false}
   const q=qrcode(0,'M');q.addData(url);q.make();MASK=maskFromModules(q);QKEY='l'+url;srcName=url;m.textContent='أُنشئ الباركود من الرابط: '+url;setup();play();return true}
@@ -3848,7 +3870,7 @@ ${brand?`الشعار والكليشة موجودان في الخلفية: ال�
 - لا وجوه للمستفيدين، ولا ظلال ثقيلة، ولا ألوان خارج الهوية.`};
 
 /* ===== logo motion (colours) ===== */
-const LMO=(()=>{const LV=LOGOUI.LV,SFX='' /* official bumper SFX was a Claude-only blob; not in the brand kit or Drive */;const S={col:'official',bg:'clear',snd:true};let ori='v',cv,cx,t0=0,raf=0,started=false,aud=null;
+const LMO=(()=>{const LV=LOGOUI.LV,SFX='assets/motion-sfx.mp4';const S={col:'official',bg:'clear',snd:true};let ori='v',cv,cx,t0=0,raf=0,started=false,aud=null;
 const CN={official:'الرسمي',grad:'متدرج',burg:'عنابي',gray:'رصاصي الشعار',white:'أبيض'},BN={clear:'بدون خلفية',white:'بيضاء',burg:'عنابية'};
 const PAL={official:{main:'#951A41',acc:'#E6B022',acc2:'#E6B022',text:'#928888',tint:['#951A41','#E6B022','#928888']},burg:{main:'#951A41',acc:'#951A41',acc2:'#951A41',text:'#951A41',tint:['#951A41','#BF768D','#D4A3B3']},
   gray:{main:'#928888',acc:'#928888',acc2:'#928888',text:'#928888',tint:['#928888','#BEB8B8','#D3CFCF']},white:{main:'#FFFFFF',acc:'#FFFFFF',acc2:'#FFFFFF',text:'#FFFFFF',tint:['#FFFFFF','#FFFFFF','#E9E7E7']}};
@@ -3863,7 +3885,7 @@ function setup(){const[W,H]=dims();if(cv.width!==W||cv.height!==H){cv.width=W;cv
   $('#lmoSz').textContent=W+'×'+H;$('#lmoTot').textContent='7';
   $('#lmoNote').textContent=S.bg==='clear'?'بدون خلفية: الأنسب «صور PNG متسلسلة» (فيها ملف المؤثرات الصوتية الأصلي)، تُسحب إلى CapCut أو Premiere أو After Effects. زر الفيديو يعطي WebM شفافًا في متصفح Chrome فقط.':'الفيديو بصيغة MP4 إن دعمها متصفحك، وإلا WebM، ويُسجَّل بالوقت الفعلي (7 ثوانٍ) مع المؤثرات الصوتية الأصلية.'}
 function play(){t0=performance.now();if(aud&&!aud.paused)aud.pause()}
-function playSnd(){try{if(!SFX){play();return}if(!aud)aud=new Audio(SFX);aud.currentTime=0;const p=aud.play();t0=performance.now();if(p)p.catch(()=>{})}catch(e){play()}}
+function playSnd(){try{if(!aud)aud=new Audio(SFX);aud.currentTime=0;const p=aud.play();t0=performance.now();if(p)p.catch(()=>{})}catch(e){play()}}
 const fbase=()=>`موشن شعار الزاد - ${CN[S.col]} - ${BN[S.bg]} - ${ori==='h'?'عرضي':'طولي'}`;
 async function sfxBuf(){const r=await fetch(SFX);if(!r.ok)throw new Error('fetch');return r.arrayBuffer()}
 function prompt(){const[W,H]=dims();return`حرّك شعار جمعية الزاد الخيري الرسمي (ملف الشعار الأصلي، بلا إعادة رسم) بمقاس [${W}×${H}] بكسل، ومدة 7 ثوانٍ، و30 إطارًا في الثانية، على توقيت فاصل الشعار الرسمي ومؤثراته الصوتية الأصلية (ملف «المؤثرات الصوتية الأصلية.m4a» يوضع كما هو من الثانية 0 بلا أي تعديل).
@@ -4189,10 +4211,15 @@ const ZadAuth = (()=>{
 
   const loginDemo = (email, password) => {
     const e = (email || '').trim().toLowerCase();
+    const okMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+    if (!okMail) { msg('أدخل بريداً إلكترونياً صحيحاً.'); return false; }
+    const DEMO_PASS = (AUTH_CONFIG.demoAccounts[0] && AUTH_CONFIG.demoAccounts[0].password) || 'zad2026';
+    if ((password || '').trim().toLowerCase() !== DEMO_PASS.toLowerCase()) { msg('كلمة المرور غير صحيحة. في وضع العرض استخدم: zad2026'); return false; }
     const acc = AUTH_CONFIG.demoAccounts.find(a => a.email.toLowerCase() === e);
-    if (!acc) { msg('هذا البريد غير مسجّل في وضع العرض. اختر دوراً من القائمة أو استخدم أحد حسابات العرض.'); return false; }
-    if (password && acc.password && password !== acc.password) { msg('كلمة المرور غير صحيحة. في وضع العرض استخدم: zad2026'); return false; }
-    enter({ email: acc.email, name: acc.name, role: acc.role, demo: true }, document.getElementById('authRemember').checked);
+    const remember = !!(document.getElementById('authRemember') && document.getElementById('authRemember').checked);
+    if (acc) { enter({ email: acc.email, name: acc.name, role: acc.role, demo: true }, remember); return true; }
+    const local = e.split('@')[0] || e;
+    enter({ email: e, name: local, role: 'admin', demo: true }, remember);
     return true;
   };
 
@@ -4224,7 +4251,9 @@ const ZadAuth = (()=>{
 
   const loginMs = async () => {
     if (AUTH_CONFIG.demoMode) {
-      msg('وضع العرض مفعّل. بعد إدخال بيانات Entra ID في AUTH_CONFIG وتعطيل demoMode يعمل زر Outlook مباشرة.');
+      const typed = (document.getElementById('authEmail') && document.getElementById('authEmail').value || '').trim().toLowerCase();
+      const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed) ? typed : 'admin@alzaad.org.sa';
+      enter({ email, name: email.split('@')[0] || 'حساب المدير', role: 'admin', demo: true }, true);
       return;
     }
     msg('جارٍ فتح تسجيل الدخول في Microsoft…');
@@ -4261,11 +4290,20 @@ const ZadAuth = (()=>{
       /* official white mark is injected by the patch into #authLogoSvg */
     }
     const roles = document.getElementById('authRoles');
+    const demoBox = document.getElementById('authDemo');
+    const tog = document.getElementById('authDemoToggle');
     if (roles && AUTH_CONFIG.demoMode) {
       roles.innerHTML = Object.entries(AUTH_CONFIG.roles).map(([k,v]) =>
         `<button type="button" data-role="${k}">${v.ar}</button>`).join('');
       roles.onclick = e => { const b = e.target.closest('button[data-role]'); if (b) loginRole(b.dataset.role); };
-    } else if (document.getElementById('authDemo')) document.getElementById('authDemo').hidden = !AUTH_CONFIG.demoMode;
+      if (tog && demoBox){
+        tog.onclick = () => {
+          const open = demoBox.classList.toggle('open');
+          tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+          tog.textContent = open ? 'وضع العرض التقديمي (تجربة الصلاحيات) ▴' : 'وضع العرض التقديمي (تجربة الصلاحيات) ▾';
+        };
+      }
+    } else if (demoBox) demoBox.hidden = !AUTH_CONFIG.demoMode;
 
     document.getElementById('authForm').addEventListener('submit', ev => {
       ev.preventDefault();
