@@ -1187,7 +1187,7 @@ body:has(#menu:not([hidden])) button.auth-logout { display: none !important; }
 .mgrp a.mchat{font-weight:500;font-size:15.5px;color:#951A41;padding:10px 11px;background:transparent;border:0;border-radius:14px}
 .mgrp a.mchat .mic{color:#951A41}
 .mgrp a.mchat:hover{background:rgba(149,26,65,.08)}
-.mgrp a.mchat[aria-current="page"]{background:var(--zad-burgundy);border-color:var(--zad-burgundy);color:#fff;font-weight:500}
+.mgrp a.mchat[aria-current="page"]{background:transparent;border:0;color:#fff;font-weight:700}
 .mgrp a.mchat[aria-current="page"] .mic{color:#fff}
 .mgrp.mtop{display:flex;flex-direction:column;gap:2px}
 
@@ -1582,12 +1582,18 @@ body.home .hglass>*{animation:none}
 }
 
 /* Sidebar: المساعد الذكي as its own Al-Zad gradient card, white text/icon always */
+.mpane .mgrp{flex-shrink:0}
+.mpane a:focus,.mpane a:focus-visible,.mpane button:focus,.mpane button:focus-visible,.mpane summary:focus,.mpane summary:focus-visible{
+  outline:none!important;
+  box-shadow:none!important;
+}
 .mgrp.mchat-card{
   background:linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%)!important;
   border:0!important;
+  outline:none!important;
   border-radius:18px!important;
   box-shadow:0 3px 12px rgba(80,10,28,.12)!important;
-  padding:4px 6px!important;
+  padding:0!important;
 }
 .mgrp.mchat-card a.mchat,
 .mgrp.mchat-card a.mchat:hover,
@@ -1601,7 +1607,7 @@ body.home .hglass>*{animation:none}
   text-align:center!important;
   font-weight:700!important;
   font-size:18px!important;
-  padding:12px 14px!important;
+  padding:15px 16px!important;
   border-radius:18px!important;
 }
 .mgrp.mchat-card a.mchat .mic,
