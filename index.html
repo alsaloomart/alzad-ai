@@ -4,7 +4,7 @@
 .menu{background:rgba(31,33,32,.26)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .mpane{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(246,246,248,.82))!important;-webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);border-inline-start:1px solid rgba(255,255,255,.68);box-shadow:-12px 0 38px rgba(31,33,32,.14),inset 1px 0 0 rgba(255,255,255,.7)}
 .mgrp{background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.88);border-radius:18px;padding:10px 10px 8px;box-shadow:0 6px 20px rgba(31,33,32,.06),inset 0 1px 0 rgba(255,255,255,.92)}
-.mgrp.mtop{background:linear-gradient(135deg,rgba(149,26,65,.09),rgba(255,255,255,.65));border:1px solid rgba(149,26,65,.18);padding:6px;border-bottom:1px solid rgba(149,26,65,.18)}
+.mgrp.mtop{background:linear-gradient(135deg,rgba(149,26,65,.09),rgba(255,255,255,.65));border:1px solid rgba(31,33,32,.10);padding:6px;border-bottom:1px solid rgba(149,26,65,.18)}
 .mgrp a.mprompt{background:transparent;border:0;padding:10px 11px}
 .mgrp a.mprompt:hover{background:rgba(149,26,65,.08)}
 .mgrp h4{padding:2px 8px 4px}
@@ -1225,7 +1225,7 @@ body:has(#menu:not([hidden])) button.auth-logout { display: none !important; }
   display:inline-flex;align-items:center;gap:6px;
   font-size:12px;font-weight:500;color:#951A41;
   background:rgba(149,26,65,.08);
-  border:1px solid rgba(149,26,65,.16);
+  border:1px solid rgba(31,33,32,.10);
   border-radius:999px;padding:2px 10px 2px 8px;
 }
 .zchat-pill i{
@@ -1325,7 +1325,7 @@ body:has(#menu:not([hidden])) button.auth-logout { display: none !important; }
   background:rgba(255,255,255,.86);
   line-height:1.6;font-size:15px;
 }
-.zchat-in textarea:focus{outline:2px solid rgba(149,26,65,.35);outline-offset:1px;border-color:#951A41}
+.zchat-in textarea:focus{outline:none;border-color:rgba(149,26,65,.24);box-shadow:0 0 0 3px rgba(149,26,65,.06)}
 #zchatSend{
   flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;
   display:grid;place-items:center;
@@ -1422,7 +1422,7 @@ html{scroll-padding-top:var(--hdr-h)}
   background:rgba(255,255,255,.82);
   -webkit-backdrop-filter:blur(22px) saturate(180%);
   backdrop-filter:blur(22px) saturate(180%);
-  border-bottom:1px solid rgba(149,26,65,.12);
+  border-bottom:1px solid rgba(31,33,32,.07);
   box-shadow:0 4px 18px rgba(31,33,32,.05);
   color:#941A41;
   margin-top:calc(-1 * env(safe-area-inset-top,0px));
@@ -1586,7 +1586,7 @@ body.home .hglass>*{animation:none}
   background:linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%)!important;
   border:0!important;
   border-radius:18px!important;
-  box-shadow:0 6px 16px rgba(80,10,28,.22)!important;
+  box-shadow:0 3px 12px rgba(80,10,28,.12)!important;
   padding:4px 6px!important;
 }
 .mgrp.mchat-card a.mchat,
@@ -1671,7 +1671,7 @@ body.menu-open .hdr{visibility:hidden}
     <div class="hglass"><a class="hlogolink" href="#chat" aria-label="شعار جمعية الزاد"><img class="hlogo" src="assets/logo/logo-official.svg" alt="جمعية الزاد"></a>
     <div class="htxt"><b>وكيل جمعية الزاد للذكاء الإصطناعي</b></div></div>
   </div>
-  <span class="hgold" aria-hidden="true"></span>
+  
 </header>
 <div class="menu" id="menu" hidden>
   <nav class="mpane" aria-label="أقسام البوابة">
