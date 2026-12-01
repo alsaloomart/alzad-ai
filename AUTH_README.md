@@ -43,3 +43,49 @@ The sign-in button already loads `msal-browser` from Microsoft’s CDN and uses 
 ## صلاحيات الأقسام
 
 أي قسم غير مسموح به يُخفى من القائمة، وإذا فُتح رابطه مباشرة يُعاد المستخدم إلى أول قسم مسموح.
+
+
+## صلاحيات الإدارات والأقسام (`departmentPermissions` + `userDepartments`)
+
+كل موظف بعد تسجيل الدخول يرى دائمًا الأقسام العامة المشتركة:
+
+- المساعد الذكي
+- برومبت لتهيئة وكيل ذكاء اصطناعي
+- دليل الهوية
+- قوالب التصميم
+
+أما بطاقة **إدارات وأقسام الجمعية** في القائمة، فيظهر منها للموظف إدارته أو قسمه فقط (مع الإدارة الأم للسياق إن كان تابعًا لقسم). أدوات أخصائي الإعلام (حركات الشعار، موشن الزاد، كليشة الختام، حركة الباركود QR، عدّاد الأرقام، مكتبة الحركات) تظهر فقط تحت **قسم الإعلام** لمن صلاحيته تشمل هذا القسم. المشرف العام / مدير النظام (`role: admin` أو `userDepartments[email] = '*'`) يرى كل الإدارات والأقسام. فتح رابط غير مصرّح به (هاش `#dept-…` أو `#sec-…` أو أدوات الإعلام) يعيد المستخدم إلى `#chat`.
+
+في شاشة الدخول يوجد حقل **تابع لإدارة / قسم**. في وضع العرض يمكن اختيار الإدارة من القائمة. عند الربط الحي عبر Entra، تعيين البريد في `userDepartments` هو المرجع ويتجاوز اختيار القائمة.
+
+في `AUTH_CONFIG` داخل `index.html`:
+
+```js
+sharedSections: ['chat','prompt','about','lguide','colors','font','logo','social','icons','cert','condo'],
+mediaTools: ['lgm','motion','endcard','qr','counter','mlib'],
+
+// شجرة الإدارات: type: 'dept' | 'sec'، وparent / children حسب العلاقة
+departmentPermissions: {
+  'dept-comm': { ar: 'إدارة الاتصال المؤسسي', type: 'dept', children: ['sec-media','sec-pr','sec-fundraising'] },
+  'sec-media': { ar: 'قسم الإعلام', type: 'sec', parent: 'dept-comm', tools: ['lgm','motion','endcard','qr','counter','mlib'] },
+  'sec-pr':    { ar: 'قسم العلاقات والشراكات', type: 'sec', parent: 'dept-comm' }
+  // … بقية الإدارات والأقسام بنفس الأسلوب
+},
+
+// اربط بريد Outlook للموظف بإدارة أو قسم واحد، أو بمصفوفة لأكثر من قسم.
+// '*' = مشرف عام (جميع الإدارات).
+userDepartments: {
+  'admin@alzaad.org.sa': '*',
+  'media@alzaad.org.sa': 'sec-media',
+  'relations@alzaad.org.sa': 'sec-pr',
+  'name@alzaad.org.sa': 'dept-finance',
+  'other@alzaad.org.sa': ['sec-pr', 'sec-fundraising']
+}
+```
+
+حسابات العرض المرتبطة بإدارة: `media@alzaad.org.sa` → قسم الإعلام، و`relations@alzaad.org.sa` → قسم العلاقات والشراكات. الدخول التلقائي للمشرف (`?supervisor=1`) يرى جميع الإدارات.
+
+## Department permissions for the IT developer
+
+Map each employee’s Outlook email in `AUTH_CONFIG.userDepartments` to a department/section id from `departmentPermissions` (`dept-care`, `dept-comm`, `sec-media`, `sec-pr`, `sec-fundraising`, `dept-solidarity`, `sec-community`, `sec-volunteer`, `dept-admin`, `sec-it`, `dept-finance`, `dept-thameen`). Use `'*'` for a supervisor who should see every department. This mapping overrides the login-screen dropdown once Entra sign-in is live. Shared general sections stay visible to every signed-in user; media specialist tools stay under `sec-media` only. Unauthorized `#dept-*` / `#sec-*` (and media tool) hashes redirect to `#chat`.
+

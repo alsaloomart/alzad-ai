@@ -1151,6 +1151,25 @@ html.auth-locked body { margin: 0; }
 .auth-msg { margin: 0; font-size: 12px; font-weight: 300; color: #FFD9A8; text-align: center; }
 .auth-msg:empty { display: none; }
 .menu a[data-v][hidden], .menu .mgrp[hidden] { display: none !important; }
+
+.auth-field.auth-dept{position:relative}
+.auth-field.auth-dept select{
+  flex:1;border:0;background:transparent;color:#941A41;
+  font-weight:400;outline:none;font-size:13.5px;font-family:inherit;
+  min-width:0;width:100%;max-width:100%;
+  appearance:none;-webkit-appearance:none;
+  cursor:pointer;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;
+  padding:0 4px 0 16px;margin:0;height:100%;
+}
+.auth-field.auth-dept:not(.filled) select{color:rgba(148,26,65,.58)}
+.auth-field.auth-dept::after{
+  content:"";position:absolute;left:14px;top:50%;
+  width:6px;height:6px;margin-top:-4px;
+  border-left:1.5px solid #941A41;border-bottom:1.5px solid #941A41;
+  transform:rotate(-45deg);opacity:.7;pointer-events:none;
+}
+.menu .mdept-block[hidden],.menu details[hidden]{display:none!important}
+
 .auth-denied { padding: 48px 20px; text-align: center; }
 .auth-denied h2 { font-weight: 500; color: #941A41; }
 .auth-denied p { font-weight: 300; color: #928888; }
@@ -1659,6 +1678,207 @@ body.home .hglass>*{animation:none}
   color:#FFFFFF!important;
 }
 
+
+/* ===== إدارات وأقسام الجمعية ===== */
+.mgrp.mdepts{padding:6px 8px 4px;border:1px solid rgba(255,255,255,.88)}
+.mgrp.mdepts>h4{padding:2px 8px 6px;margin:0;font-size:14.5px;font-weight:700;color:#951A41}
+.mdept-block{padding:1px 0 2px}
+.mdept-block+.mdept-block{border-top:1px solid rgba(31,33,32,.07);margin-top:3px;padding-top:5px}
+.mgrp.mdepts a.mdept{
+  color:#951A41!important;
+  font-weight:700;
+  font-size:15px;
+  padding:6px 10px;
+  border-radius:12px;
+  outline:none!important;
+  box-shadow:none!important;
+}
+.mgrp.mdepts a.mdept .mic{color:#951A41!important;width:18px;height:18px}
+.mgrp.mdepts a.mdept:hover{
+  background:rgba(149,26,65,.08)!important;
+  color:#951A41!important;
+  box-shadow:none!important;
+}
+.mgrp.mdepts a.mdept[aria-current="page"]{
+  background:#951A41!important;
+  color:#fff!important;
+  font-weight:700;
+}
+.mgrp.mdepts a.mdept[aria-current="page"] .mic{color:#fff!important}
+.mgrp.mdepts a.msec{
+  color:#6D6B6C!important;
+  font-weight:400;
+  font-size:14px;
+  padding:6px 10px;
+  padding-inline-start:28px;
+  border-radius:12px;
+  outline:none!important;
+  box-shadow:none!important;
+}
+.mgrp.mdepts a.msec .mic{color:#8A8686!important;width:18px;height:18px}
+.mgrp.mdepts a.msec:hover{
+  background:rgba(109,107,108,.08)!important;
+  color:#6D6B6C!important;
+  box-shadow:none!important;
+}
+.mgrp.mdepts a.msec[aria-current="page"]{
+  background:rgba(109,107,108,.16)!important;
+  color:#6D6B6C!important;
+  font-weight:600;
+}
+.mgrp.mdepts a.msec[aria-current="page"] .mic{color:#6D6B6C!important}
+:root.zdark .mgrp.mdepts>h4,
+:root[data-zt="dark"] .mgrp.mdepts>h4{color:#951A41}
+:root.zdark .mdept-block+.mdept-block,
+:root[data-zt="dark"] .mdept-block+.mdept-block{border-top-color:rgba(255,255,255,.10)}
+:root.zdark .mgrp.mdepts a.mdept,
+:root[data-zt="dark"] .mgrp.mdepts a.mdept{color:#951A41!important}
+:root.zdark .mgrp.mdepts a.mdept:hover,
+:root[data-zt="dark"] .mgrp.mdepts a.mdept:hover{background:rgba(149,26,65,.22)!important}
+:root.zdark .mgrp.mdepts a.msec,
+:root[data-zt="dark"] .mgrp.mdepts a.msec{color:#B8B4B4!important}
+:root.zdark .mgrp.mdepts a.msec .mic,
+:root[data-zt="dark"] .mgrp.mdepts a.msec .mic{color:#8A8686!important}
+:root.zdark .mgrp.mdepts a.msec:hover,
+:root[data-zt="dark"] .mgrp.mdepts a.msec:hover{background:rgba(255,255,255,.08)!important;color:#B8B4B4!important}
+:root.zdark .mgrp.mdepts a.msec[aria-current="page"],
+:root[data-zt="dark"] .mgrp.mdepts a.msec[aria-current="page"]{background:rgba(255,255,255,.12)!important;color:#D4D0D0!important}
+
+/* Department workspace view */
+.deptv{padding-bottom:48px}
+.dept-hero{
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(16px) saturate(160%);
+  backdrop-filter:blur(16px) saturate(160%);
+  border:1px solid rgba(31,33,32,.08);
+  border-radius:20px;
+  padding:20px 18px 18px;
+  box-shadow:0 6px 22px rgba(31,33,32,.045),inset 0 1px 0 rgba(255,255,255,.85);
+  display:grid;gap:8px;
+}
+.dept-hero.is-dept h2{color:#951A41;margin:0;font-size:22px;line-height:1.4;font-weight:700}
+.dept-hero.is-sec h2{color:#6D6B6C;margin:0;font-size:22px;line-height:1.4;font-weight:700}
+.dept-badge{display:inline-flex;align-items:center;width:max-content;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.01em}
+.dept-badge.is-dept{background:rgba(149,26,65,.10);color:#951A41}
+.dept-badge.is-sec{background:rgba(109,107,108,.12);color:#6D6B6C}
+.dept-parent{margin:0;font-size:13.5px;color:#6D6B6C;font-weight:400}
+.dept-lead{margin:2px 0 0;font-size:14.5px;line-height:1.7;color:#4A4848;font-weight:400}
+.dept-block{margin-top:16px}
+.dept-block h3{margin:0 0 10px;font-size:15px;font-weight:700;color:#951A41}
+.dept-jumps{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px}
+.dept-jump{
+  display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:16px;text-decoration:none;
+  color:#1F2120;background:rgba(255,255,255,.64);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid rgba(31,33,32,.08);
+  box-shadow:0 3px 12px rgba(31,33,32,.04),inset 0 1px 0 rgba(255,255,255,.85);
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+  outline:none!important;
+}
+.dept-jump:hover{transform:translateY(-2px);background:rgba(255,255,255,.92);box-shadow:0 8px 20px rgba(31,33,32,.08)}
+.dept-jump:focus,.dept-jump:focus-visible{outline:none!important;box-shadow:0 3px 12px rgba(31,33,32,.04),inset 0 1px 0 rgba(255,255,255,.85)}
+.dept-jump .dji{flex:0 0 36px;width:36px;height:36px;border-radius:11px;display:grid;place-items:center}
+.dept-jump.is-dept .dji{background:rgba(149,26,65,.08);color:#951A41}
+.dept-jump.is-sec .dji{background:rgba(109,107,108,.10);color:#8A8686}
+.dept-jump.is-tool .dji{background:rgba(149,26,65,.08);color:#951A41}
+.dept-jump b{font-size:13.5px;font-weight:600;line-height:1.35}
+.dept-jump.is-dept b{color:#951A41}
+.dept-jump.is-sec b{color:#6D6B6C}
+.dept-jump.is-tool b{color:#1F2120}
+.dept-empty{
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(16px) saturate(160%);
+  backdrop-filter:blur(16px) saturate(160%);
+  border:1px solid rgba(31,33,32,.08);
+  border-radius:20px;
+  padding:20px 18px;
+  box-shadow:0 6px 22px rgba(31,33,32,.045),inset 0 1px 0 rgba(255,255,255,.85);
+  display:grid;gap:14px;
+}
+.dept-empty p{margin:0;font-size:15px;line-height:1.75;color:#4A4848}
+.dept-note{margin:0;font-size:13.5px;line-height:1.7;color:#6D6B6C}
+.dept-chatbtn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:max-content;padding:11px 16px;border-radius:14px;text-decoration:none;
+  background:linear-gradient(90deg,#941A41 0%,#C3663C 68%,#E6B022 140%);
+  color:#fff;font-weight:700;font-size:14.5px;border:0;outline:none!important;
+  box-shadow:0 3px 12px rgba(80,10,28,.12);
+}
+.dept-chatbtn:hover{filter:brightness(1.05)}
+.dept-chatbtn:focus,.dept-chatbtn:focus-visible{outline:none!important}
+.dept-chatbtn svg{width:18px;height:18px;flex:0 0 18px}
+:root.zdark .dept-hero,
+:root[data-zt="dark"] .dept-hero,
+:root.zdark .dept-empty,
+:root[data-zt="dark"] .dept-empty{
+  background:rgba(38,39,40,.72);
+  border-color:rgba(255,255,255,.11);
+  box-shadow:0 6px 22px rgba(0,0,0,.22);
+}
+:root.zdark .dept-lead,
+:root[data-zt="dark"] .dept-lead,
+:root.zdark .dept-empty p,
+:root[data-zt="dark"] .dept-empty p{color:#D0CCCC}
+:root.zdark .dept-parent,
+:root[data-zt="dark"] .dept-parent,
+:root.zdark .dept-note,
+:root[data-zt="dark"] .dept-note{color:#B8B4B4}
+:root.zdark .dept-jump,
+:root[data-zt="dark"] .dept-jump{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#EAEAEA}
+:root.zdark .dept-jump.is-tool b,
+:root[data-zt="dark"] .dept-jump.is-tool b{color:#EAEAEA}
+:root.zdark .dept-jump.is-sec b,
+:root[data-zt="dark"] .dept-jump.is-sec b{color:#C8C4C4}
+
+
+.mgrp.mdepts details.msub-media{margin:0;border:0;background:transparent;padding:0}
+.mgrp.mdepts details.msub-media>summary{
+  list-style:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  color:#6D6B6C!important;font-weight:400;font-size:14px;
+  padding:6px 10px;padding-inline-start:28px;border-radius:12px;
+  outline:none!important;box-shadow:none!important;
+}
+.mgrp.mdepts details.msub-media>summary::-webkit-details-marker{display:none}
+.mgrp.mdepts details.msub-media>summary::after{
+  content:"";width:7px;height:7px;flex:none;
+  border-left:1.5px solid #8A8686;border-bottom:1.5px solid #8A8686;
+  transform:rotate(-45deg);transition:transform .25s;margin-inline-start:4px;
+}
+.mgrp.mdepts details.msub-media[open]>summary::after{transform:rotate(135deg)}
+.mgrp.mdepts details.msub-media>summary .msum-in{display:inline-flex;align-items:center;gap:10px;min-width:0;flex:1}
+.mgrp.mdepts details.msub-media>summary .mic{color:#8A8686!important;flex:0 0 18px;width:18px;height:18px}
+.mgrp.mdepts details.msub-media>summary a{
+  color:#6D6B6C!important;text-decoration:none;font:inherit;font-size:14px;min-width:0;
+}
+.mgrp.mdepts details.msub-media>summary:hover{
+  background:rgba(109,107,108,.08)!important;color:#6D6B6C!important;box-shadow:none!important;
+}
+.mgrp.mdepts details.msub-media>summary:has(a[aria-current="page"]),
+.mgrp.mdepts details.msub-media>summary:has(a[aria-current="page"]):hover{
+  background:rgba(109,107,108,.16)!important;
+}
+.mgrp.mdepts details.msub-media>summary:has(a[aria-current="page"]) a{font-weight:600}
+.mgrp.mdepts a.mtool{
+  color:#6D6B6C!important;font-size:13.5px;font-weight:400;
+  padding:5px 10px;padding-inline-start:44px;border-radius:12px;
+  outline:none!important;box-shadow:none!important;
+}
+.mgrp.mdepts a.mtool .mic{color:#8A8686!important}
+.mgrp.mdepts a.mtool:hover{background:rgba(109,107,108,.08)!important;color:#6D6B6C!important;box-shadow:none!important}
+.mgrp.mdepts a.mtool[aria-current="page"]{background:rgba(109,107,108,.16)!important;color:#6D6B6C!important;font-weight:600}
+.mgrp.mdepts a.mtool[aria-current="page"] .mic{color:#6D6B6C!important}
+:root.zdark .mgrp.mdepts details.msub-media>summary,
+:root[data-zt="dark"] .mgrp.mdepts details.msub-media>summary,
+:root.zdark .mgrp.mdepts details.msub-media>summary a,
+:root[data-zt="dark"] .mgrp.mdepts details.msub-media>summary a,
+:root.zdark .mgrp.mdepts a.mtool,
+:root[data-zt="dark"] .mgrp.mdepts a.mtool{color:#B8B4B4!important}
+:root.zdark .mgrp.mdepts details.msub-media>summary:hover,
+:root[data-zt="dark"] .mgrp.mdepts details.msub-media>summary:hover,
+:root.zdark .mgrp.mdepts a.mtool:hover,
+:root[data-zt="dark"] .mgrp.mdepts a.mtool:hover{background:rgba(255,255,255,.08)!important}
+
 .mgrp.mprompt-card{padding:6px}
 /* Prevent the compact header/gold line from ghosting through the glass sidebar */
 body.menu-open .hdr{visibility:hidden}
@@ -1676,6 +1896,31 @@ body.menu-open .hdr{visibility:hidden}
     <label class="auth-field" id="authPassWrap">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
       <input id="authPass" autocapitalize="none" autocorrect="off" spellcheck="false" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور">
+    </label>
+    <label class="auth-field auth-dept" id="authDeptWrap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20V7.2L12 4l6 3.2V20"/><path d="M10 10.2h.01M14 10.2h.01M10 13.8h.01M14 13.8h.01M11 20v-3.2h2V20"/></svg>
+      <select id="authDept" aria-label="تابع لإدارة / قسم">
+        <option value="" selected disabled>تابع لإدارة / قسم</option>
+        <option value="*">مشرف عام (جميع الإدارات)</option>
+        <option value="dept-care">إدارة الرعاية والتمكين</option>
+        <optgroup label="إدارة الاتصال المؤسسي">
+          <option value="dept-comm">إدارة الاتصال المؤسسي</option>
+          <option value="sec-media">قسم الإعلام</option>
+          <option value="sec-pr">قسم العلاقات والشراكات</option>
+          <option value="sec-fundraising">قسم تنمية الموارد</option>
+        </optgroup>
+        <optgroup label="إدارة التكافل المجتمعي">
+          <option value="dept-solidarity">إدارة التكافل المجتمعي</option>
+          <option value="sec-community">قسم المجتمعي</option>
+          <option value="sec-volunteer">قسم التطوع</option>
+        </optgroup>
+        <optgroup label="إدارة الشؤون الإدارية">
+          <option value="dept-admin">إدارة الشؤون الإدارية</option>
+          <option value="sec-it">القسم التقني</option>
+        </optgroup>
+        <option value="dept-finance">إدارة الشؤون المالية</option>
+        <option value="dept-thameen">إدارة ثمين</option>
+      </select>
     </label>
     <div class="auth-row">
       <label class="auth-check"><input type="checkbox" id="authRemember"> تذكرني</label>
@@ -1706,7 +1951,15 @@ body.menu-open .hdr{visibility:hidden}
     <div class="mgrp mprompt-card"><a href="#prompt" data-v="prompt" class="mprompt"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg><span>برومبت لتهيئة وكيل ذكاء اصطناعي</span></a></div>
     <div class="mgrp"><h4>دليل الهوية</h4><a href="#about" data-v="about"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg><span>عن الجمعية ونبرة الكتابة</span></a><a href="#lguide" data-v="lguide"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h8v8H8z"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>استخدام الشعار وأماكن وضعه</span></a><a href="#colors" data-v="colors"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 13.8a6 6 0 1 0 12 0c0-3.2-2-6.3-6-11.1z"/></svg><span>الألوان وخلفيات التدرّج</span></a><a href="#font" data-v="font"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8.5 19h7"/></svg><span>خط جمعية الزاد</span></a><a href="#logo" data-v="logo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg><span>الشعار والسوشل ميديا</span></a><a href="#icons" data-v="icons"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>أيقونات الزاد</span></a></div>
     <div class="mgrp"><h4>قوالب التصميم</h4><a href="#cert" data-v="cert"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5L17 21l-1.5-7.8"/></svg><span>شهادة شكر وتقدير</span></a><a href="#condo" data-v="condo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span>تعزية</span></a></div>
-    <div class="mgrp mmedia"><h4>أدوات أخصائي الإعلام</h4><a href="#lgm" data-v="lgm"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/></svg><span>حركات الشعار</span></a><a href="#motion" data-v="motion"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span>موشن الزاد</span></a><a href="#endcard" data-v="endcard"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M7 20h10M12 17v3"/></svg><span>كليشة الختام</span></a><a href="#qr" data-v="qr"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 14h2.5M18 18h2.5v2.5H18zM14 19h2"/></svg><span>حركة الباركود QR</span></a><a href="#counter" data-v="counter"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V9M10 17V5M16 17v-6M21 17v-3"/></svg><span>عدّاد الأرقام</span></a><details class="msub2" id="mlMenu"><summary><span class="msum-in"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/></svg><span>مكتبة الحركات</span></span></summary><a href="#mlib" data-v="mlib">كل الحركات</a></details></div>
+    <div class="mgrp mdepts">
+      <h4>إدارات وأقسام الجمعية</h4>
+      <div class="mdept-block"><a href="#dept-care" data-v="dept-care" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.2 8.8-7 10-3.8-1.2-7-5-7-10V6l7-3z"/><path d="M12 16.5s-3.6-2.2-3.6-4.6A1.9 1.9 0 0 1 12 10.4 1.9 1.9 0 0 1 15.6 11.9c0 2.4-3.6 4.6-3.6 4.6z"/></svg><span>إدارة الرعاية والتمكين</span></a></div>
+      <div class="mdept-block"><a href="#dept-comm" data-v="dept-comm" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5v3h3.2L12 17.5v-11L7.2 10.5H4z"/><path d="M15.6 8.6a4.8 4.8 0 0 1 0 6.8M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><span>إدارة الاتصال المؤسسي</span></a><details class="msub-media" id="mediaMenu"><summary><span class="msum-in"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="12.5" rx="2.5"/><circle cx="12" cy="13.2" r="3"/><path d="M8.2 7l1.3-2.2h5l1.3 2.2"/></svg><a href="#sec-media" data-v="sec-media">قسم الإعلام</a></span></summary><a href="#lgm" data-v="lgm" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/></svg><span>حركات الشعار</span></a><a href="#motion" data-v="motion" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span>موشن الزاد</span></a><a href="#endcard" data-v="endcard" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M7 20h10M12 17v3"/></svg><span>كليشة الختام</span></a><a href="#qr" data-v="qr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 14h2.5M18 18h2.5v2.5H18zM14 19h2"/></svg><span>حركة الباركود QR</span></a><a href="#counter" data-v="counter" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V9M10 17V5M16 17v-6M21 17v-3"/></svg><span>عدّاد الأرقام</span></a><a href="#mlib" data-v="mlib" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/></svg><span>مكتبة الحركات</span></a></details><a href="#sec-pr" data-v="sec-pr" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.2" cy="8" r="2.3"/><circle cx="16.8" cy="8" r="2.3"/><path d="M3.6 18.2c.6-2.8 2.4-4.4 4.8-4.4 1.5 0 2.8.7 3.6 1.8.8-1.1 2.1-1.8 3.6-1.8 2.4 0 4.2 1.6 4.8 4.4"/></svg><span>قسم العلاقات والشراكات</span></a><a href="#sec-fundraising" data-v="sec-fundraising" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V10.5"/><path d="M12 15.2C8.6 14 7 11.6 7 8.2c4 0 5 2.6 5 5.2 0-2.6 1-5.2 5-5.2 0 3.4-1.6 5.8-5 7z"/><path d="M8 21h8"/></svg><span>قسم تنمية الموارد</span></a></div>
+      <div class="mdept-block"><a href="#dept-solidarity" data-v="dept-solidarity" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6.8" r="2.2"/><circle cx="5.8" cy="8.4" r="1.9"/><circle cx="18.2" cy="8.4" r="1.9"/><path d="M3.6 18.5c.5-2.5 2-4 4.2-4 1.5 0 2.8.7 3.5 1.8M12.7 18.5c.5-2.3 2-3.8 4.1-3.8 2.2 0 3.7 1.5 4.2 3.8"/></svg><span>إدارة التكافل المجتمعي</span></a><a href="#sec-community" data-v="sec-community" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2L12 4.5l8 6.7"/><path d="M6.2 10.6V19h11.6v-8.4"/><path d="M10 19v-5h4v5"/></svg><span>قسم المجتمعي</span></a><a href="#sec-volunteer" data-v="sec-volunteer" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19s-7-4.3-7-9.1A3.7 3.7 0 0 1 12 7.4 3.7 3.7 0 0 1 19 9.9C19 14.7 12 19 12 19z"/></svg><span>قسم التطوع</span></a></div>
+      <div class="mdept-block"><a href="#dept-admin" data-v="dept-admin" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20V7.2L12 4l6 3.2V20"/><path d="M10 10.2h.01M14 10.2h.01M10 13.8h.01M14 13.8h.01M11 20v-3.2h2V20"/></svg><span>إدارة الشؤون الإدارية</span></a><a href="#sec-it" data-v="sec-it" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 7V4M12 20v-3M7 12H4M20 12h-3M8.2 4.2v2.2M15.8 4.2v2.2M8.2 17.6v2.2M15.8 17.6v2.2M4.2 8.2h2.2M4.2 15.8h2.2M17.6 8.2h2.2M17.6 15.8h2.2"/></svg><span>القسم التقني</span></a></div>
+      <div class="mdept-block"><a href="#dept-finance" data-v="dept-finance" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.4v9.2M9.6 9.4c.6-.7 1.5-1.1 2.5-1.1 1.6 0 2.9.9 2.9 2.3s-1.3 2.1-3.1 2.4c-1.9.3-3.2 1-3.2 2.4 0 1.4 1.4 2.4 3.2 2.4 1.1 0 2.1-.4 2.7-1.1"/></svg><span>إدارة الشؤون المالية</span></a></div>
+      <div class="mdept-block"><a href="#dept-thameen" data-v="dept-thameen" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 5h9.6L21 9.6 12 20 3 9.6 7.2 5z"/><path d="M3 9.6h18M7.2 5L12 9.6 16.8 5M12 9.6V20"/></svg><span>إدارة ثمين</span></a></div>
+    </div>
     <div class="mfoot"><button type="button" id="authLogout" class="auth-logout-menu" hidden><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span>تسجيل الخروج</span></button></div>
   </nav>
 </div>
@@ -2097,7 +2350,7 @@ body.menu-open .hdr{visibility:hidden}
         "motion",
         "endcard"
       ],
-      "answer": "أدوات أخصائي الإعلام في البوابة تساعدك على إنتاج مواد متحركة وثابتة بهوية الزاد دون الخروج عن الدليل:\n• حركات الشعار: شعار متحرك بألوان ومقاسات معتمدة، مع إمكانية التحميل كفيديو أو صور متسلسلة أو GIF أو SVG.\n• موشن الزاد: مشاهد وحركات جاهزة بنمط الجمعية.\n• كليشة الختام: الكليشة الرسمية الشفافة للستوري والفيديو (الشعار أسفل اليمين والكليشة أسفل اليسار).\n• حركة الباركود QR: توليد باركود متحرك، والنص الافتراضي «موقعنا الإلكتروني» وalzaad.org.sa.\n• عدّاد الأرقام: عداد بصري لأرقام الجمعية المؤكدة فقط.\n• مكتبة الحركات: كل الحركات في مكان واحد.\n\nهذه الأدوات للتصدير والتصميم داخل البوابة، وليست بديلًا عن تأكيد أي رقم أو إحصائية من الجمعية قبل النشر.",
+      "answer": "أدوات أخصائي الإعلام موجودة في البوابة تحت قسم الإعلام (إدارة الاتصال المؤسسي).\n\nأدوات أخصائي الإعلام في البوابة تساعدك على إنتاج مواد متحركة وثابتة بهوية الزاد دون الخروج عن الدليل:\n• حركات الشعار: شعار متحرك بألوان ومقاسات معتمدة، مع إمكانية التحميل كفيديو أو صور متسلسلة أو GIF أو SVG.\n• موشن الزاد: مشاهد وحركات جاهزة بنمط الجمعية.\n• كليشة الختام: الكليشة الرسمية الشفافة للستوري والفيديو (الشعار أسفل اليمين والكليشة أسفل اليسار).\n• حركة الباركود QR: توليد باركود متحرك، والنص الافتراضي «موقعنا الإلكتروني» وalzaad.org.sa.\n• عدّاد الأرقام: عداد بصري لأرقام الجمعية المؤكدة فقط.\n• مكتبة الحركات: كل الحركات في مكان واحد.\n\nهذه الأدوات للتصدير والتصميم داخل البوابة، وليست بديلًا عن تأكيد أي رقم أو إحصائية من الجمعية قبل النشر.",
       "links": [
         {
           "label": "حركات الشعار",
@@ -2307,6 +2560,95 @@ body.menu-open .hdr{visibility:hidden}
           "label": "الموقع الرسمي",
           "url": "https://alzaad.org.sa",
           "action": "external"
+        }
+      ]
+    },
+    {
+      "id": "departments",
+      "category": "organization",
+      "title": "إدارات وأقسام الجمعية",
+      "keywords": [
+        "ادارات",
+        "اقسام",
+        "الهيكل التنظيمي",
+        "ادارة",
+        "قسم",
+        "الرعايه والتمكين",
+        "الاتصال المؤسسي",
+        "الاعلام",
+        "العلاقات والشراكات",
+        "تنميه الموارد",
+        "التكافل المجتمعي",
+        "المجتمعي",
+        "التطوع",
+        "الشؤون الاداريه",
+        "القسم التقني",
+        "التقني",
+        "الشؤون الماليه",
+        "ثمين",
+        "ادارة ثمين"
+      ],
+      "answer": "الهيكل التنظيمي لإدارات وأقسام جمعية الزاد المعتمد في البوابة:\n\n1. إدارة الرعاية والتمكين.\n2. إدارة الاتصال المؤسسي، ويتبعها: قسم الإعلام، وقسم العلاقات والشراكات، وقسم تنمية الموارد.\n3. إدارة التكافل المجتمعي، ويتبعها: قسم المجتمعي، وقسم التطوع.\n4. إدارة الشؤون الإدارية، ويتبعها: القسم التقني.\n5. إدارة الشؤون المالية.\n6. إدارة ثمين.\n\nلكل إدارة وقسم في البوابة مساحة عمل خاصة، جاهزة لإضافة الأقسام والأدوات الداخلية لاحقًا حسب طلب الإدارة. قسم الإعلام يرتبط بأدوات الهوية والإعلام في البوابة، والقسم التقني يتولى تهيئة المساعد الذكي وإعدادات البوابة (AUTH_CONFIG وZAD_CHAT_CONFIG وملف knowledge-base.json).",
+      "links": [
+        {
+          "label": "إدارة الرعاية والتمكين",
+          "url": "#dept-care",
+          "action": "section"
+        },
+        {
+          "label": "إدارة الاتصال المؤسسي",
+          "url": "#dept-comm",
+          "action": "section"
+        },
+        {
+          "label": "قسم الإعلام",
+          "url": "#sec-media",
+          "action": "section"
+        },
+        {
+          "label": "قسم العلاقات والشراكات",
+          "url": "#sec-pr",
+          "action": "section"
+        },
+        {
+          "label": "قسم تنمية الموارد",
+          "url": "#sec-fundraising",
+          "action": "section"
+        },
+        {
+          "label": "إدارة التكافل المجتمعي",
+          "url": "#dept-solidarity",
+          "action": "section"
+        },
+        {
+          "label": "قسم المجتمعي",
+          "url": "#sec-community",
+          "action": "section"
+        },
+        {
+          "label": "قسم التطوع",
+          "url": "#sec-volunteer",
+          "action": "section"
+        },
+        {
+          "label": "إدارة الشؤون الإدارية",
+          "url": "#dept-admin",
+          "action": "section"
+        },
+        {
+          "label": "القسم التقني",
+          "url": "#sec-it",
+          "action": "section"
+        },
+        {
+          "label": "إدارة الشؤون المالية",
+          "url": "#dept-finance",
+          "action": "section"
+        },
+        {
+          "label": "إدارة ثمين",
+          "url": "#dept-thameen",
+          "action": "section"
         }
       ]
     }
@@ -3239,6 +3581,12 @@ body.menu-open .hdr{visibility:hidden}
 </main>
 
 </div>
+
+
+<section class="view wrap icv deptv" id="v-dept" hidden>
+  <article class="dept-hero" id="deptHero"></article>
+  <div id="deptBody"></div>
+</section>
 
 <footer><div class="wrap">
   <p class="lic">جمعية الزاد الخيري · ترخيص 2272 · alzaad.org.sa</p>
@@ -5236,11 +5584,93 @@ function init(){if(started){play();return}started=true;cv=$('#ecCv');cx=cv.getCo
   upd()}
 return{init,draw,total,S,SV}})();
 
-const VT={chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['هوية الزاد','قوالب التصميم › تعزية'],cert:['هوية الزاد','قوالب التصميم › شهادة شكر وتقدير'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات أخصائي الإعلام','موشن الزاد'],mlib:['أدوات أخصائي الإعلام','مكتبة الحركات'],counter:['أدوات أخصائي الإعلام','عدّاد الأرقام'],lgm:['أدوات أخصائي الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات أخصائي الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات أخصائي الإعلام','كليشة الختام'],icons:['الأيقونات','أيقونات الزاد']};
-const views={chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo')};
+
+const DEPTUI = (()=>{
+  const ICO = (d)=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ORG = {
+    'dept-care':        { type:'dept', name:'إدارة الرعاية والتمكين' },
+    'dept-comm':        { type:'dept', name:'إدارة الاتصال المؤسسي', children:['sec-media','sec-pr','sec-fundraising'] },
+    'sec-media':        { type:'sec',  name:'قسم الإعلام', parent:'dept-comm', kit:'media' },
+    'sec-pr':           { type:'sec',  name:'قسم العلاقات والشراكات', parent:'dept-comm' },
+    'sec-fundraising':  { type:'sec',  name:'قسم تنمية الموارد', parent:'dept-comm' },
+    'dept-solidarity':  { type:'dept', name:'إدارة التكافل المجتمعي', children:['sec-community','sec-volunteer'] },
+    'sec-community':    { type:'sec',  name:'قسم المجتمعي', parent:'dept-solidarity' },
+    'sec-volunteer':    { type:'sec',  name:'قسم التطوع', parent:'dept-solidarity' },
+    'dept-admin':       { type:'dept', name:'إدارة الشؤون الإدارية', children:['sec-it'] },
+    'sec-it':           { type:'sec',  name:'القسم التقني', parent:'dept-admin', kit:'it' },
+    'dept-finance':     { type:'dept', name:'إدارة الشؤون المالية' },
+    'dept-thameen':     { type:'dept', name:'إدارة ثمين' }
+  };
+  const MEDIA = [
+    ['#about','عن الجمعية ونبرة الكتابة'],
+    ['#lguide','استخدام الشعار وأماكن وضعه'],
+    ['#logo','الشعار والسوشل ميديا'],
+    ['#colors','الألوان وخلفيات التدرّج'],
+    ['#font','خط جمعية الزاد'],
+    ['#icons','أيقونات الزاد'],
+    ['#cert','شهادة شكر وتقدير'],
+    ['#lgm','حركات الشعار'],
+    ['#motion','موشن الزاد'],
+    ['#endcard','كليشة الختام'],
+    ['#qr','حركة الباركود QR'],
+    ['#mlib','مكتبة الحركات']
+  ];
+  const IT = [
+    ['#chat','المساعد الذكي'],
+    ['#prompt','برومبت لتهيئة وكيل ذكاء اصطناعي']
+  ];
+  const jump = (href,label,kind)=>`<a class="dept-jump ${kind}" href="${href}"><span class="dji">${ICO('<path d="M5 12h14M13 6l6 6-6 6"/>')}</span><b>${label}</b></a>`;
+  const is = v => !!(v && ORG[v]);
+  const crumbOf = v => {
+    const o = ORG[v]; if(!o) return ['إدارات وأقسام الجمعية', ''];
+    if(o.type==='sec' && o.parent && ORG[o.parent]) return [ORG[o.parent].name, o.name];
+    return ['إدارات وأقسام الجمعية', o.name];
+  };
+  const render = (id) => {
+    const o = ORG[id];
+    const hero = document.getElementById('deptHero');
+    const body = document.getElementById('deptBody');
+    if(!hero || !body) return;
+    if(!o){ hero.innerHTML=''; body.innerHTML=''; return; }
+    const parent = o.parent && ORG[o.parent] ? ORG[o.parent] : null;
+    hero.className = 'dept-hero is-'+o.type;
+    hero.innerHTML = `<span class="dept-badge is-${o.type}">${o.type==='dept'?'إدارة':'قسم'}</span>`+
+      (parent?`<p class="dept-parent">${parent.name}</p>`:'')+
+      `<h2>${o.name}</h2>`;
+    let html = '';
+    if(o.children && o.children.length){
+      const kids=o.children.filter(cid=>!window.ZadAuth||!ZadAuth.canDept||ZadAuth.canDept(cid));
+      if(kids.length){
+        html += '<div class="dept-block"><h3>الأقسام التابعة</h3><div class="dept-jumps">'+
+          kids.map(cid=>{
+            const c=ORG[cid];
+            return c?jump('#'+cid,c.name,'is-sec'):'';
+          }).join('')+'</div></div>';
+      }
+    }
+    if(o.kit==='media'){
+      html += '<div class="dept-block"><h3>أدوات الهوية والإعلام</h3><div class="dept-jumps">'+
+        MEDIA.map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>';
+    }
+    if(o.kit==='it'){
+      html += '<div class="dept-block"><h3>أدوات التهيئة والذكاء الاصطناعي</h3><div class="dept-jumps">'+
+        IT.map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>'+
+        '<div class="dept-empty" style="margin-top:16px"><p>القسم التقني يتولى تهيئة البوابة والمساعد الذكي. بعد ربط منفذ الذكاء الاصطناعي يمكن تفعيل التوليد الحي من إعدادات المساعد.</p>'+
+        '<p class="dept-note">الملفات والإعدادات المعتمدة للتهيئة: AUTH_CONFIG لتسجيل الدخول والصلاحيات، وZAD_CHAT_CONFIG لربط منفذ المساعد، وملف knowledge-base.json للبيانات المعتمدة التي يستند إليها المساعد.</p></div>';
+    }
+    html += `<div class="dept-empty${o.kit==='it'?' dept-block':''}"><p>مساحة عمل ${o.name} — جاهزة لإضافة الأقسام والأدوات الداخلية حسب طلب الإدارة.</p>`+
+      `<a class="dept-chatbtn" href="#chat">${ICO('<path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/>')}<span>فتح المساعد الذكي</span></a></div>`;
+    body.innerHTML = html;
+  };
+  return { is, render, crumbOf, ORG };
+})();
+window.DEPTUI=DEPTUI;
+const VT={chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['هوية الزاد','قوالب التصميم › تعزية'],cert:['هوية الزاد','قوالب التصميم › شهادة شكر وتقدير'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات أخصائي الإعلام','موشن الزاد'],mlib:['أدوات أخصائي الإعلام','مكتبة الحركات'],counter:['أدوات أخصائي الإعلام','عدّاد الأرقام'],lgm:['أدوات أخصائي الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات أخصائي الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات أخصائي الإعلام','كليشة الختام'],icons:['الأيقونات','أيقونات الزاد'],'dept-care':['إدارات وأقسام الجمعية','إدارة الرعاية والتمكين'],'dept-comm':['إدارات وأقسام الجمعية','إدارة الاتصال المؤسسي'],'sec-media':['إدارة الاتصال المؤسسي','قسم الإعلام'],'sec-pr':['إدارة الاتصال المؤسسي','قسم العلاقات والشراكات'],'sec-fundraising':['إدارة الاتصال المؤسسي','قسم تنمية الموارد'],'dept-solidarity':['إدارات وأقسام الجمعية','إدارة التكافل المجتمعي'],'sec-community':['إدارة التكافل المجتمعي','قسم المجتمعي'],'sec-volunteer':['إدارة التكافل المجتمعي','قسم التطوع'],'dept-admin':['إدارات وأقسام الجمعية','إدارة الشؤون الإدارية'],'sec-it':['إدارة الشؤون الإدارية','القسم التقني'],'dept-finance':['إدارات وأقسام الجمعية','إدارة الشؤون المالية'],'dept-thameen':['إدارات وأقسام الجمعية','إدارة ثمين']};
+const views={chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo'),'dept-care':$('#v-dept'),'dept-comm':$('#v-dept'),'sec-media':$('#v-dept'),'sec-pr':$('#v-dept'),'sec-fundraising':$('#v-dept'),'dept-solidarity':$('#v-dept'),'sec-community':$('#v-dept'),'sec-volunteer':$('#v-dept'),'dept-admin':$('#v-dept'),'sec-it':$('#v-dept'),'dept-finance':$('#v-dept'),'dept-thameen':$('#v-dept')};
 document.addEventListener('click',e=>{const a=e.target.closest('.sonav a[data-sec]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.sec);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
-const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('m-')){mid=MLUI.fromHk(v.slice(2));v='mlib'}if(!v||v==='home'||v==='top'||!views[v]){const dest='#'+((window.ZadAuth&&ZadAuth.homeSection)?ZadAuth.homeSection():'chat');if(location.hash!==dest){location.hash=dest;return}v=dest.slice(1)}document.body.classList.remove('home');$('#crumb').hidden=false;Object.values(views).forEach(el=>el.hidden=true);const k=v;views[k].hidden=false;
+const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('m-')){mid=MLUI.fromHk(v.slice(2));v='mlib'}if(!v||v==='home'||v==='top'||!views[v]){const dest='#'+((window.ZadAuth&&ZadAuth.homeSection)?ZadAuth.homeSection():'chat');if(location.hash!==dest){location.hash=dest;return}v=dest.slice(1)}document.body.classList.remove('home');$('#crumb').hidden=false;Object.values(views).forEach(el=>el.hidden=true);const k=v;views[k].hidden=false;if(window.DEPTUI&&DEPTUI.is(k))DEPTUI.render(k);
   $$('.menu a[data-v]').forEach(a=>{if(a.dataset.v===k||(k==='social'&&a.dataset.v==='logo'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const mediaMenuEl=document.getElementById('mediaMenu');if(mediaMenuEl&&!mediaMenuEl.hidden&&['sec-media','lgm','motion','endcard','qr','counter','mlib'].includes(k))mediaMenuEl.open=true;
   const cr=$('#crumb');cr.textContent=VT[k][0]+' › ';const bb=document.createElement('b');bb.textContent=VT[k][1];cr.append(bb);menuClose();
   if(k==='icons')requestAnimationFrame(icStart);
   if(k==='mlib')requestAnimationFrame(()=>{if(mid){MLUI.openMotion(mid);const m=MLE.M[mid];const cr=$('#crumb');cr.textContent='أدوات أخصائي الإعلام › مكتبة الحركات › ';const bb=document.createElement('b');bb.textContent=m.ar;cr.append(bb)}else MLUI.showIndex()});
@@ -5287,7 +5717,41 @@ const AUTH_CONFIG = {
     { email: 'media@alzaad.org.sa',     name: 'حساب أخصائي الإعلام',   role: 'media',     password: 'zad2026' },
     { email: 'relations@alzaad.org.sa', name: 'حساب العلاقات',         role: 'relations', password: 'zad2026' },
     { email: 'ai@alzaad.org.sa',        name: 'حساب الذكاء الاصطناعي', role: 'ai',        password: 'zad2026' }
-  ]
+  ],
+  /* أقسام عامة تظهر لكل موظف بعد تسجيل الدخول */
+  sharedSections: ['chat','prompt','about','lguide','colors','font','logo','social','icons','cert','condo'],
+  /* أدوات تظهر فقط لمن صلاحياته تشمل قسم الإعلام */
+  mediaTools: ['lgm','motion','endcard','qr','counter','mlib'],
+  /*
+    departmentPermissions: شجرة الإدارات والأقسام.
+    userDepartments: اربط بريد Outlook للموظف بإدارة أو قسم (أو مصفوفة لأكثر من قسم).
+    القيمة '*' أو 'admin' = كل الإدارات (المشرف العام).
+    عند الربط الحي (Entra) هذا التعيين يتجاوز قائمة الاختيار في شاشة الدخول.
+  */
+  departmentPermissions: {
+    'dept-care':       { ar: 'إدارة الرعاية والتمكين', type: 'dept', children: [] },
+    'dept-comm':       { ar: 'إدارة الاتصال المؤسسي', type: 'dept', children: ['sec-media','sec-pr','sec-fundraising'] },
+    'sec-media':       { ar: 'قسم الإعلام', type: 'sec', parent: 'dept-comm', tools: ['lgm','motion','endcard','qr','counter','mlib'] },
+    'sec-pr':          { ar: 'قسم العلاقات والشراكات', type: 'sec', parent: 'dept-comm' },
+    'sec-fundraising': { ar: 'قسم تنمية الموارد', type: 'sec', parent: 'dept-comm' },
+    'dept-solidarity': { ar: 'إدارة التكافل المجتمعي', type: 'dept', children: ['sec-community','sec-volunteer'] },
+    'sec-community':   { ar: 'قسم المجتمعي', type: 'sec', parent: 'dept-solidarity' },
+    'sec-volunteer':   { ar: 'قسم التطوع', type: 'sec', parent: 'dept-solidarity' },
+    'dept-admin':      { ar: 'إدارة الشؤون الإدارية', type: 'dept', children: ['sec-it'] },
+    'sec-it':          { ar: 'القسم التقني', type: 'sec', parent: 'dept-admin' },
+    'dept-finance':    { ar: 'إدارة الشؤون المالية', type: 'dept', children: [] },
+    'dept-thameen':    { ar: 'إدارة ثمين', type: 'dept', children: [] }
+  },
+  userDepartments: {
+    'admin@alzaad.org.sa': '*',
+    'supervisor@alzaad.org.sa': '*',
+    'media@alzaad.org.sa': 'sec-media',
+    'relations@alzaad.org.sa': 'sec-pr',
+    'identity@alzaad.org.sa': [],
+    'ai@alzaad.org.sa': []
+    // مثال للمبرمج: 'name@alzaad.org.sa': 'dept-finance'
+    // مثال لأكثر من قسم: 'name@alzaad.org.sa': ['sec-pr','sec-fundraising']
+  }
 };
 
 
@@ -5313,15 +5777,45 @@ window.ZAD_CHAT_CONFIG = {
 
 const ZadAuth = (()=>{
   const KEY = 'zad-auth-session';
-  const ALL = ['lguide','colors','font','about','logo','social','cert','condo','prompt','lgm','qr','endcard','motion','mlib','counter','icons','chat'];
+  const ALL = ['lguide','colors','font','about','logo','social','cert','condo','prompt','lgm','qr','endcard','motion','mlib','counter','icons','chat','dept-care','dept-comm','sec-media','sec-pr','sec-fundraising','dept-solidarity','sec-community','sec-volunteer','dept-admin','sec-it','dept-finance','dept-thameen'];
   let session = null, appRoute = null;
 
+  const SHARED = (AUTH_CONFIG.sharedSections || ['chat','prompt','about','lguide','colors','font','logo','social','icons','cert','condo']).slice();
+  const MEDIA_TOOLS = (AUTH_CONFIG.mediaTools || ['lgm','motion','endcard','qr','counter','mlib']).slice();
   const sectionsOf = role => {
     const p = (AUTH_CONFIG.sectionPermissions && AUTH_CONFIG.sectionPermissions[role])
       || (AUTH_CONFIG.roles[role] && AUTH_CONFIG.roles[role].sections);
     const list = (p === '*' || role === 'admin') ? ALL.slice() : (Array.isArray(p) ? p.slice() : []);
+    SHARED.forEach(s => { if (!list.includes(s)) list.push(s); });
     if (!list.includes('chat')) list.push('chat');
     return list;
+  };
+  const normDepts = d => {
+    if (d === '*' || d === 'admin' || d === 'all') return '*';
+    if (Array.isArray(d)) return d.filter(Boolean);
+    if (typeof d === 'string' && d.trim()) return [d.trim()];
+    return [];
+  };
+  const resolveDepartments = (email, role, dropdown) => {
+    const map = AUTH_CONFIG.userDepartments || {};
+    const key = (email || '').trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(map, key)) return normDepts(map[key]);
+    if (role === 'admin') return '*';
+    return normDepts(dropdown);
+  };
+  const canDept = (id, sess) => {
+    sess = sess || session;
+    if (!sess) return false;
+    if (sess.role === 'admin') return true;
+    const d = normDepts(sess.departments);
+    if (d === '*') return true;
+    if (!id) return false;
+    if (d.includes(id)) return true;
+    const tree = AUTH_CONFIG.departmentPermissions || {};
+    const node = tree[id];
+    if (node && node.type === 'dept' && (node.children || []).some(c => d.includes(c))) return true;
+    if (node && node.parent && d.includes(node.parent)) return true;
+    return false;
   };
   const viewOf = hash => {
     let v = (hash || location.hash || '').replace(/^#/, '');
@@ -5329,11 +5823,16 @@ const ZadAuth = (()=>{
     if (v === 'social') v = 'logo';
     return v;
   };
+  const isDeptView = v => v.startsWith('dept-') || v.startsWith('sec-');
   const can = (hash, sess) => {
     sess = sess || session;
     if (!sess) return false;
     const v = viewOf(hash);
-    if (!v || !ALL.includes(v)) return true;
+    if (!v) return true;
+    if (isDeptView(v)) return canDept(v, sess);
+    if (MEDIA_TOOLS.includes(v)) return canDept('sec-media', sess);
+    if (SHARED.includes(v)) return true;
+    if (!ALL.includes(v)) return true;
     return sectionsOf(sess.role).includes(v);
   };
   const save = (s, remember) => {
@@ -5368,7 +5867,15 @@ const ZadAuth = (()=>{
     const allow = new Set(sectionsOf(session.role));
     document.querySelectorAll('.menu a[data-v]').forEach(a => {
       const v = a.dataset.v === 'social' ? 'logo' : a.dataset.v;
-      a.hidden = !allow.has(v);
+      if (isDeptView(v)) a.hidden = !canDept(v);
+      else if (MEDIA_TOOLS.includes(v)) a.hidden = !canDept('sec-media');
+      else a.hidden = !allow.has(v);
+    });
+    const mediaMenu = document.getElementById('mediaMenu');
+    if (mediaMenu) mediaMenu.hidden = !canDept('sec-media');
+    document.querySelectorAll('.menu .mdept-block').forEach(b => {
+      const links = [...b.querySelectorAll('a[data-v]')];
+      b.hidden = links.length > 0 && links.every(a => a.hidden);
     });
     document.querySelectorAll('.menu .mgrp').forEach(g => {
       const links = [...g.querySelectorAll('a[data-v]')];
@@ -5393,23 +5900,32 @@ const ZadAuth = (()=>{
     setLogout(true);
     applyMenu();
     if (isLanding(location.hash) || !can(location.hash)) {
-      const dest = '#' + homeSection(s);
+      const dest = '#chat';
       if (location.hash !== dest) location.hash = dest;
     }
     if (appRoute) appRoute();
   };
 
   /* demoMode: Enter immediately. Mapped email keeps its role; otherwise all sections. */
+  const dropdownDept = () => {
+    const el = document.getElementById('authDept');
+    return el ? el.value : '';
+  };
   const loginDemo = (email, password) => {
     const e = (email || '').trim().toLowerCase();
     const remember = !!(document.getElementById('authRemember') && document.getElementById('authRemember').checked);
+    const picked = dropdownDept();
     const acc = e && AUTH_CONFIG.demoAccounts.find(a => a.email.toLowerCase() === e);
     if (acc) {
-      enter({ email: acc.email, name: acc.name, role: acc.role, demo: true }, remember);
+      const departments = resolveDepartments(acc.email, acc.role, picked);
+      enter({ email: acc.email, name: acc.name, role: acc.role, demo: true, departments }, remember);
       return true;
     }
     const local = e ? (e.split('@')[0] || e) : 'زائر العرض';
-    enter({ email: e || 'demo@alzaad.org.sa', name: local, role: 'admin', demo: true }, remember);
+    const roleGuess = (picked === '*' || picked === 'admin') ? 'admin' : 'media';
+    const departments = resolveDepartments(e, roleGuess, picked);
+    const role = departments === '*' ? 'admin' : 'media';
+    enter({ email: e || 'demo@alzaad.org.sa', name: local, role, demo: true, departments }, remember);
     return true;
   };
 
@@ -5453,7 +5969,7 @@ const ZadAuth = (()=>{
       else if (names.some(r => /brand|هوية/i.test(r))) role = 'brand';
       else if (names.some(r => /relation|علاق/i.test(r))) role = 'relations';
       else if (names.some(r => /ai|ذكاء/i.test(r))) role = 'ai';
-      enter({ email, name: acc.name || email, role, demo: false }, !!(document.getElementById('authRemember') && document.getElementById('authRemember').checked));
+      enter({ email, name: acc.name || email, role, demo: false, departments: resolveDepartments(email, role, dropdownDept()) }, !!(document.getElementById('authRemember') && document.getElementById('authRemember').checked));
     } catch (e) {
       msg(e && e.message === 'config'
         ? 'أدخل clientId و tenantId في AUTH_CONFIG ثم عطّل demoMode.'
@@ -5464,6 +5980,30 @@ const ZadAuth = (()=>{
   const boot = (routeFn) => {
     appRoute = routeFn;
     const form = document.getElementById('authForm');
+    const deptSel = document.getElementById('authDept');
+    const deptWrap = document.getElementById('authDeptWrap');
+    const syncDeptFill = () => { if (deptWrap && deptSel) deptWrap.classList.toggle('filled', !!(deptSel.value)); };
+    if (deptSel) {
+      deptSel.addEventListener('change', syncDeptFill);
+      syncDeptFill();
+    }
+    const emailInp = document.getElementById('authEmail');
+    const preselectDept = () => {
+      if (!deptSel || !emailInp) return;
+      const map = AUTH_CONFIG.userDepartments || {};
+      const key = (emailInp.value || '').trim().toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(map, key)) return;
+      const val = map[key];
+      const next = val === '*' || val === 'admin' || val === 'all' ? '*' : (Array.isArray(val) ? (val[0] || '') : (val || ''));
+      if (next) { deptSel.value = next; syncDeptFill(); }
+    };
+    if (emailInp) {
+      emailInp.addEventListener('change', preselectDept);
+      emailInp.addEventListener('blur', preselectDept);
+    }
+    document.querySelectorAll('.msub-media > summary a').forEach(a => {
+      a.addEventListener('click', ev => ev.stopPropagation());
+    });
     if (form) form.addEventListener('submit', ev => {
       ev.preventDefault();
       if (AUTH_CONFIG.demoMode) loginDemo(document.getElementById('authEmail').value, document.getElementById('authPass').value);
@@ -5483,7 +6023,7 @@ const ZadAuth = (()=>{
       try {
         const qs = new URLSearchParams(location.search);
         if (qs.get('supervisor') === '1' || qs.get('auto') === '1') {
-          session = { email: 'supervisor@alzaad.org.sa', name: 'المشرف المتابع', role: 'admin', demo: true, auto: true };
+          session = { email: 'supervisor@alzaad.org.sa', name: 'المشرف المتابع', role: 'admin', demo: true, auto: true, departments: '*' };
           save(session, true);
         }
       } catch(e) {}
@@ -5494,7 +6034,7 @@ const ZadAuth = (()=>{
       setLogout(true);
       applyMenu();
       if (isLanding(location.hash) || !can(location.hash)) {
-        const dest = '#' + homeSection(session);
+        const dest = '#chat';
         if (location.hash !== dest) location.hash = dest;
       }
       if (appRoute) appRoute();
@@ -5508,13 +6048,13 @@ const ZadAuth = (()=>{
   const allowRoute = () => {
     if (!session) return false;
     if (isLanding(location.hash) || !can(location.hash)) {
-      const dest = '#' + homeSection(session);
+      const dest = '#chat';
       if (location.hash !== dest) { location.hash = dest; return false; }
     }
     return can(location.hash);
   };
 
-  return { boot, allowRoute, afterRoute(){ applyMenu(); }, can, sectionsOf, homeSection, isLanding, get session(){ return session; }, config: AUTH_CONFIG };
+  return { boot, allowRoute, afterRoute(){ applyMenu(); }, can, canDept, sectionsOf, homeSection, isLanding, get session(){ return session; }, config: AUTH_CONFIG };
 })();
 
 /* ===== ZadChat: المساعد الذكي لجمعية الزاد ===== */
