@@ -2,3 +2,6 @@ claude_preview.png
 live_390.png
 *.png
 .DS_Store
+
+!assets/*.png
+!assets/**/*.png
