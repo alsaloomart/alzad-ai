@@ -74,6 +74,25 @@ const LETTER_RULES = [
   "إذا طُلب خطاب رسمي ولم يرد مرجع letterTemplates في المعرفة المرفقة فهذا يعني أنه خارج صلاحية المستخدم: اعتذر بلطف، وبيّن أن نماذج الخطابات مخصصة لقسم العلاقات والشراكات وللمشرف العام، واعرض عليه مساعدة أخرى ضمن قسمه.",
 ].join(" ");
 
+// Department tweets: read automatically from knowledge-base.json -> tweetTemplates (per-type scope).
+const PLAN_RULES = [
+  "قواعد الخطة التشغيلية للمشاريع («الخطة التشغيلية» في قاعدة المعرفة):",
+  "- كل نصوص الخطة (الأسماء، الأسماء التسويقية، الترميز، الأوصاف، المخرجات، الفئات، التواريخ، المنفذون، المستهدفات، المؤشرات، المراحل) تُنقل حرفيًا كما وردت دون إعادة صياغة أو اختصار أو تصحيح، وإذا كان الحقل فارغًا فقل: «غير مسجّل في الخطة التشغيلية» ولا تخمّن.",
+  "- يسأل الموظف عن المشروع بالاسم أو الاسم التسويقي أو الترميز (مثل 2/2-A2) أو الإدارة أو القسم أو التصنيف (A رئيسي، B فرعي، C إجراءات) أو المستهدفات 2026 أو الأهداف والمؤشرات التشغيلية أو مراحل المشروع الخمس.",
+  "- طلب الترميز («وش ترميز…»، «كود مشروع…»، «رقم ترميز…»، «ترميز إجراء…»): ابدأ فورًا بالترميز الدقيق للمشروع (وترميز الأنشطة والإجراءات إن طُلبت) ثم الاسم الرسمي والاسم التسويقي إن وُجد والإدارة أو القسم والتصنيف. وإن تطابق أكثر من مشروع فاعرض كل المطابقات بترميزاتها فورًا دون أن تطلب منه البحث يدويًا.",
+  "- طلب قائمة مشاريع إدارة أو الخطة عمومًا: اعرض أسماء المشاريع مختصرة في قائمة قصيرة ودعه يختار مشروعًا لتفاصيله، ولا تسرد الأوصاف الطويلة لكل المشاريع دفعة واحدة.",
+  "- جسر المحتوى: عند طلب بوست أو تغريدة أو برومبت عن مشروع في الخطة، استخرج وصفه حرفيًا واسمه التسويقي وفئته المستهدفة ومخرجاته، واكتب النص مبنيًا عليها فقط دون اختلاق أرقام أو وعود، مع التزام نطاق إدارة المستخدم وأرقام غربية وبدون رموز تعبيرية ونص لا يتجاوز 30 كلمة ورابط واحد alzaad.org.sa، وضعه في [[DRAFT title=\"تغريدة 1: ...\"]]...[[/DRAFT]] عند التغريدات."
+].join("\n");
+
+const TWEET_RULES = [
+  "التغريدات: إذا ذكر الموظف تغريدة أو منشورًا لحساب الجمعية في إكس، أو ذكر نوعًا بصيغة طبيعية دون كلمة «تغريدة» (مثل «أحتاج زيارة» أو «زارنا اليوم وفد ...» أو «شكر لشريك» أو «مقطع فيديو»)، فاعتمد على مرجع «قوالب التغريدات المعتمدة» (tweetTemplates) المرفق فقط، ولا تؤلف تغريدة خارجه.",
+  "إذا كان الطلب عامًا بلا تفاصيل كافية (مثل «أحتاج تغريدة زيارة»): اسأل سؤالًا أو سؤالين قصيرين فقط ومعهما CHIPS للاختيار السريع، مثل: هل الزيارة لشخصية أو ضيف، أم جهة حكومية أو رسمية، أم جمعية شقيقة؟ ومن الضيف أو الجهة؟ ثم قدّم النماذج. وإذا ذكر الموظف التفاصيل في رسالته الأولى فلا تسأل، وقدّم النماذج مباشرة.",
+  "قدّم 3 نماذج متمايزة، كلٌّ في كتلة مستقلة [[DRAFT title=\"النموذج 1: <اسم النموذج>\"]] ... [[/DRAFT]] بالنص الحرفي للقالب بعد تعبئة ما ذكره الموظف، وأبقِ ما نقص بين قوسين مربعين كما هو دون اختراع اسم أو رقم أو رابط. اجعل الأرقام غربية، ولا إيموجي ولا كشيدة، ولا تتجاوز 280 حرفًا (الرابط 23 حرفًا)، ويبقى #جمعية_الزاد آخر هاشتاق.",
+  "قاعدة العدد: في «[العدد] متطوعًا ومتطوعة» إذا كان العدد من 3 إلى 10 فاكتب «متطوعين ومتطوعات»، ومن 11 فأكثر «متطوعًا ومتطوعة».",
+  "في الأدوار التالية تعامل مع رسالة الموظف كتعديل على آخر تغريدة (اختيار «النموذج 2» أو اسم الجهة أو المناسبة أو «اختصرها») وأعد البطاقة المعدّلة فورًا داخل DRAFT جديدة، مع CHIPS: اعتماد النموذج 1|اعتماد النموذج 2|اعتماد النموذج 3|أنواع تغريدات أخرى.",
+  "التقييد بالقسم: كل نوع تغريدة له نطاقه (sec-media أو sec-volunteer أو sec-community)، والأنواع المتاحة للمستخدم فقط هي الواردة في tweetTemplates المرفق. إذا طلب مستخدم نوعًا غير وارد فاعتذر بلطف، وبيّن أنه مخصص لقسم آخر وللمشرف العام، واقترح عليه قوالب قسمه. وقوالب الزيارة والشراكة مصدرها قسم العلاقات والشراكات: اسأل عن اعتماد النشر قبل التغريد. ولا تخلط بين التغريدات والخطابات الرسمية (خطاب ...) وشهادات الشكر (شهادة شكر ...) والتعزية (تعزية ...).",
+].join(" ");
+
 function protocolInstructions() {
   const toolList = Object.keys(TOOLS).map((k) => `${k} = ${TOOLS[k]}`).join("، ");
   return [
@@ -91,6 +110,14 @@ const rateBuckets = new Map();
 function envGet(env, key, fallback) {
   if (env && env[key] != null && env[key] !== "") return String(env[key]);
   if (typeof process !== "undefined" && process.env && process.env[key]) return process.env[key];
+  return fallback;
+}
+
+function envGetFirst(env, keys, fallback) {
+  for (const k of keys) {
+    const v = envGet(env, k, "");
+    if (v) return v;
+  }
   return fallback;
 }
 
@@ -119,8 +146,8 @@ function corsHeaders(env, request) {
   const allow = ok ? origin || DEFAULT_ORIGIN : DEFAULT_ORIGIN;
   return {
     "Access-Control-Allow-Origin": allow,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Zad-User, X-Zad-Role",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Zad-User, X-Zad-Role, X-Zad-Full-Access, X-Zad-Departments",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -258,7 +285,12 @@ function filterKnowledgeByScope(kb, body) {
     kb.letterTemplates && inScope({ scope: kb.letterTemplates.scope || kb.letterTemplates.department || "sec-pr" }, scopes)
       ? kb.letterTemplates
       : undefined;
-  return Object.assign({}, kb, { entries, departmentTemplates: deptT, operationalPlan, letterTemplates });
+  const tweetTemplates = kb.tweetTemplates
+    ? Object.assign({}, kb.tweetTemplates, {
+        types: (kb.tweetTemplates.types || []).filter((t) => t && inScope({ scope: t.scope || "sec-media" }, scopes)),
+      })
+    : undefined;
+  return Object.assign({}, kb, { entries, departmentTemplates: deptT, operationalPlan, letterTemplates, tweetTemplates });
 }
 
 function catalogFromTemplates(kb) {
@@ -283,6 +315,29 @@ function planProjectsInScope(kb, scopes) {
   );
 }
 
+// Department tweet templates («قوالب التغريدات المعتمدة»): read automatically from knowledge-base.json -> tweetTemplates.
+function catalogFromTweets(kb, scopes) {
+  const tw = kb && kb.tweetTemplates;
+  if (!tw || tw.enabled === false || !Array.isArray(tw.types)) return "";
+  const types = tw.types.filter(
+    (t) => t && t.enabled !== false && Array.isArray(t.templates) && (scopes === "*" || inScope({ scope: t.scope || "sec-media" }, scopes))
+  );
+  if (!types.length) return "";
+  const head = [
+    `### ${tw.title || "قوالب التغريدات المعتمدة"} (tweetTemplates)`,
+    `الحد الأعلى ${tw.maxLength || 280} حرفًا، والرابط يُحسب ${tw.linkLength || 23} حرفًا. ` + (tw.rules || []).join(" "),
+  ];
+  const blocks = types.map((t) =>
+    [
+      `#### ${t.title} (id: ${t.id}، النطاق: ${t.scope}، القسم: ${t.department || ""})`,
+      `كلمات مفتاحية: ${(t.keywords || []).join("، ")}`,
+      ...t.templates.map((p) => `النموذج ${p.n} (${p.label}):\n${p.text}`),
+      t.example && t.example.text ? `مثال تطبيقي:\n${t.example.text}` : "",
+      `الحقول التي يسأل عنها المساعد إن نقصت: ${(t.fields || []).join("؛ ")}`,
+    ].filter(Boolean).join("\n")
+  );
+  return head.concat(blocks).join("\n\n");
+}
 // Operational plan («الخطة التشغيلية للمشاريع»): read automatically from knowledge-base.json -> operationalPlan.
 function catalogFromLetters(kb, scopes) {
   const lt = kb && kb.letterTemplates;
@@ -318,6 +373,12 @@ function catalogFromLetters(kb, scopes) {
   return head.concat(blocks).join("\n\n");
 }
 
+const PLAN_CLASS_AR = { A: "A (مشاريع رئيسية)", B: "B (مشاريع فرعية)", C: "C (مشروع الإجراءات)" };
+
+function planItemsInScope(items, scopes) {
+  return (items || []).filter((it) => it && (scopes === "*" || inScope({ scope: it.scope || "general" }, scopes)));
+}
+
 function catalogFromPlan(kb, scopes) {
   const plan = kb && kb.operationalPlan;
   if (!plan || plan.enabled === false) return "";
@@ -329,24 +390,66 @@ function catalogFromPlan(kb, scopes) {
   const lines = [];
   if (plan.year) lines.push(`سنة الخطة: ${plan.year}`);
   if (plan.summary) lines.push(plan.summary);
+  const counts = { A: 0, B: 0, C: 0 };
+  projects.forEach((p) => { if (counts[p.classification] != null) counts[p.classification]++; });
+  lines.push(`عدد المشاريع ضمن نطاق المستخدم: ${projects.length} (A: ${counts.A}، B: ${counts.B}، C: ${counts.C}).`);
   projects.forEach((p) => {
-    const L = [`### مشروع: ${p.name}`];
+    const L = [`### مشروع: ${p.name}${p.code ? " [الترميز: " + p.code + "]" : ""}`];
+    if (p.classification) L.push(`التصنيف: ${PLAN_CLASS_AR[p.classification] || p.classification}`);
+    if (p.marketingName) L.push(`الاسم التسويقي: ${p.marketingName}`);
     const dep = p.departmentLabel || p.department;
     if (dep) L.push(`الإدارة أو القسم: ${dep}`);
+    if (p.description) L.push(`وصف المشروع: ${p.description}`);
     if (p.objective) L.push(`الهدف: ${p.objective}`);
+    if (p.outputs) L.push(`مخرجات المشروع: ${p.outputs}`);
+    if (p.targetGroup) L.push(`الفئة المستهدفة: ${p.targetGroup}`);
+    if (p.beneficiaries) L.push(`عدد المستفيدين: ${p.beneficiaries}`);
+    if (p.volunteers) L.push(`عدد المتطوعين: ${p.volunteers}`);
     const targets = Array.isArray(p.targets) ? p.targets : p.targets ? [p.targets] : [];
     if (targets.length) L.push("المستهدفات: " + targets.join("؛ "));
     if (Array.isArray(p.kpis) && p.kpis.length) {
       L.push("مؤشرات الأداء: " + p.kpis.map((k) => `${k.name || ""}${k.target ? ": " + k.target : ""}${k.unit ? " " + k.unit : ""}`).join("؛ "));
     }
-    if (p.budget) L.push(`الميزانية: ${p.budget}`);
+    if (p.budget) L.push(`المخصص المالي: ${p.budget}`);
     const tl = p.timeline || {};
     if (tl.start || tl.end) L.push(`الفترة: ${tl.start ? "من " + tl.start : ""}${tl.end ? " إلى " + tl.end : ""}`);
-    if (p.status) L.push(`الحالة: ${p.status}`);
-    if (p.owner) L.push(`المسؤول: ${p.owner}`);
+    if (p.status) L.push(`حالة المشروع: ${p.status}`);
+    if (p.owner) L.push(`المنفذ: ${p.owner}`);
+    if (p.internalPartner) L.push(`الشريك الداخلي: ${p.internalPartner}`);
+    if (p.externalPartner) L.push(`الشريك الخارجي: ${p.externalPartner}`);
+    const procs = Array.isArray(p.procedures) ? p.procedures : [];
+    if (procs.length) {
+      const shown = procs.slice(0, 8).map((x) => `${x.code}${x.activity ? " — " + x.activity : ""}`);
+      L.push(`ترميز الأنشطة والإجراءات (${procs.length}):\n` + shown.map((x) => "- " + x).join("\n") + (procs.length > shown.length ? `\n- (يتبعها ${procs.length - shown.length} إجراءً مرمّزًا بنفس نمط ${procs[0].code}؛ صرّح بأن بقية الترميزات تُعرض من البوابة)` : ""));
+    }
     if (p.notes) L.push(`ملاحظات: ${p.notes}`);
     lines.push(L.join("\n"));
   });
+  const t26 = plan.targets2026 && planItemsInScope(plan.targets2026.items, scopes);
+  if (t26 && t26.length) {
+    lines.push(
+      `### ${plan.targets2026.title || "مستهدفات 2026"} (ورقة «مستهدفات 2026»)\n` +
+        t26
+          .map((it) => `- الهدف ${it.no || ""}: ${it.objective || ""} | المؤشر: ${it.indicator || ""} | المسؤول عن التنفيذ: ${it.owner || ""} | مستهدف 2026: ${it.target2026 || ""} | الأرباع: ${[it.q1, it.q2, it.q3, it.q4].map((v) => v || "-").join(" / ")}${it.notes ? " | ملاحظات: " + it.notes : ""}`)
+          .join("\n")
+    );
+  }
+  const kp = plan.objectivesAndKpis && planItemsInScope(plan.objectivesAndKpis.items, scopes);
+  if (kp && kp.length) {
+    lines.push(
+      "### الأهداف والمؤشرات التشغيلية (ورقة «الأهداف و المؤشرات التشغيلية»)\n" +
+        kp
+          .map((it) => `- ${it.department || ""} | الهدف: ${it.objective || ""} | المؤشر: ${it.indicator || ""} | خط الأساس: ${it.baseline || ""} | مستهدف 2026م: ${it.target2026 || ""} | دورية القياس: ${it.frequency || ""} | القسم المالك: ${it.ownerSection || ""}`)
+          .join("\n")
+    );
+  }
+  const ph = plan.phasesGuide && plan.phasesGuide.items;
+  if (ph && ph.length) {
+    lines.push(
+      "### توضيح مراحل المشروع (ورقة «توضيح المراحل»)\n" +
+        ph.map((x) => `${x.no}. ${x.phase}\nالتعريف: ${x.definition || ""}\nنموذج الأنشطة: ${String(x.activitiesModel || "").replace(/\n+/g, "؛ ")}`).join("\n\n")
+    );
+  }
   return `### ${title}\n` + lines.join("\n\n");
 }
 
@@ -387,6 +490,28 @@ function infoBlock(info) {
   ].join("\n");
 }
 
+const KB_TTL_MS = 5 * 60 * 1000;
+let kbCache = { url: "", at: 0, data: null };
+
+async function fetchKnowledgeUrl(env) {
+  const url = envGetFirst(env, ["KB_URL", "KNOWLEDGE_URL"], "");
+  if (!url) return null;
+  const now = Date.now();
+  if (kbCache.data && kbCache.url === url && now - kbCache.at < KB_TTL_MS) return kbCache.data;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return kbCache.url === url ? kbCache.data : null;
+    const data = await r.json();
+    if (data && typeof data === "object") {
+      kbCache = { url, at: now, data };
+      return data;
+    }
+  } catch (e) {
+    if (kbCache.data && kbCache.url === url) return kbCache.data;
+  }
+  return null;
+}
+
 async function loadServerKnowledge(env) {
   const fromSecret = envGet(env, "KNOWLEDGE_JSON", "");
   if (fromSecret) {
@@ -404,7 +529,7 @@ async function loadServerKnowledge(env) {
       /* ignore */
     }
   }
-  return null;
+  return fetchKnowledgeUrl(env);
 }
 
 function buildSystemPrompt(body, serverKb) {
@@ -426,7 +551,8 @@ function buildSystemPrompt(body, serverKb) {
   const tplCat = catalogFromTemplates(kb);
   const planCat = catalogFromPlan(kb, resolveAllowedScopes(body));
   const letterCat = catalogFromLetters(kb, resolveAllowedScopes(body));
-  const combined = [catalog, tplCat, planCat, letterCat].filter(Boolean).join("\n\n");
+  const tweetCat = catalogFromTweets(kb, resolveAllowedScopes(body));
+  const combined = [catalog, tplCat, planCat, letterCat, tweetCat].filter(Boolean).join("\n\n");
   if (combined) parts.push("قاعدة المعرفة المعتمدة لنطاق صلاحية المستخدم (أجب منها فقط):\n" + combined);
   const scopes = resolveAllowedScopes(body);
   if (scopes !== "*") {
@@ -444,6 +570,8 @@ function buildSystemPrompt(body, serverKb) {
 
   parts.push(CONVERSATION_RULES);
   parts.push(LETTER_RULES);
+  parts.push(TWEET_RULES);
+  parts.push(PLAN_RULES);
   parts.push(protocolInstructions());
   return parts.join("\n\n");
 }
@@ -453,10 +581,19 @@ function detectProvider(env, body) {
   return String(p).toLowerCase();
 }
 
+function resolveModel(env, body) {
+  if (body && body.model) return String(body.model);
+  return envGetFirst(env, ["AI_MODEL", "MODEL"], "gpt-4o-mini");
+}
+
+function openaiBaseUrl(env) {
+  return envGetFirst(env, ["OPENAI_BASE_URL", "OPENAI_API_BASE"], "https://api.openai.com/v1").replace(/\/$/, "");
+}
+
 async function callOpenAI(env, model, system, messages, timeoutMs) {
   const key = envGet(env, "OPENAI_API_KEY", "");
   if (!key) throw new Error("missing_openai_key");
-  const url = envGet(env, "OPENAI_API_BASE", "https://api.openai.com/v1") + "/chat/completions";
+  const url = openaiBaseUrl(env) + "/chat/completions";
   const r = await fetch(url, {
     method: "POST",
     headers: {
@@ -464,7 +601,7 @@ async function callOpenAI(env, model, system, messages, timeoutMs) {
       Authorization: "Bearer " + key,
     },
     body: JSON.stringify({
-      model: model || envGet(env, "MODEL", "gpt-4o-mini"),
+      model: model || resolveModel(env, null),
       temperature: 0.3,
       messages: [{ role: "system", content: system }, ...messages],
     }),
@@ -633,16 +770,58 @@ function parseModelText(text) {
   return { reply: out.reply, actions: out.actions.concat(safeLegacy), drafts: out.drafts, chips: out.chips };
 }
 
+function isHealthPath(path) {
+  return path === "/health" || path === "/api/health" || path.endsWith("/health");
+}
+
+function isChatPath(path) {
+  return path === "/" || path === "/chat" || path === "/api/chat" || path.endsWith("/chat") || path.endsWith("/api/chat");
+}
+
+function missingKeyHint(msg) {
+  const map = {
+    missing_openai_key:
+      "لم يُضبط مفتاح OpenAI. ضع السر في الوسيط فقط عبر الأمر: wrangler secret put OPENAI_API_KEY ثم أعد النشر بـ wrangler deploy. لا تضع المفتاح في index.html أو GitHub.",
+    missing_azure_config:
+      "لم تكتمل إعدادات Azure OpenAI. اضبط الأسرار: AZURE_OPENAI_API_KEY و AZURE_OPENAI_ENDPOINT (واختياريًا AZURE_OPENAI_DEPLOYMENT).",
+    missing_anthropic_key:
+      "لم يُضبط مفتاح Anthropic. ضع السر عبر: wrangler secret put ANTHROPIC_API_KEY",
+    missing_gemini_key:
+      "لم يُضبط مفتاح Gemini. ضع السر عبر: wrangler secret put GEMINI_API_KEY",
+  };
+  return map[msg] || "";
+}
+
+async function healthPayload(env) {
+  const provider = detectProvider(env, null);
+  const model = resolveModel(env, null);
+  let kbLoaded = false;
+  try {
+    const kb = await loadServerKnowledge(env);
+    kbLoaded = !!(
+      kb &&
+      typeof kb === "object" &&
+      (kb.associationInfo ||
+        (Array.isArray(kb.entries) && kb.entries.length) ||
+        kb.tweetTemplates ||
+        kb.letterTemplates ||
+        kb.operationalPlan)
+    );
+  } catch (e) {
+    kbLoaded = false;
+  }
+  return { ok: true, provider, model, kbLoaded };
+}
+
 async function handleChat(request, env) {
   const cors = corsHeaders(env, request);
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
-
   const url = new URL(request.url);
-  if (url.pathname !== "/" && url.pathname !== "/api/chat" && !url.pathname.endsWith("/api/chat")) {
-    if (url.pathname === "/health") return json({ ok: true, service: "alzad-chat" }, 200, cors);
-    return json({ error: "not_found" }, 404, cors);
-  }
+  const path = (url.pathname || "/").replace(/\/+$/, "") || "/";
+
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method === "GET" && isHealthPath(path)) return json(await healthPayload(env), 200, cors);
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
+  if (!isChatPath(path)) return json({ error: "not_found" }, 404, cors);
 
   if (!rateLimit(env, clientIp(request))) {
     return json({ error: "rate_limited", reply: "تجاوزت حد الطلبات المؤقت. حاول بعد قليل." }, 429, cors);
@@ -657,7 +836,7 @@ async function handleChat(request, env) {
   if (!body || typeof body !== "object") return json({ error: "invalid_body" }, 400, cors);
 
   const maxHistory = Math.min(24, Math.max(2, Number(body.maxHistory) || 12));
-  const messages = normalizeMessages(body.messages, maxHistory);
+  const messages = normalizeMessages(body.messages || body.history, maxHistory);
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     return json({ error: "missing_user_message" }, 400, cors);
   }
@@ -666,7 +845,7 @@ async function handleChat(request, env) {
   const system = buildSystemPrompt(body, serverKb);
   const timeoutMs = Math.min(60000, Math.max(8000, Number(body.timeoutMs) || DEFAULT_TIMEOUT_MS));
   const provider = detectProvider(env, body);
-  const model = body.model || envGet(env, "MODEL", "gpt-4o-mini");
+  const model = resolveModel(env, body);
 
   try {
     let text = "";
@@ -685,7 +864,8 @@ async function handleChat(request, env) {
   } catch (err) {
     const msg = (err && err.message) || "upstream_error";
     const status = /missing_/.test(msg) ? 501 : msg.includes("Timeout") || msg.includes("aborted") ? 504 : 502;
-    return json({ error: msg }, status, cors);
+    const hint = missingKeyHint(msg);
+    return json(hint ? { error: msg, reply: hint, hint } : { error: msg }, status, cors);
   }
 }
 
@@ -720,7 +900,7 @@ async function startNodeServer() {
     res.end(Buffer.from(await out.arrayBuffer()));
   });
   server.listen(port, () => {
-    console.log("Al-Zad chat proxy listening on http://127.0.0.1:" + port + "/api/chat");
+    console.log("Al-Zad chat proxy listening on http://127.0.0.1:" + port + "  (POST / or /chat or /api/chat, GET /health)");
   });
 }
 
@@ -746,6 +926,10 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = handler;
   module.exports.handleChat = handleChat;
   module.exports.parseModelText = parseModelText;
+  module.exports.filterKnowledgeByScope = filterKnowledgeByScope;
+  module.exports.buildSystemPrompt = buildSystemPrompt;
+  module.exports.resolveAllowedScopes = resolveAllowedScopes;
+  module.exports.healthPayload = healthPayload;
 }
 
 if (typeof process !== "undefined" && process.argv && process.argv[1] && /chat-worker\.js$/.test(process.argv[1].replace(/\\/g, "/"))) {

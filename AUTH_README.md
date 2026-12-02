@@ -10,7 +10,7 @@
 |---|---|---|
 | admin@alzaad.org.sa | مدير النظام | كل الأقسام |
 | identity@alzaad.org.sa | إدارة الهوية | الدليل، الألوان، الخط، عن الجمعية، الشعار، الأيقونات |
-| media@alzaad.org.sa | أخصائي الإعلام | الشعار، الحركات، الباركود، الكليشة، الموشن، العداد، الشهادات، الأيقونات |
+| media@alzaad.org.sa | أخصائي الإعلام | صلاحية كاملة: كل الإدارات والأقسام والأدوات وكامل معرفة المساعد (الخطة التشغيلية والقوالب) |
 | relations@alzaad.org.sa | العلاقات والشهادات | الشهادات، التعزية، عن الجمعية |
 | ai@alzaad.org.sa | الذكاء الاصطناعي | البرومبت، عن الجمعية، الدليل، الألوان، الخط |
 
@@ -76,14 +76,14 @@ departmentPermissions: {
 // '*' = مشرف عام (جميع الإدارات).
 userDepartments: {
   'admin@alzaad.org.sa': '*',
-  'media@alzaad.org.sa': 'sec-media',
+  'media@alzaad.org.sa': '*',   // أخصائي الإعلام: كل الإدارات والأقسام
   'relations@alzaad.org.sa': 'sec-pr',
   'name@alzaad.org.sa': 'dept-finance',
   'other@alzaad.org.sa': ['sec-pr', 'sec-fundraising']
 }
 ```
 
-حسابات العرض المرتبطة بإدارة: `media@alzaad.org.sa` → قسم الإعلام، و`relations@alzaad.org.sa` → قسم العلاقات والشراكات. الدخول التلقائي للمشرف (`?supervisor=1`) يرى جميع الإدارات.
+حسابات العرض المرتبطة بإدارة: `media@alzaad.org.sa` → جميع الإدارات والأقسام (أخصائي الإعلام)، و`relations@alzaad.org.sa` → قسم العلاقات والشراكات. الدخول التلقائي للمشرف (`?supervisor=1`) يرى جميع الإدارات.
 
 ## Department permissions for the IT developer
 
