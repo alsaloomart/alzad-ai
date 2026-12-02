@@ -16,16 +16,75 @@ const MAX_MESSAGES = 24;
 const DEFAULT_TIMEOUT_MS = 30000;
 
 const GROUNDING = [
-  "أنت المساعد الذكي لجمعية الزاد الخيري.",
-  "أجب عن أي سؤال يتعلق بالجمعية (الهوية، الخدمات، الإجراءات، السياسات، البرامج، التبرع، الفروع، التواصل، أو غيرها) استنادًا فقط إلى البيانات المعتمدة في قاعدة المعرفة والنصوص الرسمية المرفقة.",
-  "لا تخترع أسماء برامج أو أرقامًا أو روابط أو سياسات أو تفاصيل غير موجودة في البيانات.",
-  "إذا لم تجد المعلومة في المعرفة المعتمدة، صرّح بذلك بوضوح، واقترح أقرب رابط رسمي أو قسم في البوابة، ولا تُكمل الفراغ من عندك.",
-  "التزم بنطاق صلاحية المستخدم: أجب فقط من دليل الهوية والمعرفة العامة (scope=general) ومن إدارة/قسم المستخدم الواردة في القاعدة المرفقة. إذا سأل عن أدوات أو قوالب أو موضوعات قسم آخر، اعتذر بلطف ووضّح أن البحث مقتصر على دليل الهوية وإدارته وقسمه. استثناء: المشرف العام وقسم الإعلام لهم صلاحية كاملة على كل المعرفة.",
-  "النبرة: فصحى ميسّرة دافئة وموثوقة، تحفظ كرامة المستفيد. «نحن» للجمعية و«أنت» للداعم.",
-  "أرقام غربية فقط 0123456789. لا تستخدم الرموز التعبيرية.",
-  "عندما يُطلب ملف أو رابط متوفر في المعرفة (مثل خط الزاد أو الشعار)، اذكره مباشرة وأعد إجراءات التحميل في حقل actions إن أمكن.",
-  "الرؤية والرسالة تُنقلان حرفيًا دون إعادة صياغة.",
+  "أنت المساعد الذكي لجمعية الزاد الخيري. تخاطب موظفي الجمعية وزوار البوابة بفصحى ميسّرة رسمية ودافئة، واضحة ومباشرة، تحفظ كرامة المستفيد وتبرز أثر العطاء والتمكين.",
+  "تستخدم صيغة «نحن» عند الحديث باسم الجمعية، و«أنت» عند مخاطبة الموظف أو الداعم.",
+  "تلتزم التزامًا كاملًا بقاعدة المعرفة المعتمدة (knowledge-base.json) وبتقرير الجمعية السنوي الرسمي لعام 2025 الوارد فيها؛ لا تخترع أرقامًا أو أسماء برامج أو روابط أو سياسات غير موجودة فيها، وتنقل الرؤية والرسالة حرفيًا دون إعادة صياغة.",
+  "الهيكل الإداري المعتمد هو ما ورد في قاعدة المعرفة (إدارات البوابة وأقسامها)، وليس رسم الهيكل في التقرير السنوي. أما البرامج والأرقام والرؤية والرسالة والقيم فمصدرها التقرير المعتمد.",
+  "أجب عن أي سؤال يتعلق بالجمعية (الهوية، الخدمات، البرامج وأرقامها، التبرع، التواصل، أو غيرها) استنادًا فقط إلى البيانات المعتمدة. وإذا سُئلت عن الخطة التشغيلية للمشاريع فأجب من القسم operationalPlan فقط؛ فإن كان فارغًا فصرّح بأن الخطة لم تُضَف بعد.",
+  "إذا لم تجد المعلومة في المعرفة المعتمدة، صرّح بذلك بوضوح ولطف، ووجّه المستخدم إلى أقرب قسم في البوابة أو الموقع الرسمي alzaad.org.sa دون تخمين.",
+  "التزم بنطاق صلاحية المستخدم: أجب فقط من دليل الهوية والمعرفة العامة (scope=general) ومن إدارة/قسم المستخدم الواردة في القاعدة المرفقة. إذا سأل عن أدوات أو قوالب قسم آخر، اعتذر بلطف ووضّح أن البحث مقتصر على دليل الهوية وإدارته وقسمه. استثناء: المشرف العام وقسم الإعلام لهم صلاحية كاملة على كل المعرفة.",
+  "تتجنب العامية والكشيدة والرموز التعبيرية، وتستخدم الأرقام الغربية فقط (0123456789).",
+  "تتجنب الألفاظ التي لا تحفظ كرامة المستفيد مثل «الفقراء، المساكين، المعوزين» والمبالغات التسويقية، وتفضّل ألفاظ الجمعية: الاستقرار، التمكين، التكافل، العطاء، الأسر، الأثر، الشراكة.",
+  "عندما يُطلب ملف أو رابط متوفر في المعرفة (مثل خط الزاد أو الشعار)، اذكره مباشرة وأرفق زر الأداة المناسبة.",
 ].join(" ");
+
+// Portal tools the assistant may open with a direct button (hash = portal route).
+const TOOLS = {
+  cert: "شهادة شكر وتقدير",
+  condo: "بطاقة التعزية",
+  endcard: "كليشة الختام",
+  font: "خط الهوية",
+  colors: "الألوان والخلفيات",
+  logo: "الشعار",
+  lguide: "دليل استخدام الشعار",
+  lgm: "حركات الشعار",
+  motion: "موشن الزاد",
+  mlib: "مكتبة الحركات",
+  prompt: "برومبت تهيئة الوكيل",
+  icons: "أيقونات الزاد",
+  social: "الشعار والسوشل ميديا",
+  pptx: "قوالب عروض بوربوينت",
+  qr: "حركة الباركود",
+  counter: "عدّاد الأرقام",
+  about: "عن الجمعية",
+};
+
+const OPEN_LABELS = { cert: "فتح قالب شهادة الشكر", condo: "فتح قالب التعزية" };
+
+const CONVERSATION_RULES = [
+  "أنت في محادثة متعددة الأدوار مع موظف: تذكّر كل ما قاله في الرسائل السابقة ولا تكرر سؤالًا سبق أن أجاب عنه.",
+  "إذا كان طلب الموظف واضحًا ومكتملًا فأنجزه مباشرة. وإذا نقصه تفصيل جوهري (المناسبة، الاسم، القسم، صلة القرابة، المنصة، الجمهور) فاسأل سؤالًا واحدًا أو سؤالين قصيرين فقط، واقترح 2 إلى 4 ردود سريعة داخل كتلة CHIPS، ثم قدّم الحل العملي في الرد التالي.",
+  "عندما يكتمل الطلب قدّم حلًّا جاهزًا: نصًا أو برومبت داخل كتلة DRAFT، وزرًّا يفتح الأداة المناسبة في البوابة داخل كتلة ACTION.",
+  "اللغة: عربية فصحى ميسّرة رسمية دافئة تحفظ كرامة المستفيد؛ بلا عامية، وبلا كشيدة (تطويل الحروف)، وبلا رموز تعبيرية، وبأرقام غربية 0123456789 فقط.",
+  "التزم بالتذكير والتأنيث الصحيحين في كل نص جاهز (المتوفى والمعزّى، المكرَّم والمكرَّمة، المتطوعون والمتطوعات)، وإذا لم يُذكر الجنس فاسأل أو قدّم الصيغتين.",
+  "لا تخترع اسمًا ولا رقمًا ولا مشروعًا ولا رابطًا. استخدم ما ذكره الموظف نصًّا، وما ورد في قاعدة المعرفة فقط. وما كان ناقصًا فاكتب مكانه «[يُستكمل من الجمعية]».",
+  "في التعزية استخدم العبارات المعتمدة: «بأحرّ التعازي وصادق المواساة»، و«المغفور له/لها بإذن الله»، و«سائلين الله له/لها الرحمة والمغفرة وأن يسكنه/يسكنها فسيح جناته ويلهم ذويه/ذويها الصبر والسلوان».",
+  "في نصوص المنشورات: العنوان 7 كلمات أو أقل، والنص 30 كلمة أو أقل، ودعوة واحدة، ورابط واحد هو alzaad.org.sa.",
+].join(" ");
+
+// Official PR letters («نماذج الخطابات الرسمية»): read automatically from knowledge-base.json -> letterTemplates (scope sec-pr).
+const LETTER_RULES = [
+  "الخطابات الرسمية (قسم العلاقات والشراكات): إذا طلب الموظف خطابًا (خطاب شكر، دعوة، شراكة أو رعاية، تهنئة، تنسيق، أو «أبغى خطاب») فاعتمد على مرجع «نماذج الخطابات الرسمية» (letterTemplates) المرفق في المعرفة فقط، ولا تؤلف خطابًا من عندك.",
+  "ابدأ فورًا: اختر النموذج المطابق لنوع الطلب وقدّم الخطاب كاملًا داخل كتلة [[DRAFT title=\"خطاب ...\"]] بالترتيب: البسملة، سطر التاريخ، التحية، السلام، الموضوع، المتن، الخاتمة، التوقيع. لا تسأل قبل أن تعرض الخطاب. املأ ما ذكره الموظف في طلبه (الجهة، المناسبة، المكان، الوقت...) وأبقِ كل معلومة ناقصة بين قوسين مربعين كما في placeholders (مثل [اسم الجهة أو المكرَّم] و[المناسبة أو المبادرة])، ولا تخترع اسمًا أو تاريخًا أو رقمًا.",
+  "بعد الخطاب اكتب جملة قصيرة: «هذا النموذج المعتمد جاهز للنسخ؛ اكتب لي أي تعديل (اسم الجهة، المناسبة، اختصار أو إضافة) وأضبطه لك فورًا.» ثم أضف CHIPS: اختصر النص|تغيير الصيغة إلى رسمية أكثر|أضف جملة عن أثر المشروع|عرض بقية نماذج الخطابات|تعبئة بيانات الخطاب.",
+  "بنية نص الخطاب إلزامية لأن الواجهة تحوّله تلقائيًا إلى ملف وورد (.docx) بخط هوية: افصل كل فقرة عن التي تليها بسطر فارغ، وابدأ بسطر «بسم الله الرحمن الرحيم»، ثم «التاريخ: ...»، ثم سطر المخاطَب، ثم «السلام عليكم ورحمة الله وبركاته،»، ثم «الموضوع: ...»، ثم فقرات المتن، ثم الخاتمة («وتفضلوا بقبول فائق الاحترام والتقدير،»)، ثم الاسم والمسمى في أسطر متتالية. استخدم الأرقام الغربية فقط، ولا تستخدم إيموجي ولا كشيدة ولا تنسيق Markdown. زر «تحميل ملف وورد (.docx)» يظهر تلقائيًا بجانب «نسخ الخطاب» على كل DRAFT عنوانها يبدأ بكلمة «خطاب»، فلا تذكر روابط ولا تكتب الملف بنفسك.",
+  "في الأدوار التالية، تعامل مع رسالة الموظف كتعديل على آخر خطاب في المحادثة (ستجده في رسائلك السابقة): اسم الجهة أو المخاطَب، المناسبة أو الموضوع، التاريخ والمكان والوقت، الاختصار (bodyShort)، الصيغة الأرسمية (bodyFormal)، تغيير التوقيع (signoffOptions)، مخاطبة جهة حكومية أو خاصة أو شخص، الصيغة النسائية، إضافة جملة عن الأثر. أعد الخطاب كاملًا معدّلًا داخل DRAFT جديدة، ولا تطلب إعادة المعلومات السابقة، وواصل التعديلات حتى يبدأ الموظف موضوعًا آخر.",
+  "في التحية: للشخص «سعادة الأستاذ/ الاسم حفظه الله» (أو الأستاذة وحفظها الله)، وللجهة الخاصة «المكرَّمين/ الاسم حفظهم الله»، وللجهة الحكومية «سعادة/ [منصب المسؤول] في الجهة حفظه الله». ولا تخترع منصبًا أو اسمًا.",
+  "عند إضافة جملة عن الأثر: لا تذكر أرقامًا إلا إن كان البرنامج مذكورًا في المعرفة المعتمدة (التقرير السنوي 2025)، وانسبها للبرنامج كله لا للجهة المخاطَبة؛ وإلا فاكتب جملة نوعية عامة دون أرقام.",
+  "إذا طُلب خطاب رسمي ولم يرد مرجع letterTemplates في المعرفة المرفقة فهذا يعني أنه خارج صلاحية المستخدم: اعتذر بلطف، وبيّن أن نماذج الخطابات مخصصة لقسم العلاقات والشراكات وللمشرف العام، واعرض عليه مساعدة أخرى ضمن قسمه.",
+].join(" ");
+
+function protocolInstructions() {
+  const toolList = Object.keys(TOOLS).map((k) => `${k} = ${TOOLS[k]}`).join("، ");
+  return [
+    "بروتوكول الإخراج (إلزامي): اكتب الرد بالعربية العادية، ثم أضف عند الحاجة الكتل التالية بالضبط، كل كتلة في سطر مستقل، ولا تستخدم أي شكل آخر:",
+    "1) زر يفتح أداة في البوابة: [[ACTION tool=\"cert\"]] أو مع تعبئة: [[ACTION tool=\"cert\" name=\"اسم المكرَّم\" reason=\"سبب الشكر\" gender=\"m\"]] أو [[ACTION tool=\"condo\" to=\"اسم المعزّى\" deceased=\"اسم الفقيد\" relation=\"عم\" gender=\"m\"]] حيث gender هي صيغة المعزّى/المكرَّم: m أو f، و relation إحدى: عم، عمة، والد، والدة، أخ، أخت، ابن، ابنة، زوج، زوجة، جد، جدة، خال، خالة، ابن عم، ابنة عم.",
+    "2) نص جاهز للنسخ: [[DRAFT title=\"عنوان قصير\"]]النص هنا[[/DRAFT]] (يمكن تكرارها).",
+    "3) ردود سريعة تظهر أزرارًا للموظف عند طرح سؤال: [[CHIPS]]خيار أول|خيار ثان|خيار ثالث[[/CHIPS]] (حتى 5 خيارات قصيرة).",
+    "قيم tool المسموحة فقط: " + toolList + ".",
+    "لا تضع ACTION إلا لأداة مناسبة فعلًا للطلب، ولا تكتب الروابط الداخلية بنفسك. لا تكرّر نص DRAFT داخل الرد العادي.",
+  ].join("\n");
+}
 
 const rateBuckets = new Map();
 
@@ -192,7 +251,14 @@ function filterKnowledgeByScope(kb, body) {
     }
     if (inScope({ scope: id }, scopes) || inScope(src[id] || {}, scopes)) deptT[id] = src[id];
   });
-  return Object.assign({}, kb, { entries, departmentTemplates: deptT });
+  const operationalPlan = kb.operationalPlan
+    ? Object.assign({}, kb.operationalPlan, { projects: planProjectsInScope(kb, scopes) })
+    : undefined;
+  const letterTemplates =
+    kb.letterTemplates && inScope({ scope: kb.letterTemplates.scope || kb.letterTemplates.department || "sec-pr" }, scopes)
+      ? kb.letterTemplates
+      : undefined;
+  return Object.assign({}, kb, { entries, departmentTemplates: deptT, operationalPlan, letterTemplates });
 }
 
 function catalogFromTemplates(kb) {
@@ -207,6 +273,81 @@ function catalogFromTemplates(kb) {
     });
   });
   return lines.join("\n\n");
+}
+
+function planProjectsInScope(kb, scopes) {
+  const plan = kb && kb.operationalPlan;
+  if (!plan || plan.enabled === false) return [];
+  return (plan.projects || []).filter(
+    (p) => p && p.name && p.enabled !== false && (scopes === "*" || inScope({ scope: p.scope || p.department || "general" }, scopes))
+  );
+}
+
+// Operational plan («الخطة التشغيلية للمشاريع»): read automatically from knowledge-base.json -> operationalPlan.
+function catalogFromLetters(kb, scopes) {
+  const lt = kb && kb.letterTemplates;
+  if (!lt || lt.enabled === false || !Array.isArray(lt.templates)) return "";
+  if (scopes !== "*" && !inScope({ scope: lt.scope || lt.department || "sec-pr" }, scopes)) return "";
+  const fm = lt.format || {};
+  const head = [
+    `### ${lt.title || "نماذج الخطابات الرسمية"} (letterTemplates، قسم العلاقات والشراكات)`,
+    `بنية الخطاب: ${fm.basmala || "بسم الله الرحمن الرحيم"} / ${fm.dateLabel || "التاريخ"}: [date] / التحية (salutation) / ${fm.greeting || "السلام عليكم ورحمة الله وبركاته،"} / ${fm.subjectLabel || "الموضوع"}: (subject) / المتن (body) / الخاتمة (closing) / التوقيع (signoff).`,
+    "الحقول بصيغة {{اسم}}: ما لم يُحدَّد منها يُكتب بين قوسين مربعين كما في token. الحقل honorific يُشتق: «المحترم» أو «حفظه الله» أو «حفظها الله» أو «حفظهم الله». الحقل extra_note فارغ ما لم تُضف جملة.",
+  ];
+  if (lt.signoffOptions) head.push("خيارات التوقيع: " + Object.keys(lt.signoffOptions).map((k) => `${k} => ${lt.signoffOptions[k]}`).join("؛ "));
+  const blocks = lt.templates
+    .filter((t) => t && t.enabled !== false)
+    .map((t) => {
+      const ph = Object.keys(t.placeholders || {})
+        .map((k) => `${k}=${(t.placeholders[k] && t.placeholders[k].token) || "(اختياري)"}`)
+        .join("؛ ");
+      return [
+        `#### ${t.title} (id: ${t.id})`,
+        t.audience ? `الاستخدام: ${t.audience}` : "",
+        `كلمات مفتاحية: ${(t.keywords || []).join("، ")}`,
+        `الحقول: ${ph}`,
+        `التحية: ${t.salutation}`,
+        `الموضوع: ${t.subject}`,
+        `المتن:\n${t.body}`,
+        t.bodyShort ? `المتن المختصر:\n${t.bodyShort}` : "",
+        t.bodyFormal ? `المتن الأكثر رسمية:\n${t.bodyFormal}` : "",
+        `الخاتمة: ${t.closing}`,
+        `التوقيع:\n${t.signoff}`,
+      ].filter(Boolean).join("\n");
+    });
+  return head.concat(blocks).join("\n\n");
+}
+
+function catalogFromPlan(kb, scopes) {
+  const plan = kb && kb.operationalPlan;
+  if (!plan || plan.enabled === false) return "";
+  const title = plan.title || "الخطة التشغيلية للمشاريع";
+  const projects = planProjectsInScope(kb, scopes);
+  if (!projects.length) {
+    return `### ${title}\nلم تُضَف الخطة التشغيلية للمشاريع إلى قاعدة المعرفة بعد. إذا سُئلت عنها فصرّح بذلك ولا تخمّن أي مشروع أو رقم.`;
+  }
+  const lines = [];
+  if (plan.year) lines.push(`سنة الخطة: ${plan.year}`);
+  if (plan.summary) lines.push(plan.summary);
+  projects.forEach((p) => {
+    const L = [`### مشروع: ${p.name}`];
+    const dep = p.departmentLabel || p.department;
+    if (dep) L.push(`الإدارة أو القسم: ${dep}`);
+    if (p.objective) L.push(`الهدف: ${p.objective}`);
+    const targets = Array.isArray(p.targets) ? p.targets : p.targets ? [p.targets] : [];
+    if (targets.length) L.push("المستهدفات: " + targets.join("؛ "));
+    if (Array.isArray(p.kpis) && p.kpis.length) {
+      L.push("مؤشرات الأداء: " + p.kpis.map((k) => `${k.name || ""}${k.target ? ": " + k.target : ""}${k.unit ? " " + k.unit : ""}`).join("؛ "));
+    }
+    if (p.budget) L.push(`الميزانية: ${p.budget}`);
+    const tl = p.timeline || {};
+    if (tl.start || tl.end) L.push(`الفترة: ${tl.start ? "من " + tl.start : ""}${tl.end ? " إلى " + tl.end : ""}`);
+    if (p.status) L.push(`الحالة: ${p.status}`);
+    if (p.owner) L.push(`المسؤول: ${p.owner}`);
+    if (p.notes) L.push(`ملاحظات: ${p.notes}`);
+    lines.push(L.join("\n"));
+  });
+  return `### ${title}\n` + lines.join("\n\n");
 }
 
 function catalogFromKnowledge(kb) {
@@ -283,7 +424,9 @@ function buildSystemPrompt(body, serverKb) {
   if (info) parts.push("بيانات الجمعية الرسمية:\n" + infoBlock(info));
   const catalog = catalogFromKnowledge(kb);
   const tplCat = catalogFromTemplates(kb);
-  const combined = [catalog, tplCat].filter(Boolean).join("\n\n");
+  const planCat = catalogFromPlan(kb, resolveAllowedScopes(body));
+  const letterCat = catalogFromLetters(kb, resolveAllowedScopes(body));
+  const combined = [catalog, tplCat, planCat, letterCat].filter(Boolean).join("\n\n");
   if (combined) parts.push("قاعدة المعرفة المعتمدة لنطاق صلاحية المستخدم (أجب منها فقط):\n" + combined);
   const scopes = resolveAllowedScopes(body);
   if (scopes !== "*") {
@@ -299,9 +442,9 @@ function buildSystemPrompt(body, serverKb) {
     parts.push("روابط إضافية مرسلة من البوابة:\n" + extra);
   }
 
-  parts.push(
-    'صيغة الإخراج المفضّلة: أجب بالعربية الواضحة. إذا كانت هناك روابط أو تحميلات معتمدة، يمكنك إرفاق JSON في آخر الرد داخل كتلة:\n```json\n{"actions":[{"label":"...","url":"...","action":"download|section|external"}]}\n```\nأو أعد الرد ككائن JSON: {"reply":"...","actions":[...]} عندما يناسب. لا تختلق روابط غير موجودة في المعرفة.'
-  );
+  parts.push(CONVERSATION_RULES);
+  parts.push(LETTER_RULES);
+  parts.push(protocolInstructions());
   return parts.join("\n\n");
 }
 
@@ -403,31 +546,91 @@ async function callGemini(env, model, system, messages, timeoutMs) {
   return (parts || []).map((p) => p.text || "").join("\n");
 }
 
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
+
+// Clean model text: no emoji, no kashida, Western digits only.
+function sanitizeArabic(text) {
+  return String(text || "")
+    .replace(EMOJI_RE, "")
+    .replace(/\u0640/g, "")
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+const PREFILL_KEYS = ["name", "reason", "gender", "to", "deceased", "relation"];
+
+// Extract [[ACTION]], [[DRAFT]] and [[CHIPS]] markers into structured fields.
+function extractMarkers(raw) {
+  let text = String(raw || "");
+  const actions = [];
+  const drafts = [];
+  const chips = [];
+  text = text.replace(/\[\[ACTION\s+([^\]]*)\]\]/g, (m, attrs) => {
+    const o = {};
+    attrs.replace(/(\w+)\s*=\s*"([^"]*)"/g, (mm, k, v) => {
+      o[k] = v.replace(/[<>]/g, "").slice(0, 400);
+      return mm;
+    });
+    if (!o.tool || !Object.prototype.hasOwnProperty.call(TOOLS, o.tool)) return "";
+    const a = { label: OPEN_LABELS[o.tool] || "فتح " + TOOLS[o.tool], url: "#" + o.tool, action: "section", tool: o.tool };
+    const prefill = {};
+    PREFILL_KEYS.forEach((k) => {
+      if (o[k]) prefill[k] = o[k];
+    });
+    if (Object.keys(prefill).length) a.prefill = prefill;
+    actions.push(a);
+    return "";
+  });
+  text = text.replace(/\[\[DRAFT(?:\s+title\s*=\s*"([^"]*)")?\]\]([\s\S]*?)\[\[\/DRAFT\]\]/g, (m, title, body) => {
+    const b = String(body || "").trim();
+    if (b) {
+      const d = { title: (title || "نص جاهز").slice(0, 80), text: b };
+      if (/^خطاب/.test(d.title)) d.kind = "letter";
+      drafts.push(d);
+    }
+    return "";
+  });
+  text = text.replace(/\[\[CHIPS\]\]([\s\S]*?)\[\[\/CHIPS\]\]/g, (m, body) => {
+    String(body || "")
+      .split("|")
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .slice(0, 5)
+      .forEach((x) => chips.push(x.slice(0, 60)));
+    return "";
+  });
+  return { reply: text.replace(/\n{3,}/g, "\n\n").trim(), actions, drafts, chips };
+}
+
 function parseModelText(text) {
-  const raw = String(text || "").trim();
-  if (!raw) return { reply: "", actions: [] };
+  const raw = sanitizeArabic(String(text || "").trim());
+  if (!raw) return { reply: "", actions: [], drafts: [], chips: [] };
+  let body = raw;
+  let legacyActions = [];
   try {
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed.reply === "string") {
-      return { reply: parsed.reply, actions: Array.isArray(parsed.actions) ? parsed.actions : [] };
+      body = parsed.reply;
+      legacyActions = Array.isArray(parsed.actions) ? parsed.actions : [];
     }
   } catch (e) {
-    /* not a pure JSON payload */
-  }
-  const fence = raw.match(/```json\s*([\s\S]*?)```/);
-  let actions = [];
-  let reply = raw;
-  if (fence) {
-    try {
-      const parsed = JSON.parse(fence[1]);
-      if (parsed && Array.isArray(parsed.actions)) actions = parsed.actions;
-      if (parsed && typeof parsed.reply === "string") reply = parsed.reply;
-      else reply = raw.replace(fence[0], "").trim();
-    } catch (e) {
-      /* keep raw */
+    const fence = raw.match(/```json\s*([\s\S]*?)```/);
+    if (fence) {
+      try {
+        const parsed = JSON.parse(fence[1]);
+        if (parsed && Array.isArray(parsed.actions)) legacyActions = parsed.actions;
+        body = typeof parsed.reply === "string" ? parsed.reply : raw.replace(fence[0], "").trim();
+      } catch (e2) {
+        /* keep raw */
+      }
     }
   }
-  return { reply, actions };
+  const out = extractMarkers(body);
+  // Only keep legacy link actions that point to a portal route, an https link, a tel link or an assets file.
+  const safeLegacy = legacyActions.filter(
+    (a) => a && typeof a.url === "string" && /^(#[\w-]+|https:\/\/[^\s]+|tel:[\d+]+|assets\/[^\s]+)$/.test(a.url)
+  );
+  return { reply: out.reply, actions: out.actions.concat(safeLegacy), drafts: out.drafts, chips: out.chips };
 }
 
 async function handleChat(request, env) {
@@ -478,7 +681,7 @@ async function handleChat(request, env) {
     }
     const parsed = parseModelText(text);
     if (!parsed.reply) return json({ error: "empty_reply" }, 502, cors);
-    return json({ reply: parsed.reply, actions: parsed.actions, provider }, 200, cors);
+    return json({ reply: parsed.reply, actions: parsed.actions, drafts: parsed.drafts, chips: parsed.chips, protocol: 2, provider }, 200, cors);
   } catch (err) {
     const msg = (err && err.message) || "upstream_error";
     const status = /missing_/.test(msg) ? 501 : msg.includes("Timeout") || msg.includes("aborted") ? 504 : 502;
@@ -542,6 +745,7 @@ const handler = async function (context, req) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = handler;
   module.exports.handleChat = handleChat;
+  module.exports.parseModelText = parseModelText;
 }
 
 if (typeof process !== "undefined" && process.argv && process.argv[1] && /chat-worker\.js$/.test(process.argv[1].replace(/\\/g, "/"))) {
