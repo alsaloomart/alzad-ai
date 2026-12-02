@@ -2483,7 +2483,6 @@ body.menu-open .hdr{visibility:hidden}
           <button type="button" role="tab" data-period="month" aria-selected="false">هذا الشهر</button>
           <button type="button" role="tab" data-period="quarter" aria-selected="false">الربع الحالي</button>
         </div>
-        <span class="dash-note" id="dashNote"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8.2v.01M12 11v5"/></svg></i>بيانات عرض تجريبية — جاهزة للربط بـ API</span>
       </div>
     </header>
     <section class="dash-summary" id="dashSummary">
@@ -5706,19 +5705,19 @@ window.ZadDash = (() => {
   ];
   const DEMO = {
     week: {
-      units: { "dept-comm": 86, "sec-media": 64, "dept-care": 51, "sec-pr": 28, "sec-care": 24, "dept-solidarity": 22, "sec-empower": 18, "dept-admin": 17, "sec-growth": 14, "sec-fundraising": 13, "sec-community": 12, "sec-it": 11, "sec-hr": 8, "dept-finance": 10, "sec-volunteer": 9, "dept-thameen": 7 },
-      templates: { cert: 48, condo: 31, font: 27, lgm: 22, logo: 19, motion: 14, endcard: 12, mlib: 10, qr: 8, counter: 6 },
-      chat: 73
+      units: { "dept-comm": 0, "sec-media": 0, "dept-care": 0, "sec-pr": 0, "sec-care": 0, "dept-solidarity": 0, "sec-empower": 0, "dept-admin": 0, "sec-growth": 0, "sec-fundraising": 0, "sec-community": 0, "sec-it": 0, "sec-hr": 0, "dept-finance": 0, "sec-volunteer": 0, "dept-thameen": 0 },
+      templates: { cert: 0, condo: 0, font: 0, lgm: 0, logo: 0, motion: 0, endcard: 0, mlib: 0, qr: 0, counter: 0 },
+      chat: 0
     },
     month: {
-      units: { "dept-comm": 274, "sec-media": 201, "dept-care": 168, "sec-pr": 92, "sec-care": 81, "dept-solidarity": 74, "sec-empower": 59, "dept-admin": 55, "sec-growth": 47, "sec-fundraising": 41, "sec-community": 39, "sec-it": 36, "sec-hr": 27, "dept-finance": 33, "sec-volunteer": 28, "dept-thameen": 22 },
-      templates: { cert: 156, condo: 102, font: 88, lgm: 71, logo: 64, motion: 45, endcard: 39, mlib: 33, qr: 26, counter: 19 },
-      chat: 241
+      units: { "dept-comm": 0, "sec-media": 0, "dept-care": 0, "sec-pr": 0, "sec-care": 0, "dept-solidarity": 0, "sec-empower": 0, "dept-admin": 0, "sec-growth": 0, "sec-fundraising": 0, "sec-community": 0, "sec-it": 0, "sec-hr": 0, "dept-finance": 0, "sec-volunteer": 0, "dept-thameen": 0 },
+      templates: { cert: 0, condo: 0, font: 0, lgm: 0, logo: 0, motion: 0, endcard: 0, mlib: 0, qr: 0, counter: 0 },
+      chat: 0
     },
     quarter: {
-      units: { "dept-comm": 812, "sec-media": 598, "dept-care": 487, "sec-pr": 271, "sec-care": 238, "dept-solidarity": 214, "sec-empower": 172, "dept-admin": 161, "sec-growth": 139, "sec-fundraising": 124, "sec-community": 118, "sec-it": 109, "sec-hr": 81, "dept-finance": 97, "sec-volunteer": 84, "dept-thameen": 66 },
-      templates: { cert: 461, condo: 308, font: 254, lgm: 209, logo: 188, motion: 132, endcard: 118, mlib: 97, qr: 76, counter: 58 },
-      chat: 704
+      units: { "dept-comm": 0, "sec-media": 0, "dept-care": 0, "sec-pr": 0, "sec-care": 0, "dept-solidarity": 0, "sec-empower": 0, "dept-admin": 0, "sec-growth": 0, "sec-fundraising": 0, "sec-community": 0, "sec-it": 0, "sec-hr": 0, "dept-finance": 0, "sec-volunteer": 0, "dept-thameen": 0 },
+      templates: { cert: 0, condo: 0, font: 0, lgm: 0, logo: 0, motion: 0, endcard: 0, mlib: 0, qr: 0, counter: 0 },
+      chat: 0
     }
   };
 
@@ -5806,11 +5805,11 @@ window.ZadDash = (() => {
     const chat = (demo.chat || 0) + (live.chat || 0);
     const unitRows = UNITS
       .map((u) => Object.assign({}, u, { count: units[u.id] || 0 }))
-      .filter((u) => canSeeUnit(u.id) && u.count > 0)
+      .filter((u) => canSeeUnit(u.id))
       .sort((a, b) => b.count - a.count);
     const tplRows = TEMPLATES
       .map((t) => Object.assign({}, t, { count: templates[t.id] || 0 }))
-      .filter((t) => canSeeTpl(t) && t.count > 0)
+      .filter((t) => canSeeTpl(t))
       .sort((a, b) => b.count - a.count);
     const tplTotal = tplRows.reduce((s, t) => s + t.count, 0);
     const topDept = unitRows.find((u) => u.type === "dept") || unitRows[0] || null;
@@ -5837,8 +5836,8 @@ window.ZadDash = (() => {
       return `<a class="dash-dept" href="#${u.id}">
         <div class="dash-dept-top"><span class="dash-dept-rank">${i + 1}</span><span class="dash-dept-ic" aria-hidden="true">${ICO(u.icon)}</span></div>
         <b>${u.name}</b>
-        <strong>${num(u.count)}</strong>
-        <em>${num(u.count)} استخدام · ${pct}%</em>
+        <strong>${u.count > 0 ? num(u.count) : "000"}</strong>
+        <em>${u.count > 0 ? num(u.count) : "000"} استخدام · ${pct}%</em>
       </a>`;
     }).join("") || '<p class="dash-sub">لا توجد بيانات في هذه الفترة لنطاق صلاحيتك.</p>';
 
@@ -5857,7 +5856,7 @@ window.ZadDash = (() => {
       return `<div class="dash-drow${u.type === "sec" ? " is-sec" : ""}">
         <span class="dash-drow-ic" aria-hidden="true">${ICO(u.icon)}</span>
         <div class="dash-drow-main">
-          <div class="dash-drow-meta"><b>${u.name}</b><span>${num(u.count)} استخدام · ${pct}%</span></div>
+          <div class="dash-drow-meta"><b>${u.name}</b><span>${u.count > 0 ? num(u.count) : "000"} استخدام · ${pct}%</span></div>
           <div class="dash-dbar" aria-hidden="true"><i style="width:${bar}%"></i></div>
         </div>
       </div>`;
@@ -5885,8 +5884,8 @@ window.ZadDash = (() => {
     const deptTotal = depts.reduce((s, u) => s + u.count, 0) || 1;
     const secTotal = secs.reduce((s, u) => s + u.count, 0) || 1;
     const rows = [["الفترة", "النوع", "الاسم", "المعرف", "العدد", "النسبة من الإجمالي"]];
-    depts.forEach((u, i) => rows.push([label, "إدارة", u.name, u.id, num(u.count), Math.round((u.count / deptTotal) * 100) + "%"]));
-    secs.forEach((u) => rows.push([label, "قسم", u.name, u.id, num(u.count), Math.round((u.count / secTotal) * 100) + "%"]));
+    depts.forEach((u, i) => rows.push([label, "إدارة", u.name, u.id, u.count > 0 ? num(u.count) : "000", (u.count > 0 ? Math.round((u.count / deptTotal) * 100) : 0) + "%"]));
+    secs.forEach((u) => rows.push([label, "قسم", u.name, u.id, u.count > 0 ? num(u.count) : "000", (u.count > 0 ? Math.round((u.count / secTotal) * 100) : 0) + "%"]));
     const bom = "\uFEFF";
     const csv = bom + rows.map((r) => r.map(csvEsc).join(",")).join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
