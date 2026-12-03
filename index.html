@@ -784,7 +784,7 @@ input.zfx-hit,textarea.zfx-hit{border-color:#941A41!important;outline:2px solid 
 .zfx-nudge button:hover{background:#E8E8E8}
 .zfx-nudge button:focus-visible{outline:2px solid #941A41;outline-offset:1px}
 .zfx-nudge button.zfx-nudging,.zfx-nudge button:active{background:#941A41;color:#fff}
-.zfx-nudge-re{width:auto!important;padding:0 8px;height:32px;font:inherit;font-size:12px;line-height:1;color:#928888}
+.zfx-nudge button.zfx-nudge-re{width:auto!important;min-width:0;padding:0 12px;height:32px;font:inherit;font-size:12px;line-height:1;border-radius:999px;color:#928888}
 .zfx-nudge-re.is-on{color:#941A41;font-weight:700}
 .zfx-nudge-re:not(.is-on){opacity:.45}
 .zfx-nudge-xy{font-size:11px;font-weight:700;color:#941A41;font-variant-numeric:tabular-nums lining-nums;unicode-bidi:isolate;direction:ltr;min-width:7ch;text-align:center}
@@ -793,6 +793,7 @@ input.zfx-hit,textarea.zfx-hit{border-color:#941A41!important;outline:2px solid 
 .cectl .zfx-nudge-h .zfx-nudge button:hover{background:rgba(255,255,255,.30)}
 .cectl .zfx-nudge-h .zfx-nudge button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .cectl .zfx-nudge-h .zfx-nudge button.zfx-nudging,.cectl .zfx-nudge-h .zfx-nudge button:active{background:rgba(255,255,255,.42);color:#fff}
+.cectl .zfx-nudge-h .zfx-nudge button.zfx-nudge-re{width:auto!important;padding:0 12px;border-radius:999px}
 .cectl .zfx-nudge-h .zfx-nudge-re,.cectl .zfx-nudge-h .zfx-nudge-re.is-on{color:#fff;font-weight:700;opacity:1}
 .cectl .zfx-nudge-h .zfx-nudge-re:not(.is-on){color:#fff;opacity:.72}
 .cectl .zfx-nudge-h .zfx-nudge-xy{color:#fff}
@@ -5118,7 +5119,7 @@ const ZadTextFX=(()=>{
     const pad=document.createElement('div');pad.className='zfx-nudge-pad';
     const mk=(dir,label,dx,dy)=>{const b=document.createElement('button');b.type='button';b.className='zfx-nudge-btn';b.setAttribute('aria-label',label);b.innerHTML=NUDGE_ICO[dir];hold(b,()=>store.add(key,dx,dy));return b};
     pad.append(mk('up','تحريك لأعلى',0,-step),mk('down','تحريك لأسفل',0,step),mk('right','تحريك لليمين',step,0),mk('left','تحريك لليسار',-step,0));
-    const re=document.createElement('button');re.type='button';re.className='zfx-nudge-re';re.textContent='إعادة';re.setAttribute('aria-label','إعادة موضع كتلة النص');
+    const re=document.createElement('button');re.type='button';re.className='zfx-nudge-re';re.textContent='إعـادة';re.setAttribute('aria-label','إعادة موضع كتلة النص');
     re.onclick=()=>store.reset(key);
     const xy=document.createElement('b');xy.className='zfx-nudge-xy';xy.setAttribute('dir','ltr');xy.setAttribute('aria-live','polite');
     function sync(){const{dx,dy}=store.get(key),on=!!(dx||dy);re.classList.toggle('is-on',on);xy.hidden=!on;if(on)xy.textContent=fmtNudge(dx)+', '+fmtNudge(dy)}
