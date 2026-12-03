@@ -675,7 +675,7 @@ body.paused .tile *{animation-play-state:paused!important}
 .mgrp a.sub{padding-inline-start:24px}
 .cewrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:18px;align-items:start}
 .cestage{display:grid;gap:8px;position:sticky;top:12px}
-@media (max-width:860px){.cewrap{grid-template-columns:1fr}.cestage,.mlstage{position:static}}
+@media (max-width:719px){.cewrap{grid-template-columns:1fr}.mlstage{position:static}}
 #ceCv{width:100%;height:auto;border-radius:14px;border:1px solid var(--zad-gray-l);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);background:#fff}
 .cewarn{margin:0;color:var(--zad-burgundy);font-size:13px;font-weight:700}
 .cectl{display:grid;gap:12px;border:1px solid var(--zad-gray-l);border-radius:24px;padding:18px}
@@ -722,14 +722,14 @@ body.paused .tile *{animation-play-state:paused!important}
 .coedit[open]{display:grid;gap:10px}
 #v-condo .cewrap{grid-template-columns:minmax(0,1fr) minmax(280px,1fr)}
 #v-welcome-back .cewrap{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}
-@media (max-width:860px){#v-welcome-back .cewrap{grid-template-columns:1fr}}
+@media (max-width:719px){#v-welcome-back .cewrap{grid-template-columns:1fr}}
 #v-welcome-back #wbCv{width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--zad-gray-l);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);background:#fff;touch-action:pan-y}
 #v-welcome-back #wbCv.wb-drag{cursor:grab;touch-action:none}
 #v-welcome-back #wbCv.wb-drag.on{cursor:grabbing}
 #v-welcome-back .cectl input[type=range]:disabled{opacity:.45}
 #v-welcome-back .cectl .btn:disabled{opacity:.5;cursor:default}
 #v-welcome-back .tgl.off{opacity:.5;cursor:default}
-#v-welcome-back #wbPopMsg[hidden]{display:none}
+#v-welcome-back #wbPopMsg[hidden],#v-welcome-back #wbBgMsg[hidden]{display:none}
 #v-welcome-back .wbtbox{display:grid;gap:12px;border:1px solid var(--zad-gray-l);border-radius:16px;padding:12px}
 #v-welcome-back .wbtbox[hidden]{display:none}
 .zfx-w{display:grid;gap:6px}.zfx-w>span{font-size:13px;color:var(--zad-gray-d)}
@@ -738,26 +738,38 @@ body.paused .tile *{animation-play-state:paused!important}
 #v-welcome-back #wbTitle{font-family:"Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif;font-size:18px;line-height:1.7}
 #v-newborn .cewrap{grid-template-columns:minmax(0,1fr) minmax(280px,1fr)}
 #v-newborn .cestage{max-width:390px;width:100%;justify-self:center}
-@media (max-width:860px){#v-newborn .cewrap{grid-template-columns:1fr}#v-newborn .cestage{max-width:240px}}
+@media (max-width:719px){#v-newborn .cewrap{grid-template-columns:1fr}#v-newborn .cestage{max-width:100%;width:100%}}
 #v-newborn #nbCv{width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--zad-gray-l);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);background:#fff;touch-action:pan-y}
 #v-newborn #nbCv.wb-drag{cursor:grab;touch-action:none}
 #v-newborn #nbCv.wb-drag.on{cursor:grabbing}
 #v-newborn .cectl input[type=range]:disabled{opacity:.45}
 #v-newborn .cectl .btn:disabled{opacity:.5;cursor:default}
 #v-newborn .tgl.off{opacity:.5;cursor:default}
-#v-newborn #nbPopMsg[hidden],#v-newborn #nbFNote[hidden],#v-newborn #nbPhotoTop[hidden],#v-newborn .nbphoto[hidden],#v-newborn .nbbox[hidden]{display:none}
+#v-newborn #nbPopMsg[hidden],#v-newborn #nbBgMsg[hidden],#v-newborn #nbFNote[hidden],#v-newborn #nbPhotoTop[hidden],#v-newborn .nbphoto[hidden],#v-newborn .nbbox[hidden]{display:none}
 #v-newborn .nbrow{display:grid;gap:6px}
 #v-newborn .nbphoto{display:grid;gap:12px}
 #v-newborn .nbbox{display:grid;gap:12px;border:1px solid var(--zad-gray-l);border-radius:16px;padding:12px}
 #v-newborn .nbbox input,#v-newborn .nbbox textarea,#v-newborn #nbName{font-family:"Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif}
 .pfx{border:1px solid var(--zad-gray-l);border-radius:14px;padding:8px 12px;background:var(--zad-white)}
 .pfx summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--zad-gray-d)}
-.pfx[open]{display:grid;gap:10px}
-.pfx .pfxb{display:grid;gap:10px;margin-top:8px}
+.pfx[open]{display:grid;gap:8px}
+.pfx .pfxb{display:grid;gap:8px;margin-top:6px}
 .pfx.off summary{opacity:.5}
 .pfx .mlf b{color:var(--zad-gray-d);font-variant-numeric:tabular-nums;unicode-bidi:isolate;display:inline-block;min-width:3ch;text-align:center}
 .pfx .mlf input[type=range]:disabled{opacity:.45}
 .pfx .btn:disabled{opacity:.5;cursor:default}
+.pfx-slide .pfx-sl[hidden]{display:none}
+.pfx-bar{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:2px 0 4px;flex-wrap:nowrap}
+.pfx-pill{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;padding:7px 10px;border:1px solid var(--zad-gray-l);border-radius:16px;background:var(--zad-white);color:var(--zad-gray-d);font:700 11px/1.2 inherit;cursor:pointer;position:relative}
+.pfx-pill svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pfx-pill .pfx-pl{white-space:nowrap}
+.pfx-pill .pfx-bdg{font-variant-numeric:tabular-nums;unicode-bidi:isolate;font-size:10px;font-weight:700;color:var(--zad-burgundy);min-height:1.1em}
+.pfx-pill .pfx-bdg:empty{visibility:hidden}
+.pfx-pill[aria-pressed=true]{background:var(--zad-burgundy);color:#fff;border-color:var(--zad-burgundy)}
+.pfx-pill[aria-pressed=true] .pfx-bdg{color:#fff}
+.pfx-pill.act{min-width:auto;padding:7px 12px;border-radius:999px;flex-direction:row;font-size:12px}
+.pfx-pill:disabled{opacity:.5;cursor:default}
+.pfx.off .pfx-bar{opacity:.55}
 #v-condo #coCv{max-height:80vh;width:auto;max-width:100%;justify-self:center}
 
 .hdr{position:relative;background:linear-gradient(270deg,#951A41 45%,#C3663C 100%);color:#fff;margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);overflow:hidden}
@@ -1719,6 +1731,11 @@ body.home .hglass>*{animation:none}
 /* Keep in-section sticky bars below the compact header */
 .mlfnav,.sonav,.ictl,.bar{top:var(--hdr-h)}
 .mlstage,.cestage,.ecstage{top:calc(var(--hdr-h) + 8px)}
+@media (min-width:720px){.cestage{position:sticky}}
+@media (max-width:719px){
+  .cestage{position:sticky;top:var(--hdr-h);z-index:4;background:var(--zad-white);padding:8px 0 10px;border-bottom:1px solid var(--zad-gray-l)}
+  .cestage canvas,#ceCv,#v-condo #coCv,#v-welcome-back #wbCv,#v-newborn #nbCv{max-height:36vh;width:auto;max-width:100%;height:auto;margin-inline:auto;display:block}
+}
 @media (min-width:821px){#qrStage,#lmoStage,#lgmStage{top:calc(var(--hdr-h) + 8px)}}
 @media (max-width:820px){#qrStage,#lmoStage,#lgmStage{top:var(--hdr-h)}}
 
@@ -3050,6 +3067,8 @@ body.menu-open .hdr{visibility:hidden}
         <div id="wbTW"></div>
         <div class="icacts"><button class="btn" id="wbTReset" type="button">استعادة النص الأصلي</button></div>
       </div>
+      <label class="tgl off" id="wbBgT"><input type="checkbox" id="wbBg" disabled><span class="knob" aria-hidden="true"></span><span><b>تفريغ الخلفية</b></span></label>
+      <p class="dlnote" id="wbBgMsg" role="status" hidden></p>
       <label class="tgl off" id="wbPopT"><input type="checkbox" id="wbPop" disabled><span class="knob" aria-hidden="true"></span><span><b>بروز الرأس فوق الإطار</b></span></label>
       <p class="dlnote" id="wbPopMsg" role="status" hidden></p>
       <label class="mlf"><span>التكبير <b id="wbZV">100</b>٪</span><input type="range" id="wbZoom" min="100" max="300" step="1" value="100" disabled aria-label="تكبير الصورة"></label>
@@ -3078,6 +3097,8 @@ body.menu-open .hdr{visibility:hidden}
       <label class="mlf"><span id="nbNameL">اسم الموظف</span><input type="text" id="nbName" dir="rtl" lang="ar" aria-label="اسم الموظف"></label>
       <div class="nbrow"><span class="cpl">صياغة التهنئة</span><div class="seg" id="nbBaby" role="radiogroup" aria-label="صياغة التهنئة"><button type="button" data-b="m" role="radio" aria-pressed="true" aria-checked="true">صياغة مولود</button><button type="button" data-b="f" role="radio" aria-pressed="false" aria-checked="false">صياغة مولودة</button></div></div>
       <div class="nbphoto" id="nbPhoto">
+        <label class="tgl off" id="nbBgT"><input type="checkbox" id="nbBg" disabled><span class="knob" aria-hidden="true"></span><span><b>تفريغ الخلفية</b></span></label>
+        <p class="dlnote" id="nbBgMsg" role="status" hidden></p>
         <label class="tgl off" id="nbPopT"><input type="checkbox" id="nbPop" disabled><span class="knob" aria-hidden="true"></span><span><b>بروز الرأس فوق الإطار</b></span></label>
         <p class="dlnote" id="nbPopMsg" role="status" hidden></p>
         <label class="mlf"><span>التكبير <b id="nbZV">100</b>٪</span><input type="range" id="nbZoom" min="100" max="300" step="1" value="100" disabled aria-label="تكبير الصورة"></label>
@@ -5009,8 +5030,8 @@ const CONDO=(()=>{const CT={ink:'#4B4B4B',pill:'#4B4B4B'};const BG='assets/condo
 
 /* welcome back (employee photo) template */
 /* ===== ZadPhotoFX: المحرك المشترك لقوالب صور الموظفين =====
-   1) فصل الشخص عن الخلفية لبروز الرأس (PNG شفاف، ثم MediaPipe، ثم مطابقة لون الحواف)
-   2) تعديل الإضاءة والظلال والتباين والتشبع بالمعالجة نفسها على الصورة وعلى طبقة البروز
+   1) فصل الشخص عن الخلفية لتفريغ الخلفية داخل الإطار ولبروز الرأس (PNG شفاف، ثم MediaPipe، ثم مطابقة لون الحواف)
+   2) تعديل الإضاءة والظلال والتباين والتشبع بالمعالجة نفسها على الصورة وعلى طبقة القصّ (التفريغ والبروز)
    3) لوحة التحكم ومحدد الصورة وتخزين الطبقات المعدّلة مؤقتًا
    أي قالب جديد فيه صورة موظف يستعمل ZadPhotoFX.createSlot ويرسم طبقتي src وcut فقط. */
 const ZadPhotoFX=(()=>{
@@ -5088,10 +5109,12 @@ const ZadPhotoFX=(()=>{
     const d=ox.getImageData(0,0,w,h).data,r=new Float32Array(w*h);for(let i=0;i<w*h;i++)r[i]=d[i*4+3]/255;return r}
   /* دمج: قناع MediaPipe أساس، وفي صور الاستوديو السادة نكمّله بمطابقة اللون قرب الشخص فقط (أطراف الشماغ والعقال) */
   function mergeMasks(mp,st){const w=st.w,h=st.h,a=resample(mp.M,mp.w,mp.h,w,h);if(!st.plain)return{M:a,w,h,refined:false};
+    let mpN=0,both=0,stN=0;for(let i=0;i<w*h;i++){if(st.M[i]>.5)stN++;if(a[i]>.5){mpN++;if(st.M[i]>.5)both++}}
+    /* إن كان قناع اللون أكبر كثيرًا من الشخص في MediaPipe فالخلفية ليست سادة، ونبقي قناع MediaPipe دون توسيع */
+    if(!(mpN>0&&both/mpN>=.9&&stN<=mpN*1.35))return{M:a,w,h,refined:false};
     const near=new Float32Array(w*h);for(let i=0;i<w*h;i++)near[i]=a[i]>.5?1:0;blurA(near,w,h,Math.max(2,Math.round(Math.max(w,h)*.035)));
-    /* إذا احتوى قناع اللون على الشخص كما حدده MediaPipe (90% فأكثر) نعتمده كاملًا لأنه أدق في الخلفيات السادة */
-    let mpN=0,both=0;for(let i=0;i<w*h;i++){if(a[i]>.5){mpN++;if(st.M[i]>.5)both++}}const full=mpN>0&&both/mpN>=.9;
-    const M=new Float32Array(w*h);for(let i=0;i<w*h;i++)M[i]=Math.max(a[i],full||near[i]>1e-3?st.M[i]:0);return{M,w,h,refined:true}}
+    /* إذا تطابق القناعان حجمًا نكمّل أطراف الشماغ من قناع اللون لأنه أدق في الخلفيات السادة */
+    const M=new Float32Array(w*h);for(let i=0;i<w*h;i++)M[i]=Math.max(a[i],near[i]>1e-3?st.M[i]:0);return{M,w,h,refined:true}}
   /* يعيد {cut,engine}: الشخص مقصوصًا بدقة الصورة المصدر نفسها */
   async function segment(src){let out=null,engine='';const force=ST.force;
     if(force!=='fallback'&&force!=='mediapipe'){out=transparentCut(src);if(out)engine='transparent-png'}
@@ -5103,73 +5126,127 @@ const ZadPhotoFX=(()=>{
     return{cut:out,engine}}
 
   /* ---------- تعديل الإضاءة والألوان ---------- */
-  const KEYS=['b','s','c','v'];
-  const RANGE={b:[-50,50],s:[-50,50],c:[-50,50],v:[-100,100]};
-  const LABEL={b:'الإضاءة',s:'الظلال',c:'التباين',v:'التشبع اللوني'};
-  const neutral=()=>({b:0,s:0,c:0,v:0});
-  const isNeutral=p=>!p||(!p.b&&!p.s&&!p.c&&!p.v);
-  const keyOf=p=>p.b+'|'+p.s+'|'+p.c+'|'+p.v;
+  const KEYS=['b','s','c','t','u','v'];
+  const RANGE={b:[-50,50],s:[-50,50],c:[-50,50],t:[-50,50],u:[-50,50],v:[-100,100]};
+  const LABEL={b:'الإضاءة',s:'الظلال',c:'التباين',t:'درجة الحرارة اللونية',u:'الصبغة',v:'التشبع اللوني'};
+  const neutral=()=>({b:0,s:0,c:0,t:0,u:0,v:0});
+  const isNeutral=p=>!p||(!p.b&&!p.s&&!p.c&&!p.t&&!p.u&&!p.v);
+  const keyOf=p=>p.b+'|'+p.s+'|'+p.c+'|'+p.t+'|'+p.u+'|'+p.v;
   const fmt=n=>n>0?'+'+n:String(n);
-  /* الترتيب: الإضاءة (منحنى جاما يحفظ الأسود والأبيض)، ثم الظلال (كسب لوغاريتمي يتلاشى نحو الإضاءات العالية)، ثم التباين (منحنى S)، ثم التشبع */
+  /* الترتيب: الإضاءة، ثم الظلال، ثم درجة الحرارة والصبغة (توازن البياض)، ثم التباين، ثم التشبع */
   function lutBright(b){const L=new Uint8ClampedArray(256),g=Math.pow(2,-b/60);for(let i=0;i<256;i++)L[i]=Math.round(255*Math.pow(i/255,g));return L}
   function lutContrast(c){const L=new Uint8ClampedArray(256),a=c/50;
     for(let i=0;i<256;i++){const v=i/255;let o;if(a>=0)o=v+a*(v*v*(3-2*v)-v);else o=.5+(v-.5)*(1+.6*a);L[i]=Math.round(255*o)}return L}
   /* ظلال: كسب يعتمد على سطوع البكسل؛ ثابت في العتمة العميقة وفي الإضاءات العالية، ويؤثر في المناطق المظلمة والمتوسطة الظل */
   function gainShadow(s){const G=new Float32Array(256),k=s/50*1.25;for(let i=0;i<256;i++){const l=i/255,w=1-sstep(.05,.62,l);G[i]=Math.pow(2,k*w)}return G}
+  /* كسب توازن البياض: الحرارة على محور الأزرق–الأصفر، والصبغة على محور الأخضر–الأرجواني */
+  function wbGain(t,u){const k=(t||0)/50,n=(u||0)/50;return{r:1+.24*k+.12*n,g:1+.05*k-.18*n,b:1-.24*k+.12*n}}
+  /* تقدير توازن البياض من الصورة: الرقع شبه المحايدة والبيضاء أولًا، وإلا متوسط مرجّح يقلل تأثير الألوان المشبعة */
+  function estimateWB(cv){
+    const W=cv.width,H=cv.height,s=Math.min(1,480/Math.max(W,H)),w=Math.max(8,Math.round(W*s)),h=Math.max(8,Math.round(H*s));
+    const c=mk(w,h);c.getContext('2d').drawImage(cv,0,0,w,h);const d=c.getContext('2d').getImageData(0,0,w,h).data,N=w*h;
+    let nN=0,rN=0,gN=0,bN=0,nW=0,rW=0,gW=0,bW=0,wG=0,rG=0,gG=0,bG=0;
+    for(let i=0;i<N;i++){const o=i*4,r=d[o],g=d[o+1],b=d[o+2];if(d[o+3]<200)continue;
+      const Y=.2126*r+.7152*g+.0722*b;if(Y<18||Y>250)continue;
+      const mx=r>g?(r>b?r:b):(g>b?g:b),mn=r<g?(r<b?r:b):(g<b?g:b),sat=mx?(mx-mn)/mx:0,wt=(1-sat)*(1-sat);
+      rG+=r*wt;gG+=g*wt;bG+=b*wt;wG+=wt;
+      if(sat<.14&&Y>36){nN++;rN+=r;gN+=g;bN+=b;if(Y>150&&Y<246){nW++;rW+=r;gW+=g;bW+=b}}}
+    let r,g,b,ok=false;
+    if(nW>=40){r=rW/nW;g=gW/nW;b=bW/nW;ok=true}else if(nN>=80){r=rN/nN;g=gN/nN;b=bN/nN;ok=true}else if(wG>20){r=rG/wG;g=gG/wG;b=bG/wG;ok=true}
+    if(!ok)return null;
+    const Y=.2126*r+.7152*g+.0722*b;let gR=Y/Math.max(1,r),gGm=Y/Math.max(1,g),gB=Y/Math.max(1,b);
+    const lg=.2126*gR+.7152*gGm+.0722*gB;gR/=lg;gGm/=lg;gB/=lg;
+    const kt=(gR-gB)/.48,ut=(((gR+gB)/2-1)/.12+(1+.05*kt-gGm)/.18)/2;
+    const clamp=(v,a,b)=>Math.round(Math.min(b,Math.max(a,v)));
+    return{t:clamp(kt*50,-50,50),u:clamp(ut*50,-50,50)}}
   /* يعيد لوحة جديدة بالتحويل نفسه على RGB مع الإبقاء على قناة الشفافية كما هي */
   function applyTone(cv,p,maxSide){
     let W=cv.width,H=cv.height;if(maxSide&&Math.max(W,H)>maxSide){const k=maxSide/Math.max(W,H);W=Math.max(1,Math.round(W*k));H=Math.max(1,Math.round(H*k))}
     const out=mk(W,H),x=out.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cv,0,0,W,H);
     if(isNeutral(p))return out;
     const img=x.getImageData(0,0,W,H),d=img.data,n=W*H;
-    const LB=p.b?lutBright(p.b):null,LC=p.c?lutContrast(p.c):null,G=p.s?gainShadow(p.s):null,sat=1+p.v/100;
+    const LB=p.b?lutBright(p.b):null,LC=p.c?lutContrast(p.c):null,G=p.s?gainShadow(p.s):null,WB=(p.t||p.u)?wbGain(p.t,p.u):null,sat=1+p.v/100;
     for(let i=0,j=0;i<n;i++,j+=4){let r=d[j],g=d[j+1],b=d[j+2];
       if(LB){r=LB[r];g=LB[g];b=LB[b]}
       if(G){const gn=G[(.2126*r+.7152*g+.0722*b+.5)|0];r*=gn;g*=gn;b*=gn;if(r>255)r=255;if(g>255)g=255;if(b>255)b=255}
+      if(WB){r*=WB.r;g*=WB.g;b*=WB.b;if(r>255)r=255;if(g>255)g=255;if(b>255)b=255}
       if(LC){r=LC[(r+.5)|0];g=LC[(g+.5)|0];b=LC[(b+.5)|0]}
       if(p.v){const l=.2126*r+.7152*g+.0722*b;r=l+(r-l)*sat;g=l+(g-l)*sat;b=l+(b-l)*sat;r=r<0?0:r>255?255:r;g=g<0?0:g>255?255:g;b=b<0?0:b>255?255:b}
       d[j]=r;d[j+1]=g;d[j+2]=b}
     x.putImageData(img,0,0);return out}
 
   /* ---------- لوحة التحكم ---------- */
-  function panelHTML(p){return `<details class="pfx" id="${p}FxD"><summary>تعديل الإضاءة والألوان</summary><div class="pfxb">`+
-    KEYS.map(k=>`<label class="mlf"><span>${LABEL[k]} <b dir="ltr" id="${p}Fx_${k}V">0</b></span><input type="range" id="${p}Fx_${k}" min="${RANGE[k][0]}" max="${RANGE[k][1]}" step="1" value="0" disabled aria-label="${LABEL[k]}"></label>`).join('')+
-    `<div class="icacts"><button class="btn" id="${p}FxReset" type="button" disabled>إعادة ضبط</button></div></div></details>`}
+  const SHORT={b:'الإضاءة',s:'الظلال',c:'التباين',v:'التشبع',t:'الحرارة اللونية',u:'الصبغة'};
+  const ICO={
+    b:'<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/>',
+    s:'<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 0 0 14z" fill="currentColor" stroke="none"/>',
+    c:'<circle cx="12" cy="12" r="7"/><path d="M12 5a7 7 0 0 0 0 14z" fill="currentColor" stroke="none"/>',
+    v:'<path d="M12 4.5s6 6.2 6 10.2A6 6 0 1 1 6 14.7C6 10.7 12 4.5 12 4.5z"/>',
+    t:'<path d="M10 14.5V8.5a2 2 0 1 1 4 0v6a3 3 0 1 1-4 0z"/><path d="M12 10.5v5"/>',
+    u:'<circle cx="9.5" cy="12" r="3.5"/><circle cx="14.5" cy="12" r="3.5"/>'
+  };
+  const TOOLS=['b','s','c','v','t','u'];
+  function slHTML(p,k){return `<label class="mlf pfx-sl" id="${p}Fx_${k}L" hidden><span>${LABEL[k]} <b dir="ltr" id="${p}Fx_${k}V">0</b></span><input type="range" id="${p}Fx_${k}" min="${RANGE[k][0]}" max="${RANGE[k][1]}" step="1" value="0" disabled aria-label="${LABEL[k]}"></label>`}
+  function pillHTML(p,k){return `<button type="button" class="pfx-pill" id="${p}FxP_${k}" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span class="pfx-pl">${SHORT[k]}</span><b class="pfx-bdg" id="${p}FxP_${k}B" dir="ltr"></b></button>`}
+  function panelHTML(p){return `<details class="pfx" id="${p}FxD"><summary>تعديل الإضاءة والألوان</summary><div class="pfxb"><div class="pfx-slide">`+
+    KEYS.map(k=>slHTML(p,k)).join('')+
+    `</div><div class="pfx-bar" role="toolbar" aria-label="أدوات الإضاءة والألوان">`+
+    TOOLS.map(k=>pillHTML(p,k)).join('')+
+    `<button type="button" class="pfx-pill act" id="${p}FxAwb" disabled>ضبط تلقائي</button>`+
+    `<button type="button" class="pfx-pill act" id="${p}FxReset" disabled>إعادة ضبط</button></div></div></details>`}
 
-  /* ---------- خانة صورة موظف: رفع، بروز الرأس، تعديل الألوان، وطبقات مخزّنة ---------- */
+  /* ---------- خانة صورة موظف: رفع، تفريغ الخلفية، بروز الرأس، تعديل الألوان، وطبقات مخزّنة ---------- */
   function createSlot(cfg){
     const p=cfg.prefix,$=s=>document.querySelector(s),I=id=>$('#'+p+id);
-    let src=null,cut=null,cutFor=null,segP=null,engine='',segRuns=0,pop=false,P=neutral(),cache=null,upT=0;
+    let src=null,cut=null,cutFor=null,segP=null,engine='',segRuns=0,pop=false,bg=false,P=neutral(),cache=null,upT=0;
     const ctl={};
     function mount(){const m=I('Fx');if(m&&!m.firstChild)m.innerHTML=panelHTML(p)}
     const inputs=()=>KEYS.map(k=>I('Fx_'+k));
-    function paint(){KEYS.forEach(k=>{I('Fx_'+k).value=P[k];I('Fx_'+k+'V').textContent=fmt(P[k])});I('FxReset').disabled=!src||isNeutral(P)}
-    function enable(on){inputs().forEach(e=>e.disabled=!on);I('Remove').disabled=!on;I('Pop').disabled=!on;I('PopT').classList.toggle('off',!on);I('FxD').classList.toggle('off',!on);paint()}
+    let fxKey='b';
+    function setFxKey(k){if(!TOOLS.includes(k))k='b';fxKey=k;TOOLS.forEach(key=>{const lab=I('Fx_'+key+'L');if(lab)lab.hidden=key!==k;const pill=I('FxP_'+key);if(pill){pill.setAttribute('aria-pressed',key===k?'true':'false')}})}
+    function paint(){KEYS.forEach(k=>{I('Fx_'+k).value=P[k];I('Fx_'+k+'V').textContent=fmt(P[k]);const b=I('FxP_'+k+'B');if(b)b.textContent=P[k]?fmt(P[k]):''});I('FxReset').disabled=!src||isNeutral(P);I('FxAwb').disabled=!src}
+    function enable(on){inputs().forEach(e=>e.disabled=!on);TOOLS.forEach(k=>{const el=I('FxP_'+k);if(el)el.disabled=!on});I('Remove').disabled=!on;I('Pop').disabled=!on;I('PopT').classList.toggle('off',!on);I('Bg').disabled=!on;I('BgT').classList.toggle('off',!on);I('FxD').classList.toggle('off',!on);I('FxAwb').disabled=!on;paint()}
     function popMsg(t){const m=I('PopMsg');m.textContent=t||'';m.hidden=!t}
+    function bgMsg(t){const m=I('BgMsg');m.textContent=t||'';m.hidden=!t}
     function msg(t){I('Msg').textContent=t||''}
-    /* ذاكرة مؤقتة لكل قيمة من الأربع: طبقات بدقة عمل للسحب الحي، وبدقة كاملة للتصدير */
+    const needCut=()=>pop||bg;
+    /* ذاكرة مؤقتة لكل مجموعة قيم: طبقات بدقة عمل للسحب الحي، وبدقة كاملة للتصدير */
     function slotCache(){const k=keyOf(P);if(!cache||cache.k!==k||cache.src!==src||cache.cut!==cut){cache={k,src,cut,full:{},work:{}}}return cache}
     function layer(kind,q){const c=slotCache(),base=kind==='cut'?cut:src;if(!base)return null;
       if(isNeutral(P))return base;
       if(kind==='cut'&&cut===src)return layer('src',q);
       const slot=q==='full'?c.full:c.work;if(!slot[kind])slot[kind]=applyTone(base,P,q==='full'?0:WORK);return slot[kind]}
     /* q: 'full' للتصدير والحالة المستقرة، 'auto' للسحب الحي (الدقة الكاملة إن كانت جاهزة وإلا دقة العمل ثم ترقية لاحقة) */
-    function layers(q){const c=slotCache(),ready=isNeutral(P)||(c.full.src&&(!pop||!cut||c.full.cut||cut===src));
+    function layers(q){const c=slotCache(),ready=isNeutral(P)||(c.full.src&&(!needCut()||!cut||c.full.cut||cut===src));
       const useFull=q==='full'||ready;const Q=useFull?'full':'work';
-      const o={src:layer('src',Q),cut:pop&&cut&&cutFor===src?layer('cut',Q):null,full:useFull};
+      const o={src:layer('src',Q),cut:needCut()&&cut&&cutFor===src?layer('cut',Q):null,full:useFull};
       if(!useFull)upgradeSoon();return o}
-    function upgradeSoon(){clearTimeout(upT);upT=setTimeout(()=>{const c=slotCache();layer('src','full');if(pop&&cut&&cutFor===src)layer('cut','full');cfg.onChange&&cfg.onChange()},180)}
+    function upgradeSoon(){clearTimeout(upT);upT=setTimeout(()=>{const c=slotCache();layer('src','full');if(needCut()&&cut&&cutFor===src)layer('cut','full');cfg.onChange&&cfg.onChange()},180)}
     function setParam(k,v){v=Math.round(+v);const[a,b]=RANGE[k];P[k]=Math.min(b,Math.max(a,v||0));paint();cfg.onChange&&cfg.onChange()}
     function resetFx(){P=neutral();paint();cfg.onChange&&cfg.onChange()}
+    function autoWB(){if(!src)return;const est=estimateWB(src);if(!est){msg('تعذّر تقدير توازن البياض في هذه الصورة.');return}
+      P.t=est.t;P.u=est.u;setFxKey('t');paint();cfg.onChange&&cfg.onChange()}
+    function doneBgMsg(){bgMsg(engine==='builtin-matting'?'تم تفريغ الخلفية بمحرك احتياطي. حرّك الموضع إن لزم الأمر.':'تم تفريغ الخلفية.')}
+    function donePopMsg(){popMsg('البروز مفعّل. حرّك الموضع الرأسي أو اسحب الصورة لضبط ارتفاع الرأس فوق الإطار.')}
+    /* قصّ واحد مشترك بين التفريغ والبروز، فلا يُعاد تشغيل الفصل إذا كانت الطبقة جاهزة */
+    async function ensureCut(reason){
+      if(cut&&cutFor===src)return true;
+      if(reason==='bg')bgMsg('جارٍ تفريغ الخلفية…');else popMsg('جارٍ فصل الخلفية تلقائيًا…');
+      cfg.onChange&&cfg.onChange();
+      if(!segP){const s=src;
+        segP=segment(s).then(r=>{if(s===src){cut=r.cut;cutFor=s;engine=r.engine}segRuns++}).catch(e=>{console.error(e);pop=false;bg=false;I('Pop').checked=false;I('Bg').checked=false;popMsg('');bgMsg('');msg('تعذّر فصل الخلفية في هذه الصورة. جرّب صورة بخلفية سادة.')}).finally(()=>{segP=null})}
+      await segP;return !!(cut&&cutFor===src)}
     async function setPop(on){pop=!!on&&!!src;I('Pop').checked=pop;
       if(!pop){popMsg('');cfg.onChange&&cfg.onChange();return}
-      if(!(cut&&cutFor===src)){popMsg('جارٍ فصل الخلفية تلقائيًا…');cfg.onChange&&cfg.onChange();const s=src;
-        segP=segment(s).then(r=>{if(s===src){cut=r.cut;cutFor=s;engine=r.engine}segRuns++}).catch(e=>{console.error(e);pop=false;I('Pop').checked=false;popMsg('');msg('تعذّر فصل الخلفية في هذه الصورة. جرّب صورة بخلفية سادة.')}).finally(()=>{segP=null});
-        await segP;if(!pop)return}
-      popMsg('البروز مفعّل. حرّك الموضع الرأسي أو اسحب الصورة لضبط ارتفاع الرأس فوق الإطار.');cfg.onDraw&&cfg.onDraw()}
+      if(!(await ensureCut('pop')))return;if(!pop)return;
+      donePopMsg();cfg.onDraw&&cfg.onDraw()}
+    async function setBg(on){bg=!!on&&!!src;I('Bg').checked=bg;
+      if(!bg){bgMsg('');cfg.onChange&&cfg.onChange();return}
+      if(!(await ensureCut('bg')))return;if(!bg)return;
+      doneBgMsg();cfg.onDraw&&cfg.onDraw()}
     function setPhoto(m){cut=null;cutFor=null;engine='';cache=null;P=neutral();
       if(m){const k=Math.min(1,MAXSRC/Math.max(m.naturalWidth,m.naturalHeight));src=mk(Math.max(1,Math.round(m.naturalWidth*k)),Math.max(1,Math.round(m.naturalHeight*k)));const sx=src.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(m,0,0,src.width,src.height)}else src=null;
-      enable(!!m);const keep=pop&&!!m;pop=false;I('Pop').checked=false;popMsg('');cfg.onPhoto&&cfg.onPhoto(!!m);if(keep)setPop(true)}
+      enable(!!m);const keepPop=pop&&!!m,keepBg=bg&&!!m;pop=false;bg=false;I('Pop').checked=false;I('Bg').checked=false;popMsg('');bgMsg('');cfg.onPhoto&&cfg.onPhoto(!!m);if(keepBg)setBg(true);if(keepPop)setPop(true)}
     function loadFile(f){if(!f)return;if(!/^image\//.test(f.type)){msg('اختر ملف صورة صالحًا.');return}
       const u=URL.createObjectURL(f),m=new Image();
       m.onload=()=>{URL.revokeObjectURL(u);msg('');setPhoto(m)};
@@ -5178,14 +5255,16 @@ const ZadPhotoFX=(()=>{
       I('File').onchange=e=>{loadFile(e.target.files&&e.target.files[0]);e.target.value=''};
       I('Remove').onclick=()=>{setPhoto(null);msg('')};
       I('Pop').onchange=e=>setPop(e.target.checked);
+      I('Bg').onchange=e=>setBg(e.target.checked);
       KEYS.forEach(k=>I('Fx_'+k).oninput=e=>setParam(k,e.target.value));
-      I('FxReset').onclick=resetFx;enable(false)}
-    return{init,layers,setParam,resetFx,
+      TOOLS.forEach(k=>I('FxP_'+k).onclick=()=>setFxKey(k));
+      I('FxAwb').onclick=autoWB;I('FxReset').onclick=resetFx;setFxKey('b');enable(false)}
+    return{init,layers,setParam,resetFx,autoWB,setPop,setBg,
       has:()=>!!src,src:()=>src,busy:()=>segP,wait:()=>segP||Promise.resolve(),
       params:()=>({...P}),
-      state:()=>({engine,segRuns,pop,hasCut:!!(cut&&cutFor===src),busy:!!segP,params:{...P},neutral:isNeutral(P)})}}
+      state:()=>({engine,segRuns,pop,bg,hasCut:!!(cut&&cutFor===src),busy:!!segP,params:{...P},neutral:isNeutral(P)})}}
 
-  return{createSlot,segment,applyTone,isNeutral,panelHTML,ST,KEYS,RANGE,LABEL,MAXSRC}})();
+  return{createSlot,segment,applyTone,estimateWB,wbGain,isNeutral,panelHTML,ST,KEYS,RANGE,LABEL,MAXSRC}})();
 window.ZadPhotoFX=ZadPhotoFX;
 
 const WELCOME=(()=>{
@@ -5226,12 +5305,14 @@ const WELCOME=(()=>{
   /* q='full' للتصدير والحالة المستقرة، 'auto' للسحب الحي */
   function render(x,q){
     x.clearRect(0,0,1920,1080);x.drawImage(base,0,0,1920,1080);if(customTitle())drawTitle(x);
-    const S=slot.src();if(!S)return;const g=geom(S,slot.state().pop);x.imageSmoothingQuality='high';
-    const L=slot.layers(q||'full');
+    const S=slot.src();if(!S)return;const st=slot.state(),g=geom(S,st.pop);x.imageSmoothingQuality='high';
+    const L=slot.layers(q||'full'),useBg=st.bg&&L.cut,inside=useBg?L.cut:L.src;
     /* طبقة البروز: الشخص مفصولًا عن خلفيته وبتعديل الألوان نفسه تمامًا، من أعلى اللوحة حتى داخل الإطار بقليل (تداخل يمنع أي خط فاصل) */
-    if(L.cut){x.save();x.beginPath();x.rect(FR.x,0,FR.w,FR.y+OVER);x.clip();x.drawImage(L.cut,g.dx,g.dy,g.dw,g.dh);x.restore()}
-    /* الصورة الأصلية داخل الإطار المستدير فوقها، فيبقى ما داخل الإطار كما هو تمامًا وتلتحم الحواف المستديرة دون هالة */
-    x.save();x.beginPath();rr(x,FR.x,FR.y,FR.w,FR.h,FR.r);x.clip();x.drawImage(L.src,g.dx,g.dy,g.dw,g.dh);x.restore();
+    if(st.pop&&L.cut){x.save();x.beginPath();x.rect(FR.x,0,FR.w,FR.y+OVER);x.clip();x.drawImage(L.cut,g.dx,g.dy,g.dw,g.dh);x.restore()}
+    /* داخل الإطار: الصورة كاملة، أو الشخص مفرّغًا على تعبئة الزاد العنابية عند تفعيل التفريغ */
+    x.save();x.beginPath();rr(x,FR.x,FR.y,FR.w,FR.h,FR.r);x.clip();
+    if(useBg){x.fillStyle='#941A41';x.fillRect(FR.x,FR.y,FR.w,FR.h)}
+    x.drawImage(inside,g.dx,g.dy,g.dw,g.dh);x.restore();
     x.fillStyle=BAR.c;x.fillRect(BAR.x,BAR.y,BAR.w,BAR.h)}
   const zv=()=>{$('#wbZV').textContent=Math.round(zoom*100)};
   async function draw(){await ready();if(raf){cancelAnimationFrame(raf);raf=0}render($('#wbCv').getContext('2d'),'full');zv()}
@@ -5344,11 +5425,11 @@ const NEWBORN=(()=>{
     if(!photoMode()){drawFemaleAvatar(x)}
     else{const Sr=slot.src();
       if(!Sr){domePath(x);x.fillStyle=C.burg;x.fill()}
-      else{const g=geom(Sr,slot.state().pop),Ly=slot.layers(q||'full');x.imageSmoothingQuality='high';
-        x.save();domePath(x);x.clip();x.fillStyle='#FFFFFF';x.fillRect(DOME.x,DOME.y,DOME.w,DOME.h);x.drawImage(Ly.src,g.dx,g.dy,g.dw,g.dh);x.restore();
+      else{const st=slot.state(),g=geom(Sr,st.pop),Ly=slot.layers(q||'full'),useBg=st.bg&&Ly.cut;x.imageSmoothingQuality='high';
+        x.save();domePath(x);x.clip();x.fillStyle=useBg?C.burg:'#FFFFFF';x.fillRect(DOME.x,DOME.y,DOME.w,DOME.h);x.drawImage(useBg?Ly.cut:Ly.src,g.dx,g.dy,g.dw,g.dh);x.restore();
         x.save();domePath(x);x.lineWidth=DOME.bw;x.strokeStyle=C.gray;x.stroke();x.restore();
         /* طبقة البروز فوق الإطار: الشخص مفصولًا عن خلفيته وبتعديل الألوان نفسه، من أعلى اللوحة حتى أعلى القوس بقليل */
-        if(Ly.cut){x.save();x.beginPath();x.rect(DOME.x-DOME.bw,0,DOME.w+DOME.bw*2,DOME.y+OVER);x.clip();x.drawImage(Ly.cut,g.dx,g.dy,g.dw,g.dh);x.restore()}}
+        if(st.pop&&Ly.cut){x.save();x.beginPath();x.rect(DOME.x-DOME.bw,0,DOME.w+DOME.bw*2,DOME.y+OVER);x.clip();x.drawImage(Ly.cut,g.dx,g.dy,g.dw,g.dh);x.restore()}}
       if(!Sr){x.save();domePath(x);x.lineWidth=DOME.bw;x.strokeStyle=C.gray;x.stroke();x.restore()}}
     drawTexts(x)}
   const zv=()=>{$i('nbZV').textContent=Math.round(zoom*100)};
