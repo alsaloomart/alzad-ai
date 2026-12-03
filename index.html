@@ -745,7 +745,7 @@ body.paused .tile *{animation-play-state:paused!important}
 #v-newborn .cectl input[type=range]:disabled{opacity:.45}
 #v-newborn .cectl .btn:disabled{opacity:.5;cursor:default}
 #v-newborn .tgl.off{opacity:.5;cursor:default}
-#v-newborn #nbPopMsg[hidden],#v-newborn #nbFNote[hidden],#v-newborn .nbphoto[hidden],#v-newborn .nbbox[hidden]{display:none}
+#v-newborn #nbPopMsg[hidden],#v-newborn #nbFNote[hidden],#v-newborn #nbPhotoTop[hidden],#v-newborn .nbphoto[hidden],#v-newborn .nbbox[hidden]{display:none}
 #v-newborn .nbrow{display:grid;gap:6px}
 #v-newborn .nbphoto{display:grid;gap:12px}
 #v-newborn .nbbox{display:grid;gap:12px;border:1px solid var(--zad-gray-l);border-radius:16px;padding:12px}
@@ -3065,13 +3065,26 @@ body.menu-open .hdr{visibility:hidden}
 
 <section class="view wrap icv" id="v-newborn" hidden>
   <h2>تهنئة مولود</h2>
-  <p class="lead">قالب تهنئة الموظف أو الموظفة بالمولود. اختر صيغة القالب رجالي (بصورة الموظف داخل الإطار) أو نسائي (بدون صورة)، واختر مولود أو مولودة فيتغير العنوان ونص التهنئة تلقائيًا، ثم اكتب الاسم وحمّل التصميم.</p>
+  <p class="lead">قالب تهنئة الموظف أو الموظفة بالمولود. اختر صيغة القالب (رجالي أو نسائي)، ثم ارفع الصورة واكتب الاسم واختر صياغة مولود أو مولودة وحمّل التصميم.</p>
   <div class="cewrap">
     <div class="cestage"><canvas id="nbCv" width="1080" height="1920" aria-label="معاينة قالب تهنئة مولود"></canvas></div>
     <div class="cectl">
-      <div class="nbrow"><span class="cpl">صيغة القالب</span><div class="seg" id="nbMode" role="radiogroup" aria-label="صيغة القالب"><button type="button" data-m="m" role="radio" aria-pressed="true" aria-checked="true">رجالي (بصورة الموظف)</button><button type="button" data-m="f" role="radio" aria-pressed="false" aria-checked="false">نسائي (بدون صورة)</button></div></div>
-      <div class="nbrow"><span class="cpl">صياغة التهنئة</span><div class="seg" id="nbBaby" role="radiogroup" aria-label="صياغة التهنئة"><button type="button" data-b="m" role="radio" aria-pressed="true" aria-checked="true">صياغة مولود</button><button type="button" data-b="f" role="radio" aria-pressed="false" aria-checked="false">صياغة مولودة</button></div></div>
+      <div class="nbrow"><span class="cpl">صيغة القالب</span><div class="seg" id="nbMode" role="radiogroup" aria-label="صيغة القالب"><button type="button" data-m="m" role="radio" aria-pressed="true" aria-checked="true">رجالي</button><button type="button" data-m="f" role="radio" aria-pressed="false" aria-checked="false">نسائي</button></div></div>
+      <div class="icacts" id="nbPhotoTop">
+        <label class="stup"><input type="file" id="nbFile" accept="image/*"><span class="btn pri">رفع صورة الموظف</span></label>
+        <button class="btn" id="nbRemove" type="button" disabled>إزالة الصورة</button>
+      </div>
+      <p class="dlnote" id="nbFNote" hidden>في الصيغة النسائية تظهر صورة رمزية للمولود داخل الإطار بدل الصورة الشخصية.</p>
       <label class="mlf"><span id="nbNameL">اسم الموظف</span><input type="text" id="nbName" dir="rtl" lang="ar" aria-label="اسم الموظف"></label>
+      <div class="nbrow"><span class="cpl">صياغة التهنئة</span><div class="seg" id="nbBaby" role="radiogroup" aria-label="صياغة التهنئة"><button type="button" data-b="m" role="radio" aria-pressed="true" aria-checked="true">صياغة مولود</button><button type="button" data-b="f" role="radio" aria-pressed="false" aria-checked="false">صياغة مولودة</button></div></div>
+      <div class="nbphoto" id="nbPhoto">
+        <label class="tgl off" id="nbPopT"><input type="checkbox" id="nbPop" disabled><span class="knob" aria-hidden="true"></span><span><b>بروز الرأس فوق الإطار</b></span></label>
+        <p class="dlnote" id="nbPopMsg" role="status" hidden></p>
+        <label class="mlf"><span>التكبير <b id="nbZV">100</b>٪</span><input type="range" id="nbZoom" min="100" max="300" step="1" value="100" disabled aria-label="تكبير الصورة"></label>
+        <label class="mlf"><span>تحريك أفقي</span><input type="range" id="nbX" min="0" max="100" step="1" value="50" disabled aria-label="تحريك الصورة أفقيًا"></label>
+        <label class="mlf"><span>تحريك عمودي</span><input type="range" id="nbY" min="0" max="100" step="1" value="50" disabled aria-label="تحريك الصورة عموديًا"></label>
+        <div id="nbFx"></div>
+      </div>
       <div class="icacts"><button class="btn" id="nbTextBtn" type="button" aria-expanded="false" aria-controls="nbTextBox">تغيير النصوص</button></div>
       <div class="nbbox" id="nbTextBox" hidden>
         <label class="mlf"><span>العنوان</span><input type="text" id="nbTitle" dir="rtl" lang="ar" aria-label="العنوان"></label>
@@ -3080,20 +3093,6 @@ body.menu-open .hdr{visibility:hidden}
         <div class="icacts"><button class="btn" id="nbTReset" type="button">استعادة النصوص الأصلية</button></div>
       </div>
       <label class="mlf" id="nbSizeRow"><span>حجم النص <b id="nbSV">100</b>٪</span><input type="range" id="nbSize" min="70" max="130" step="1" value="100" aria-label="حجم النص"></label>
-      <div class="nbphoto" id="nbPhoto">
-        <div class="icacts">
-          <label class="stup"><input type="file" id="nbFile" accept="image/*"><span class="btn pri">رفع صورة الموظف</span></label>
-          <button class="btn" id="nbRemove" type="button" disabled>إزالة الصورة</button>
-        </div>
-        <label class="tgl off" id="nbPopT"><input type="checkbox" id="nbPop" disabled><span class="knob" aria-hidden="true"></span><span><b>بروز الرأس فوق الإطار</b></span></label>
-        <p class="dlnote" id="nbPopMsg" role="status" hidden></p>
-        <label class="mlf"><span>التكبير <b id="nbZV">100</b>٪</span><input type="range" id="nbZoom" min="100" max="300" step="1" value="100" disabled aria-label="تكبير الصورة"></label>
-        <label class="mlf"><span>الموضع الأفقي</span><input type="range" id="nbX" min="0" max="100" step="1" value="50" disabled aria-label="الموضع الأفقي للصورة"></label>
-        <label class="mlf"><span>الموضع الرأسي</span><input type="range" id="nbY" min="0" max="100" step="1" value="50" disabled aria-label="الموضع الرأسي للصورة"></label>
-        <div id="nbFx"></div>
-        <p class="dlnote" id="nbHint">قبل رفع الصورة يظهر الإطار بلون الزاد العنابي. يمكنك بعد الرفع سحب الصورة داخل المعاينة لضبط موضعها.</p>
-      </div>
-      <p class="dlnote" id="nbFNote" hidden>في الصيغة النسائية تظهر صورة رمزية للمولود داخل الإطار بدل الصورة الشخصية.</p>
       <div class="icacts"><button class="btn pri" id="nbPng" type="button">تحميل التصميم (PNG)</button></div>
       <p class="dlnote" id="nbMsg" role="status"></p>
     </div>
@@ -5360,7 +5359,7 @@ const NEWBORN=(()=>{
   function setMode(m){mode=m==='f'?'f':'m';segSet('nbMode','m',mode);
     if(S.name===NAME.m||S.name===NAME.f||!S.name.trim()){S.name=NAME[mode];$i('nbName').value=S.name}
     $i('nbNameL').textContent=mode==='m'?'اسم الموظف':'اسم الموظفة';$i('nbName').setAttribute('aria-label',$i('nbNameL').textContent);
-    $i('nbPhoto').hidden=!photoMode();$i('nbFNote').hidden=photoMode();setEnabled(slot.has());draw()}
+    $i('nbPhotoTop').hidden=!photoMode();$i('nbPhoto').hidden=!photoMode();$i('nbFNote').hidden=photoMode();setEnabled(slot.has());draw()}
   /* جنس المولود: يحدّث العنوان والتهنئة تلقائيًا ما لم يكتب المستخدم نصًا خاصًا */
   function setBaby(b){baby=b==='f'?'f':'m';segSet('nbBaby','b',baby);
     S.title=TXT[baby].title;$i('nbTitle').value=S.title;
