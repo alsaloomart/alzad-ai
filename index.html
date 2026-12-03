@@ -4229,7 +4229,65 @@ const BUILD={
    const[pm,gd,sk]=await Promise.all([getB(DLF.prompt),getB(DLF.guide),skillZip()]);
    z.file(R+'1 برومبت تهيئة الموظف.md',pm);z.file(R+'2 دليل هوية جمعية الزاد 2026.pdf',gd);z.file(R+'3 مهارة جمعية الزاد.zip',sk);await fontsInto(z,R+'4 خط هوية/');
    return z.generateAsync({type:'blob'})}};
-const browserSave=async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data]);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename||'download';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);};let dlNS={save:browserSave};const dlReady=(window.claude&&window.claude.use)?window.claude.use('downloads').then(d=>{if(d&&d.save)dlNS=d;else dlNS={save:browserSave}}).catch(()=>{dlNS={save:browserSave}}):Promise.resolve();
+/* تنزيل موحّد: آيفون = ورقة المشاركة الأصلية (حفظ الصورة في الصور بضغطة)، أندرويد وسطح المكتب = تنزيل مباشر إلى الملفات. */
+function ZadIsIOS(){
+  const ua=navigator.userAgent||'';
+  return /iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&(navigator.maxTouchPoints||0)>1);
+}
+function ZadIsAndroidWebView(){
+  const ua=navigator.userAgent||'';
+  return /Android/i.test(ua)&&/; wv\)/.test(ua);
+}
+function ZadMimeOf(filename,blob){
+  if(blob&&blob.type)return blob.type;
+  const ext=String(filename||'').split('.').pop().toLowerCase();
+  return ({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',pdf:'application/pdf',zip:'application/zip',svg:'image/svg+xml',csv:'text/csv',md:'text/markdown',ttf:'font/ttf',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext])||'application/octet-stream';
+}
+function ZadCanvasToBlob(canvas){
+  return new Promise((resolve,reject)=>{
+    const fromDataURL=()=>{
+      try{
+        const dataUrl=canvas.toDataURL('image/png');
+        const bin=atob((dataUrl.split(',')[1]||''));
+        const arr=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+        resolve(new Blob([arr],{type:'image/png'}));
+      }catch(e){reject(e)}
+    };
+    try{canvas.toBlob(b=>b?resolve(b):fromDataURL(),'image/png')}catch(e){fromDataURL()}
+  });
+}
+async function ZadDownloadBlob(blob,filename){
+  if(!(blob instanceof Blob))blob=new Blob([blob]);
+  filename=filename||'download';
+  const type=ZadMimeOf(filename,blob);
+  if(type&&blob.type!==type)blob=new Blob([blob],{type});
+  const useShare=ZadIsIOS()||ZadIsAndroidWebView();
+  if(useShare&&typeof navigator.share==='function'&&typeof File==='function'){
+    const file=new File([blob],filename,{type:type||'image/png'});
+    let can=false;
+    try{can=typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch(e){can=false}
+    if(can){
+      try{await navigator.share({files:[file],title:filename});return}
+      catch(err){if(err&&err.name==='AbortError')return}
+    }
+  }
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=filename;a.rel='noopener';a.style.display='none';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},60000);
+}
+async function ZadDownloadCanvas(canvas,filename){
+  if(!filename)filename='design.png';
+  if(!/\.png$/i.test(filename))filename+='.png';
+  const blob=await ZadCanvasToBlob(canvas);
+  await ZadDownloadBlob(blob,filename);
+}
+window.ZadIsIOS=ZadIsIOS;window.ZadIsAndroidWebView=ZadIsAndroidWebView;window.ZadDownloadBlob=ZadDownloadBlob;window.ZadDownloadCanvas=ZadDownloadCanvas;
+const browserSave=async({filename,data})=>{await ZadDownloadBlob(data instanceof Blob?data:new Blob([data]),filename||'download')};
+let dlNS={save:browserSave};
+const dlReady=(window.claude&&window.claude.use)?window.claude.use('downloads').then(d=>{if(d&&d.save)dlNS=d;else dlNS={save:browserSave}}).catch(()=>{dlNS={save:browserSave}}):Promise.resolve();
 const dlMsg=$('#dlMsg');
 $$('.dlc').forEach(b=>b.onclick=async()=>{const k=b.dataset.k,em=b.querySelector('em');if(b.getAttribute('aria-busy')==='true')return;
   b.setAttribute('aria-busy','true');em.textContent='جارٍ التجهيز…';dlMsg.textContent='';
@@ -5233,9 +5291,10 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('
   const loadXLSX=()=>loadScript(()=>window.XLSX,'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
   const toBlob=(cv,type,q)=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('img')),type,q));
   const pdfOf=cvs=>{const d=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4',compress:true});cvs.forEach((u,i)=>{if(i)d.addPage('a4','landscape');d.addImage(u,'JPEG',0,0,841.89,595.28)});return d.output('blob')};
-  async function saveOne(btn,ext){const t=btn.textContent;btn.textContent='جارٍ التجهيز…';$('#ceMsg').textContent='';try{await dlReady;if(!dlNS){$('#ceMsg').textContent='التحميل غير متاح في هذا العرض. افتح الصفحة في المتصفح.';return}await draw();const cv=$('#ceCv');let data;
-      if(ext==='png')data=await toBlob(cv,'image/png');else{await loadPDF();data=pdfOf([cv.toDataURL('image/jpeg',.95)])}
-      await dlNS.save({filename:safe($('#ceName').value)+'.'+ext,data});btn.textContent='تم ✓'}catch(e){btn.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}finally{setTimeout(()=>btn.textContent=t,1800)}}
+  async function saveOne(btn,ext){const t=btn.textContent;btn.textContent='جارٍ التجهيز…';$('#ceMsg').textContent='';try{await draw();const cv=$('#ceCv');
+      if(ext==='png'){await ZadDownloadCanvas(cv,safe($('#ceName').value)+'.png')}
+      else{await dlReady;if(!dlNS){$('#ceMsg').textContent='التحميل غير متاح في هذا العرض. افتح الصفحة في المتصفح.';return}await loadPDF();await dlNS.save({filename:safe($('#ceName').value)+'.'+ext,data:pdfOf([cv.toDataURL('image/jpeg',.95)])})}
+      btn.textContent='تم ✓'}catch(e){btn.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}finally{setTimeout(()=>btn.textContent=t,1800)}}
   /* ---- bulk ---- */
   const FEM=/^(الأستاذة|الاستاذة|أ\.?\s*د\.?ة|الدكتورة|د\.ة|المهندسة|م\.ة|السيدة|الأخت|الطالبة|المعلمة|المتطوعة|الشيخة)/;
   const gOf=(v,name)=>{v=(v||'').trim();if(/نسا|أنث|انث|^ن$|^f/i.test(v))return'f';if(/رجا|ذكر|^م$|^m/i.test(v))return'm';return FEM.test((name||'').trim())?'f':g};
@@ -5402,10 +5461,10 @@ const CONDO=(()=>{const CT={ink:'#4B4B4B',pill:'#4B4B4B'};const BG='assets/condo
   async function draw(){await ready();render($('#coCv').getContext('2d'));$('#coWarn').hidden=!warn;$('#coNV').textContent=Math.round(SN*100);$('#coTV').textContent=Math.round(ST*100)}
   const safe=n=>(n.trim()||'دون اسم').replace(/[\/\\:*?"<>|]/g,'-');
   const loadPDF=()=>window.jspdf?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)});
-  async function save(btn,ext){const t=btn.textContent;btn.textContent='جارٍ التجهيز…';$('#coMsg').textContent='';try{await dlReady;if(!dlNS){$('#coMsg').textContent='التحميل غير متاح في هذا العرض. افتح الصفحة في المتصفح.';return}await draw();const cv=$('#coCv');let data;
-      if(ext==='png')data=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
-      else{await loadPDF();const d=new jspdf.jsPDF({orientation:'portrait',unit:'pt',format:[595.28,842.1]});d.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',0,0,595.28,842.1);data=d.output('blob')}
-      await dlNS.save({filename:'تعزية - '+safe($('#coTo').value)+'.'+ext,data});btn.textContent='تم ✓'}catch(e){btn.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}finally{setTimeout(()=>btn.textContent=t,1800)}}
+  async function save(btn,ext){const t=btn.textContent;btn.textContent='جارٍ التجهيز…';$('#coMsg').textContent='';try{await draw();const cv=$('#coCv');
+      if(ext==='png'){await ZadDownloadCanvas(cv,'تعزية - '+safe($('#coTo').value)+'.png')}
+      else{await dlReady;if(!dlNS){$('#coMsg').textContent='التحميل غير متاح في هذا العرض. افتح الصفحة في المتصفح.';return}await loadPDF();const d=new jspdf.jsPDF({orientation:'portrait',unit:'pt',format:[595.28,842.1]});d.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',0,0,595.28,842.1);await dlNS.save({filename:'تعزية - '+safe($('#coTo').value)+'.'+ext,data:d.output('blob')})}
+      btn.textContent='تم ✓'}catch(e){btn.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}finally{setTimeout(()=>btn.textContent=t,1800)}}
   function setG(v){g=v;$$('#coG button').forEach(b=>{const on=b.dataset.g===g;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});auto();draw()}
   function init(){if(started)return;started=true;
     const tvRow=$('#coTV').closest('.cesz');if(tvRow)tvRow.hidden=true;
@@ -5716,11 +5775,8 @@ const WELCOME=(()=>{
   /* رسم مؤجل لإطار واحد لكل تحديث شاشة أثناء السحب والتمرير */
   function queue(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(base)render($('#wbCv').getContext('2d'),'auto');zv()})}
   function setEnabled(on){['#wbZoom','#wbX','#wbY'].forEach(id=>$(id).disabled=!on);$('#wbCv').classList.toggle('wb-drag',on)}
-  const toBlob=cv=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
   async function save(btn){const t=btn.textContent;btn.disabled=true;btn.textContent='جارٍ التجهيز…';$('#wbMsg').textContent='';
-    try{await dlReady;if(!dlNS){$('#wbMsg').textContent='التحميل غير متاح في هذا العرض. افتح الصفحة في المتصفح.';return}
-      await slot.wait();await draw();const data=await toBlob($('#wbCv'));
-      await dlNS.save({filename:'عودا-حميدا-جمعية-الزاد.png',data});btn.textContent='تم التحميل'}
+    try{await slot.wait();await draw();await ZadDownloadCanvas($('#wbCv'),'عودا-حميدا-جمعية-الزاد.png');btn.textContent='تم التحميل'}
     catch(e){btn.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}
     finally{setTimeout(()=>{btn.textContent=t;btn.disabled=false},1800)}}
   function bindDrag(){const cv=$('#wbCv');let d=null;
@@ -5874,12 +5930,9 @@ const NEWBORN=(()=>{
     S.bless=TXT[baby].bless;$i('nbBless').value=S.bless;draw()}
   function resetTexts(){S.title=TXT[baby].title;S.bless=TXT[baby].bless;S.sig=SIG;S.name=NAME[mode];
     $i('nbTitle').value=S.title;$i('nbBless').value=S.bless;$i('nbSig').value=S.sig;$i('nbName').value=S.name;draw()}
-  const toBlob=cv=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
   const fileName=()=>(baby==='f'?'تهنئة-مولودة':'تهنئة-مولود')+'-جمعية-الزاد.png';
   async function save(btn){const t=btn.textContent;btn.disabled=true;btn.textContent='جارٍ التجهيز…';$i('nbMsg').textContent='';
-    try{await dlReady;if(!dlNS){$i('nbMsg').textContent='التحميل غير متاح في هذا العرض. افتح الصفحة في المتصفح.';return}
-      if(photoMode())await slot.wait();await draw();const data=await toBlob($i('nbCv'));
-      await dlNS.save({filename:fileName(),data});btn.textContent='تم التحميل'}
+    try{if(photoMode())await slot.wait();await draw();await ZadDownloadCanvas($i('nbCv'),fileName());btn.textContent='تم التحميل'}
     catch(e){btn.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}
     finally{setTimeout(()=>{btn.textContent=t;btn.disabled=false},1800)}}
   function bindDrag(){const cv=$i('nbCv');let d=null;
@@ -6002,12 +6055,9 @@ const PROFCERT=(()=>{
     ['greet','det','wish'].forEach(k=>{if(S[k]===TXT[old][k]||!String(S[k]).trim())S[k]=TXT[mode][k]});
     $i('pcNameL').textContent=mode==='m'?'اسم الموظف':'اسم الموظفة';$i('pcName').setAttribute('aria-label',$i('pcNameL').textContent);syncInputs();draw()}
   function resetTexts(){S.greet=TXT[mode].greet;S.det=TXT[mode].det;S.wish=TXT[mode].wish;S.name=NAME;syncInputs();draw()}
-  const toBlob=cv=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
   const fileName=()=>(mode==='f'?'شهادة-مهنية-نسائي':'شهادة-مهنية-رجالي')+'-جمعية-الزاد.png';
   async function save(btn){const t=btn.textContent;btn.disabled=true;btn.textContent='جارٍ التجهيز…';$i('pcMsg').textContent='';
-    try{await dlReady;if(!dlNS){$i('pcMsg').textContent='التحميل غير متاح في هذا العرض. افتح الصفحة في المتصفح.';return}
-      await slot.wait();await draw(true);const data=await toBlob($i('pcCv'));await draw(false);
-      await dlNS.save({filename:fileName(),data});btn.textContent='تم التحميل'}
+    try{await slot.wait();await draw(true);await ZadDownloadCanvas($i('pcCv'),fileName());await draw(false);btn.textContent='تم التحميل'}
     catch(e){btn.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}
     finally{setTimeout(()=>{btn.textContent=t;btn.disabled=false},1800)}}
   function bindDrag(){const cv=$i('pcCv');let d=null;
@@ -10218,11 +10268,14 @@ window.ZadChat = (() => {
         }
       } catch (e) { saved = false; }
       if (!saved) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = filename;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (typeof ZadDownloadBlob === 'function') { await ZadDownloadBlob(blob, filename); }
+        else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = filename;
+          document.body.appendChild(a); a.click();
+          setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 60000);
+        }
       }
       return true;
     } catch (e) { return false; }
