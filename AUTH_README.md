@@ -87,7 +87,7 @@ userDepartments: {
 
 ## Department permissions for the IT developer
 
-Map each employee’s Outlook email in `AUTH_CONFIG.userDepartments` to a department/section id from `departmentPermissions` (`dept-care`, `sec-care`, `sec-empower`, `sec-growth`, `dept-comm`, `sec-media`, `sec-pr`, `sec-fundraising`, `dept-solidarity`, `sec-community`, `sec-volunteer`, `dept-admin`, `sec-it`, `dept-finance`, `dept-thameen`). Use `'*'` for a supervisor who should see every department. This mapping overrides the login-screen dropdown once Entra sign-in is live. Shared general sections stay visible to every signed-in user; media specialist tools stay under `sec-media` only. Unauthorized `#dept-*` / `#sec-*` (and media tool) hashes redirect to `#chat`.
+Map each employee’s Outlook email in `AUTH_CONFIG.userDepartments` to a department/section id from `departmentPermissions` (`dept-care`, `sec-care`, `sec-empower`, `dept-growth`, `dept-comm`, `sec-media`, `sec-pr`, `sec-fundraising`, `dept-solidarity`, `sec-community`, `sec-volunteer`, `dept-admin`, `sec-it`, `dept-finance`, `dept-thameen`). Use `'*'` for a supervisor who should see every department. This mapping overrides the login-screen dropdown once Entra sign-in is live. Shared general sections stay visible to every signed-in user; media specialist tools stay under `sec-media` only. Unauthorized `#dept-*` / `#sec-*` (and media tool) hashes redirect to `#chat`.
 
 ## صلاحية قسم الإعلام الكاملة (`fullAccessScopes`)
 
