@@ -737,8 +737,8 @@ body.paused .tile *{animation-play-state:paused!important}
 .zfx-w select{width:100%}.zfx{display:grid;gap:12px}.zfx>summary{cursor:pointer}.zfx>.btn{justify-self:start;margin-top:4px}
 #v-welcome-back #wbTitle{font-family:"Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif;font-size:18px;line-height:1.7}
 #v-newborn .cewrap{grid-template-columns:minmax(0,1fr) minmax(280px,1fr)}
-@media (max-width:860px){#v-newborn .cewrap{grid-template-columns:1fr}}
-#v-newborn .cestage{max-width:520px;width:100%;justify-self:center}
+#v-newborn .cestage{max-width:390px;width:100%;justify-self:center}
+@media (max-width:860px){#v-newborn .cewrap{grid-template-columns:1fr}#v-newborn .cestage{max-width:240px}}
 #v-newborn #nbCv{width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--zad-gray-l);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);background:#fff;touch-action:pan-y}
 #v-newborn #nbCv.wb-drag{cursor:grab;touch-action:none}
 #v-newborn #nbCv.wb-drag.on{cursor:grabbing}
@@ -3093,7 +3093,7 @@ body.menu-open .hdr{visibility:hidden}
         <div id="nbFx"></div>
         <p class="dlnote" id="nbHint">قبل رفع الصورة يظهر الإطار بلون الزاد العنابي. يمكنك بعد الرفع سحب الصورة داخل المعاينة لضبط موضعها.</p>
       </div>
-      <p class="dlnote" id="nbFNote" hidden>الصيغة النسائية بدون صورة، لذلك أُخفيت أدوات الصورة.</p>
+      <p class="dlnote" id="nbFNote" hidden>في الصيغة النسائية تظهر صورة رمزية للمولود داخل الإطار بدل الصورة الشخصية.</p>
       <div class="icacts"><button class="btn pri" id="nbPng" type="button">تحميل التصميم (PNG)</button></div>
       <p class="dlnote" id="nbMsg" role="status"></p>
     </div>
@@ -5275,7 +5275,7 @@ window.WELCOME=WELCOME;
    كل النصوص والإطار القوسي والشريط المتدرج تُرسم برمجيًا بخط «Itf Huwiya Arabic».
    صيغتان: رجالي (بصورة الموظف داخل الإطار القوسي عبر ZadPhotoFX) ونسائي (بدون صورة وبتوزيع رأسي متوازن). */
 const NEWBORN=(()=>{
-  const BASE='assets/newborn-base.png',W=1080,H=1920;
+  const BASE='assets/newborn-base.png',FEM='assets/newborn-female.jpg',W=1080,H=1920;
   const FONT='"Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif';
   const C={burg:'#941A41',gold:'#E6B022',gray:'#928888',body:'#6E6E6E',orange:'#D06E2E'};
   /* حدود رأس الصورة الوردي والتذييل (مقيسة من التصميم الأصلي) */
@@ -5291,14 +5291,14 @@ const NEWBORN=(()=>{
   const WDEF={title:700,name:500,bless:400,sig:400};
   /* المواضع في الصيغة الرجالية (الخط الأساسي لكل سطر) */
   const L={titleBase:1112,band:{dy:-4,h:15},pill:{x:156,y:1188,w:780,h:129,r:34},blessBase:1462,blessPitch:72,sigGap:98};
-  let base=null,started=false,zoom=1,px=50,py=50,raf=0,TX=null;
+  let base=null,femImg=null,started=false,zoom=1,px=50,py=50,raf=0,TX=null;
   let mode='m',baby='m',scale=1;
   const S={name:NAME.m,title:TXT.m.title,bless:TXT.m.bless,sig:SIG};
   const $i=id=>document.getElementById(id);
   const slot=ZadPhotoFX.createSlot({prefix:'nb',
     onChange:()=>queue(),onDraw:()=>draw(),
     onPhoto:has=>{zoom=1;px=50;py=50;$i('nbZoom').value=100;$i('nbX').value=50;$i('nbY').value=50;setEnabled(has);draw()}});
-  async function ready(){if(!base)base=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=BASE});
+  async function ready(){if(!base)base=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=BASE});if(!femImg)femImg=await new Promise(ok=>{const m=new Image();m.onload=()=>ok(m);m.onerror=()=>ok(null);m.src=FEM});
     const w=TX&&TX.weight();const ws=w?[w]:[WDEF.title,WDEF.name,WDEF.bless];
     try{await Promise.all(ws.map(v=>document.fonts.load(v+' 60px "Itf Huwiya Arabic"',S.title+S.name+S.bless)))}catch(e){}}
   const wt=k=>(TX&&TX.weight())||WDEF[k];
@@ -5334,21 +5334,13 @@ const NEWBORN=(()=>{
       x.fillStyle=C.gold;x.fillRect(sx+sw+14,sb-ss*1.05,6,ss*1.3)}
     x.restore()}
   /* q='full' للتصدير والحالة المستقرة، 'auto' للسحب الحي */
-  /* أيقونة الصورة الشخصية الدائرية داخل القوس للصيغة النسائية بلون أغمق قليلًا من عنابي الزاد */
+  /* صورة رمزية (يد المولود) داخل القوس للصيغة النسائية بإطار أبيض */
   function drawFemaleAvatar(x){
-    const cx=DOME.x+DOME.w/2,cy=DOME.y+DOME.h/2+10,R=132,col='#6E1130';
-    x.save();domePath(x);x.fillStyle=C.burg;x.fill();
-    /* دائرة الإطار الخارجية */
-    x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.lineWidth=16;x.strokeStyle=col;x.stroke();
-    /* قصّ داخلي ليتطابق قوس الكتفين مع انحناء الدائرة مثل الأيقونة المرجعية */
-    x.save();x.beginPath();x.arc(cx,cy,R-15,0,Math.PI*2);x.clip();
-    x.fillStyle=col;
-    /* الرأس */
-    x.beginPath();x.arc(cx,cy-30,44,0,Math.PI*2);x.fill();
-    /* الكتفان */
-    x.beginPath();x.ellipse(cx,cy+96,86,68,0,0,Math.PI*2);x.fill();
+    x.save();domePath(x);x.clip();
+    if(femImg){x.imageSmoothingQuality='high';x.drawImage(femImg,DOME.x,DOME.y,DOME.w,DOME.h)}
+    else{x.fillStyle=C.burg;x.fillRect(DOME.x,DOME.y,DOME.w,DOME.h)}
     x.restore();
-    domePath(x);x.lineWidth=DOME.bw;x.strokeStyle=C.gray;x.stroke();x.restore()}
+    x.save();domePath(x);x.lineWidth=DOME.bw;x.strokeStyle='#FFFFFF';x.stroke();x.restore()}
   function render(x,q){x.clearRect(0,0,W,H);x.drawImage(base,0,0,W,H);
     if(!photoMode()){drawFemaleAvatar(x)}
     else{const Sr=slot.src();
