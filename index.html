@@ -1389,6 +1389,16 @@ body:has(#menu:not([hidden])) button.auth-logout { display: none !important; }
 .zad-save-hint{margin:0;font-size:14px;line-height:1.75;color:#444;text-align:center}
 .zad-save-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .zad-save-acts .btn{flex:1 1 140px;text-align:center}
+
+.zad-dl-progress{position:fixed;inset:auto 0 0 0;z-index:10040;display:grid;place-items:center;padding:0 16px calc(22px + env(safe-area-inset-bottom,0px));pointer-events:none;direction:rtl}
+.zad-dl-card{width:min(220px,92vw);background:rgba(255,255,255,.96);border:1px solid #EAEAEA;border-radius:24px;box-shadow:0 16px 40px -24px rgba(31,33,32,.45);padding:16px 18px 14px;display:grid;justify-items:center;gap:8px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.zad-dl-ring{width:72px;height:72px;display:block}
+.zad-dl-track{stroke:#EAEAEA}
+.zad-dl-val{stroke-dasharray:188.5;stroke-dashoffset:188.5;transition:stroke-dashoffset .25s ease}
+.zad-dl-pct{margin-top:-50px;margin-bottom:10px;font-size:15px;font-weight:700;color:#941A41;font-variant-numeric:tabular-nums lining-nums;unicode-bidi:isolate;line-height:1;min-height:1em}
+.zad-dl-bar{width:100%;height:4px;background:#EFEFEF;border-radius:999px;overflow:hidden}
+.zad-dl-bar>i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(270deg,#951A41 45%,#C3663C 100%);transition:width .25s ease}
+.zad-dl-msg{margin:2px 0 0;font-size:13px;line-height:1.5;color:#444;text-align:center}
 </style>
 <style id="zad-chat-css">
 /* ===== المساعد الذكي لجمعية الزاد ===== */
@@ -4256,6 +4266,39 @@ function ZadMimeOf(filename,blob){
   return ({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',pdf:'application/pdf',zip:'application/zip',svg:'image/svg+xml',csv:'text/csv',md:'text/markdown',ttf:'font/ttf',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext])||'application/octet-stream';
 }
 function ZadEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let zadDlTimer=0;
+function ZadProgressShow(){
+  let el=document.getElementById('zadDlProgress');
+  if(!el){
+    el=document.createElement('div');
+    el.id='zadDlProgress';el.className='zad-dl-progress';
+    el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.setAttribute('aria-atomic','true');
+    el.innerHTML='<div class="zad-dl-card"><svg class="zad-dl-ring" viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="zadDlGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#951A41"/><stop offset="100%" stop-color="#C3663C"/></linearGradient></defs><circle class="zad-dl-track" cx="36" cy="36" r="30" fill="none" stroke-width="5"/><circle class="zad-dl-val" cx="36" cy="36" r="30" fill="none" stroke="url(#zadDlGrad)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 36 36)"/></svg><b class="zad-dl-pct">0%</b><div class="zad-dl-bar"><i></i></div><p class="zad-dl-msg">جاري تجهيز الملف</p></div>';
+    document.body.appendChild(el);
+  }
+  el.hidden=false;ZadProgressSet(0,false);
+}
+function ZadProgressSet(pct,done){
+  pct=Math.max(0,Math.min(100,Math.round(Number(pct)||0)));
+  const el=document.getElementById('zadDlProgress');if(!el)return;
+  const C=2*Math.PI*30, ring=el.querySelector('.zad-dl-val'), bar=el.querySelector('.zad-dl-bar>i'), lab=el.querySelector('.zad-dl-pct'), msg=el.querySelector('.zad-dl-msg');
+  if(ring)ring.style.strokeDashoffset=String(C*(1-pct/100));
+  if(bar)bar.style.width=pct+'%';
+  if(lab)lab.textContent=pct+'%';
+  if(msg)msg.textContent=(done||pct>=100)?'تم تجهيز الملف':'جاري تجهيز الملف';
+  el.setAttribute('aria-valuenow',String(pct));
+}
+function ZadProgressPulse(){
+  if(zadDlTimer)clearInterval(zadDlTimer);
+  let p=8;
+  zadDlTimer=setInterval(()=>{p=Math.min(90,p+(90-p)*0.09+0.6);ZadProgressSet(p,false)},80);
+}
+function ZadProgressHide(now){
+  if(zadDlTimer){clearInterval(zadDlTimer);zadDlTimer=0}
+  const el=document.getElementById('zadDlProgress');if(!el)return;
+  const hide=()=>{if(el.parentNode)el.remove()};
+  if(now)hide();else setTimeout(hide,800);
+}
 function ZadCanvasToFileSync(canvas,filename){
   const dataUrl=canvas.toDataURL('image/png');
   const bin=atob((dataUrl.split(',')[1]||''));
@@ -4269,6 +4312,7 @@ function ZadCanShareFile(file){
   try{return typeof navigator.share==='function'&&typeof File==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch(e){return false}
 }
 function ZadShowIOSSaveModal({filename,file,blob,dataUrl}){
+  ZadProgressHide(true);
   const prev=document.getElementById('zadSaveModal');if(prev)prev.remove();
   const isImg=!!(blob&&/^image\//.test(blob.type)||/\.(png|jpe?g|gif|webp)$/i.test(filename||''));
   const url=dataUrl||URL.createObjectURL(blob);
@@ -4297,10 +4341,11 @@ function ZadShareFileNow(file,filename,blob,dataUrl){
   if(ZadCanShareFile(file)){
     try{
       const p=navigator.share({files:[file],title:filename});
-      if(p&&p.then)return p.catch(err=>{
-        if(err&&err.name==='AbortError')return;
+      if(p&&p.then)return p.then(()=>ZadProgressHide()).catch(err=>{
+        if(err&&err.name==='AbortError'){ZadProgressHide();return}
         ZadShowIOSSaveModal({filename,file,blob,dataUrl});
       });
+      ZadProgressHide();
       return Promise.resolve();
     }catch(e){ZadShowIOSSaveModal({filename,file,blob,dataUrl});return Promise.resolve()}
   }
@@ -4327,30 +4372,37 @@ async function ZadDownloadBlob(blob,filename){
   const type=ZadMimeOf(filename,blob);
   if(type&&blob.type!==type)blob=new Blob([blob],{type});
   if(ZadIsIOS()){
+    ZadProgressSet(100,true);
     const file=typeof File==='function'?new File([blob],filename,{type:type||'application/octet-stream'}):null;
     if(file)return ZadShareFileNow(file,filename,blob,null);
     ZadShowIOSSaveModal({filename,file:null,blob,dataUrl:null});
     return;
   }
+  ZadProgressSet(100,true);
   if(ZadIsAndroidWebView()&&typeof navigator.share==='function'&&typeof File==='function'){
     const file=new File([blob],filename,{type:type||'application/octet-stream'});
     let can=false;try{can=typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch(e){}
-    if(can){try{await navigator.share({files:[file],title:filename});return}catch(err){if(err&&err.name==='AbortError')return}}
+    if(can){try{await navigator.share({files:[file],title:filename});ZadProgressHide();return}catch(err){if(err&&err.name==='AbortError'){ZadProgressHide();return}}}
   }
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
   a.href=url;a.download=filename;a.rel='noopener';a.style.display='none';
   document.body.appendChild(a);a.click();
   setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},60000);
+  ZadProgressHide();
 }
 function ZadDownloadCanvas(canvas,filename){
   if(!filename)filename='design.png';
   if(!/\.png$/i.test(filename))filename+='.png';
+  ZadProgressShow();
   if(ZadIsIOS()){
+    ZadProgressSet(15,false);
     const packed=ZadCanvasToFileSync(canvas,filename);
+    ZadProgressSet(100,true);
     return ZadShareFileNow(packed.file,filename,packed.blob,packed.dataUrl);
   }
-  return ZadCanvasToBlob(canvas).then(blob=>ZadDownloadBlob(blob,filename));
+  ZadProgressPulse();
+  return ZadCanvasToBlob(canvas).then(blob=>{ZadProgressSet(100,true);return ZadDownloadBlob(blob,filename)}).catch(err=>{ZadProgressHide(true);throw err});
 }
 window.ZadIsIOS=ZadIsIOS;window.ZadIsAndroidWebView=ZadIsAndroidWebView;window.ZadDownloadBlob=ZadDownloadBlob;window.ZadDownloadCanvas=ZadDownloadCanvas;window.ZadShowIOSSaveModal=ZadShowIOSSaveModal;
 const browserSave=async({filename,data})=>{await ZadDownloadBlob(data instanceof Blob?data:new Blob([data]),filename||'download')};
