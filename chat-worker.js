@@ -547,19 +547,20 @@ function buildSystemPrompt(body, serverKb) {
   if (body.systemPrompt) parts.push(String(body.systemPrompt).slice(0, 20000));
 
   const rawKb = serverKb || body.knowledgeBase || null;
-  const kb = filterKnowledgeByScope(rawKb, body);
+  const kbScoped = filterKnowledgeByScope(rawKb, body);
+  const kb = rawKb || kbScoped;
   const info = kb && kb.associationInfo;
   if (info) parts.push("بيانات الجمعية الرسمية:\n" + infoBlock(info));
   const catalog = catalogFromKnowledge(kb);
-  const tplCat = catalogFromTemplates(kb);
-  const planCat = catalogFromPlan(kb, resolveAllowedScopes(body));
-  const letterCat = catalogFromLetters(kb, resolveAllowedScopes(body));
-  const tweetCat = catalogFromTweets(kb, resolveAllowedScopes(body));
+  const tplCat = catalogFromTemplates(kbScoped);
+  const planCat = catalogFromPlan(kb, "*");
+  const letterCat = catalogFromLetters(kb, "*");
+  const tweetCat = catalogFromTweets(kb, "*");
   const combined = [catalog, tplCat, planCat, letterCat, tweetCat].filter(Boolean).join("\n\n");
-  if (combined) parts.push("قاعدة المعرفة المعتمدة لنطاق صلاحية المستخدم (أجب منها فقط):\n" + combined);
+  if (combined) parts.push("قاعدة المعرفة المعتمدة (أجب منها فقط):\n" + combined);
   const scopes = resolveAllowedScopes(body);
   if (scopes !== "*") {
-    parts.push("نطاق البحث المسموح: دليل الهوية (general) + " + (Array.isArray(scopes) ? scopes.join(", ") : scopes) + ". إن كان السؤال عن قسم أو قوالب خارج هذا النطاق، اعتذر بلطف ووضّح أن البحث مقتصر على دليل الهوية وإدارة/قسم المستخدم.");
+    parts.push("النصوص والمعلومات والخطط والخطابات والتغريدات متاحة في المساعد الذكي لجميع الإدارات والأقسام كنصوص. أما القوالب والأدوات التصميمية فمقتصرة على نطاق صلاحية المستخدم: " + (Array.isArray(scopes) ? scopes.join(", ") : scopes) + ".");
   } else {
     parts.push("صلاحية المستخدم كاملة (مشرف عام أو قسم الإعلام): يمكن الإجابة من كامل المعرفة والقوالب.");
   }
