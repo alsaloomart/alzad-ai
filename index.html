@@ -745,8 +745,18 @@ body.paused .tile *{animation-play-state:paused!important}
 #v-newborn .cectl input[type=range]:disabled{opacity:.45}
 #v-newborn .cectl .btn:disabled{opacity:.5;cursor:default}
 #v-newborn .tgl.off{opacity:.5;cursor:default}
-#v-newborn #nbPopMsg[hidden],#v-newborn #nbBgMsg[hidden],#v-newborn #nbFNote[hidden],#v-newborn #nbPhotoTop[hidden],#v-newborn .nbphoto[hidden],#v-newborn .nbbox[hidden]{display:none}
+#v-newborn #nbPopMsg[hidden],#v-newborn #nbBgMsg[hidden],#v-newborn #nbFNote[hidden],#v-newborn #nbPhotoTop[hidden],#v-newborn #nbGradSpanRow[hidden],#v-newborn .nbphoto[hidden],#v-newborn .nbbox[hidden]{display:none}
 #v-newborn .nbrow{display:grid;gap:6px}
+#v-newborn #nbPhotoTop{display:grid;gap:8px}
+#v-newborn .nbgrad{display:grid;gap:8px}
+#v-newborn .nbgrad .cpl{font-size:13px;font-weight:700;color:var(--zad-gray-d)}
+#v-newborn .nbgrad .seg{flex-wrap:nowrap;gap:4px;background:#F2F2F2;border:1px solid #E5E5E5;border-radius:14px;padding:3px}
+#v-newborn .nbgrad .seg button{flex:1;min-width:0;padding:7px 6px;font-size:13px;line-height:1.3;background:transparent;border:0;color:var(--zad-gray-d)}
+#v-newborn .nbgrad .seg button[aria-pressed=true]{background:var(--zad-burgundy);color:#fff}
+#v-newborn .nbgrad .mlf b{font-variant-numeric:tabular-nums lining-nums;unicode-bidi:isolate;display:inline-block;min-width:3ch;text-align:center}
+@media (max-width:420px){#v-newborn .nbgrad .seg{flex-wrap:wrap}#v-newborn .nbgrad .seg button{flex:1 1 calc(50% - 4px)}}
+:root.zdark #v-newborn .nbgrad .seg,:root[data-zt=dark] #v-newborn .nbgrad .seg,:root[data-zt=auto][data-theme=dark] #v-newborn .nbgrad .seg{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
+:root.zdark #v-newborn .nbgrad .seg button,:root[data-zt=dark] #v-newborn .nbgrad .seg button,:root[data-zt=auto][data-theme=dark] #v-newborn .nbgrad .seg button{color:#fff}
 #v-newborn .nbphoto{display:grid;gap:12px}
 #v-newborn .nbbox{display:grid;gap:12px;border:1px solid var(--zad-gray-l);border-radius:16px;padding:12px}
 #v-newborn .nbbox input,#v-newborn .nbbox textarea,#v-newborn #nbName{font-family:"Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif}
@@ -892,6 +902,11 @@ body.home .themebtn{top:calc(env(safe-area-inset-top,0px) + 14px)}
 .tgl input:focus-visible+.knob{outline:2px solid var(--zad-burgundy);outline-offset:2px}
 .tgl b{display:block;font-size:14px;color:var(--zad-burgundy)}
 .tgl small{display:block;font-size:12px;color:var(--zad-gray-d)}
+.phtgls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.phtgls .tgl{margin:0;min-width:0}
+.phtgls .tgl b{font-size:13px;line-height:1.35}
+.phtgls .dlnote{grid-column:1/-1;margin:0}
+@media (max-width:420px){.phtgls{grid-template-columns:1fr}}
 .cnpresets{display:flex;flex-wrap:wrap;gap:6px}
 .cnpresets button{border:1px solid var(--zad-gray-l);background:var(--zad-white);border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer;color:var(--zad-gray-d)}
 .cnpresets button:hover{border-color:var(--zad-burgundy);color:var(--zad-burgundy)}
@@ -3060,6 +3075,12 @@ body.menu-open .hdr{visibility:hidden}
         <label class="stup"><input type="file" id="wbFile" accept="image/*"><span class="btn pri">رفع صورة الموظف</span></label>
         <button class="btn" id="wbRemove" type="button" disabled>إزالة الصورة</button>
       </div>
+      <div class="phtgls">
+        <label class="tgl off" id="wbBgT"><input type="checkbox" id="wbBg" disabled><span class="knob" aria-hidden="true"></span><span><b>تفريغ الخلفية</b></span></label>
+        <label class="tgl off" id="wbPopT"><input type="checkbox" id="wbPop" disabled><span class="knob" aria-hidden="true"></span><span><b>بروز الرأس فوق الإطار</b></span></label>
+        <p class="dlnote" id="wbBgMsg" role="status" hidden></p>
+        <p class="dlnote" id="wbPopMsg" role="status" hidden></p>
+      </div>
       <div class="icacts"><button class="btn" id="wbTitleBtn" type="button" aria-expanded="false" aria-controls="wbTitleBox">تغيير العنوان</button></div>
       <div class="wbtbox" id="wbTitleBox" hidden>
         <label class="mlf"><span>نص العنوان (سطر أو سطرين، وحتى ثلاثة أسطر)</span><textarea id="wbTitle" rows="2" dir="rtl" lang="ar" placeholder="اكتب العنوان (سطر أو سطرين)" aria-label="نص العنوان"></textarea></label>
@@ -3067,10 +3088,6 @@ body.menu-open .hdr{visibility:hidden}
         <div id="wbTW"></div>
         <div class="icacts"><button class="btn" id="wbTReset" type="button">استعادة النص الأصلي</button></div>
       </div>
-      <label class="tgl off" id="wbBgT"><input type="checkbox" id="wbBg" disabled><span class="knob" aria-hidden="true"></span><span><b>تفريغ الخلفية</b></span></label>
-      <p class="dlnote" id="wbBgMsg" role="status" hidden></p>
-      <label class="tgl off" id="wbPopT"><input type="checkbox" id="wbPop" disabled><span class="knob" aria-hidden="true"></span><span><b>بروز الرأس فوق الإطار</b></span></label>
-      <p class="dlnote" id="wbPopMsg" role="status" hidden></p>
       <label class="mlf"><span>التكبير <b id="wbZV">100</b>٪</span><input type="range" id="wbZoom" min="100" max="300" step="1" value="100" disabled aria-label="تكبير الصورة"></label>
       <label class="mlf"><span>الموضع الأفقي</span><input type="range" id="wbX" min="0" max="100" step="1" value="50" disabled aria-label="الموضع الأفقي للصورة"></label>
       <label class="mlf"><span>الموضع الرأسي</span><input type="range" id="wbY" min="0" max="100" step="1" value="50" disabled aria-label="الموضع الرأسي للصورة"></label>
@@ -3089,18 +3106,26 @@ body.menu-open .hdr{visibility:hidden}
     <div class="cestage"><canvas id="nbCv" width="1080" height="1920" aria-label="معاينة قالب تهنئة مولود"></canvas></div>
     <div class="cectl">
       <div class="nbrow"><span class="cpl">صيغة القالب</span><div class="seg" id="nbMode" role="radiogroup" aria-label="صيغة القالب"><button type="button" data-m="m" role="radio" aria-pressed="true" aria-checked="true">رجالي</button><button type="button" data-m="f" role="radio" aria-pressed="false" aria-checked="false">نسائي</button></div></div>
-      <div class="icacts" id="nbPhotoTop">
-        <label class="stup"><input type="file" id="nbFile" accept="image/*"><span class="btn pri">رفع صورة الموظف</span></label>
-        <button class="btn" id="nbRemove" type="button" disabled>إزالة الصورة</button>
+      <div id="nbPhotoTop">
+        <div class="icacts">
+          <label class="stup"><input type="file" id="nbFile" accept="image/*"><span class="btn pri">رفع صورة الموظف</span></label>
+          <button class="btn" id="nbRemove" type="button" disabled>إزالة الصورة</button>
+        </div>
+        <div class="phtgls">
+          <label class="tgl off" id="nbBgT"><input type="checkbox" id="nbBg" disabled><span class="knob" aria-hidden="true"></span><span><b>تفريغ الخلفية</b></span></label>
+          <label class="tgl off" id="nbPopT"><input type="checkbox" id="nbPop" disabled><span class="knob" aria-hidden="true"></span><span><b>بروز الرأس فوق الإطار</b></span></label>
+          <p class="dlnote" id="nbBgMsg" role="status" hidden></p>
+          <p class="dlnote" id="nbPopMsg" role="status" hidden></p>
+        </div>
+        <div class="nbgrad" id="nbGradBox">
+          <div class="nbrow"><span class="cpl">تدرج خلفية الصورة</span><div class="seg" id="nbGradDir" role="radiogroup" aria-label="تدرج خلفية الصورة"><button type="button" data-g="top" role="radio" aria-pressed="true" aria-checked="true">من الأعلى</button><button type="button" data-g="bottom" role="radio" aria-pressed="false" aria-checked="false">من الأسفل</button><button type="button" data-g="solid" role="radio" aria-pressed="false" aria-checked="false">عنابي سادة</button></div></div>
+          <label class="mlf" id="nbGradSpanRow"><span>امتداد التدرج <b id="nbGradSV">58</b>٪</span><input type="range" id="nbGradSpan" min="20" max="100" step="1" value="58" aria-label="امتداد التدرج"></label>
+        </div>
       </div>
       <p class="dlnote" id="nbFNote" hidden>في الصيغة النسائية تظهر صورة رمزية للمولود داخل الإطار بدل الصورة الشخصية.</p>
       <label class="mlf"><span id="nbNameL">اسم الموظف</span><input type="text" id="nbName" dir="rtl" lang="ar" aria-label="اسم الموظف"></label>
       <div class="nbrow"><span class="cpl">صياغة التهنئة</span><div class="seg" id="nbBaby" role="radiogroup" aria-label="صياغة التهنئة"><button type="button" data-b="m" role="radio" aria-pressed="true" aria-checked="true">صياغة مولود</button><button type="button" data-b="f" role="radio" aria-pressed="false" aria-checked="false">صياغة مولودة</button></div></div>
       <div class="nbphoto" id="nbPhoto">
-        <label class="tgl off" id="nbBgT"><input type="checkbox" id="nbBg" disabled><span class="knob" aria-hidden="true"></span><span><b>تفريغ الخلفية</b></span></label>
-        <p class="dlnote" id="nbBgMsg" role="status" hidden></p>
-        <label class="tgl off" id="nbPopT"><input type="checkbox" id="nbPop" disabled><span class="knob" aria-hidden="true"></span><span><b>بروز الرأس فوق الإطار</b></span></label>
-        <p class="dlnote" id="nbPopMsg" role="status" hidden></p>
         <label class="mlf"><span>التكبير <b id="nbZV">100</b>٪</span><input type="range" id="nbZoom" min="100" max="300" step="1" value="100" disabled aria-label="تكبير الصورة"></label>
         <label class="mlf"><span>تحريك أفقي</span><input type="range" id="nbX" min="0" max="100" step="1" value="50" disabled aria-label="تحريك الصورة أفقيًا"></label>
         <label class="mlf"><span>تحريك عمودي</span><input type="range" id="nbY" min="0" max="100" step="1" value="50" disabled aria-label="تحريك الصورة عموديًا"></label>
@@ -5372,7 +5397,7 @@ const NEWBORN=(()=>{
   /* المواضع في الصيغة الرجالية (الخط الأساسي لكل سطر) */
   const L={titleBase:1112,band:{dy:-4,h:15},pill:{x:156,y:1188,w:780,h:129,r:34},blessBase:1462,blessPitch:72,sigGap:98};
   let base=null,femImg=null,started=false,zoom=1,px=50,py=50,raf=0,TX=null;
-  let mode='m',baby='m',scale=1;
+  let mode='m',baby='m',scale=1,gradDir='top',gradSpan=.58;
   const S={name:NAME.m,title:TXT.m.title,bless:TXT.m.bless,sig:SIG};
   const $i=id=>document.getElementById(id);
   const slot=ZadPhotoFX.createSlot({prefix:'nb',
@@ -5385,6 +5410,11 @@ const NEWBORN=(()=>{
   const photoMode=()=>mode==='m';
   function domePath(x){const R=DOME.w/2,cx=DOME.x+R,cy=DOME.y+R,xr=DOME.x+DOME.w,yb=DOME.y+DOME.h,rb=DOME.rb;
     x.beginPath();x.moveTo(DOME.x,cy);x.arc(cx,cy,R,Math.PI,0);x.lineTo(xr,yb-rb);x.arcTo(xr,yb,xr-rb,yb,rb);x.lineTo(DOME.x+rb,yb);x.arcTo(DOME.x,yb,DOME.x,yb-rb,rb);x.closePath()}
+  /* تدرّج خلفية القبة: من الأعلى (افتراضي) أو من الأسفل بوقفات أصفر الزاد النحاسي، أو عنابي سادة. امتداد التدرج يضبط مدى وصول الأصفر */
+  const GRAD_STOPS=[[0,'#941A41'],[.417,'#941A41'],[.5,'#971E41'],[.583,'#9E2A3F'],[.667,'#A6373E'],[.75,'#AC433F'],[.833,'#B44F3D'],[.917,'#B95C3D'],[1,'#C4693D']];
+  function domeGrad(x){if(gradDir==='solid')return '#941A41';
+    const y0=DOME.y,y1=DOME.y+DOME.h,g=gradDir==='bottom'?x.createLinearGradient(0,y0,0,y1):x.createLinearGradient(0,y1,0,y0);
+    const hold=Math.max(0,1-gradSpan);GRAD_STOPS.forEach(([t,c])=>{const u=t<=.417?(t/.417)*hold:hold+(t-.417)/.583*(1-hold);g.addColorStop(Math.min(1,Math.max(0,u)),c)});return g}
   function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
   function geom(src,pop){const P=pop?POP:0,ew=DOME.w,eh=DOME.h+P,ey=DOME.y-P,sw=src.width,sh=src.height;
     const sc=Math.max(ew/sw,eh/sh)*zoom,dw=sw*sc,dh=sh*sc,fx=Math.max(0,dw-ew),fy=Math.max(0,dh-eh);
@@ -5424,19 +5454,20 @@ const NEWBORN=(()=>{
   function render(x,q){x.clearRect(0,0,W,H);x.drawImage(base,0,0,W,H);
     if(!photoMode()){drawFemaleAvatar(x)}
     else{const Sr=slot.src();
-      if(!Sr){domePath(x);x.fillStyle=C.burg;x.fill()}
+      if(!Sr){domePath(x);x.fillStyle=domeGrad(x);x.fill()}
       else{const st=slot.state(),g=geom(Sr,st.pop),Ly=slot.layers(q||'full'),useBg=st.bg&&Ly.cut;x.imageSmoothingQuality='high';
-        x.save();domePath(x);x.clip();x.fillStyle=useBg?C.burg:'#FFFFFF';x.fillRect(DOME.x,DOME.y,DOME.w,DOME.h);x.drawImage(useBg?Ly.cut:Ly.src,g.dx,g.dy,g.dw,g.dh);x.restore();
-        x.save();domePath(x);x.lineWidth=DOME.bw;x.strokeStyle=C.gray;x.stroke();x.restore();
+        x.save();domePath(x);x.clip();x.fillStyle=(useBg||st.pop)?domeGrad(x):'#FFFFFF';x.fillRect(DOME.x,DOME.y,DOME.w,DOME.h);x.drawImage(useBg?Ly.cut:Ly.src,g.dx,g.dy,g.dw,g.dh);x.restore();
+        x.save();domePath(x);x.lineWidth=DOME.bw;x.strokeStyle='#FFFFFF';x.stroke();x.restore();
         /* طبقة البروز فوق الإطار: الشخص مفصولًا عن خلفيته وبتعديل الألوان نفسه، من أعلى اللوحة حتى أعلى القوس بقليل */
         if(st.pop&&Ly.cut){x.save();x.beginPath();x.rect(DOME.x-DOME.bw,0,DOME.w+DOME.bw*2,DOME.y+OVER);x.clip();x.drawImage(Ly.cut,g.dx,g.dy,g.dw,g.dh);x.restore()}}
-      if(!Sr){x.save();domePath(x);x.lineWidth=DOME.bw;x.strokeStyle=C.gray;x.stroke();x.restore()}}
+      if(!Sr){x.save();domePath(x);x.lineWidth=DOME.bw;x.strokeStyle='#FFFFFF';x.stroke();x.restore()}}
     drawTexts(x)}
   const zv=()=>{$i('nbZV').textContent=Math.round(zoom*100)};
   async function draw(){await ready();if(raf){cancelAnimationFrame(raf);raf=0}render($i('nbCv').getContext('2d'),'full');zv()}
   function queue(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(base)render($i('nbCv').getContext('2d'),'auto');zv()})}
   function setEnabled(on){['nbZoom','nbX','nbY'].forEach(id=>$i(id).disabled=!on);$i('nbCv').classList.toggle('wb-drag',on&&photoMode())}
   const segSet=(id,attr,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>{const on=b.dataset[attr]===v;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});
+  function setGradDir(g){gradDir=g==='bottom'?'bottom':g==='solid'?'solid':'top';segSet('nbGradDir','g',gradDir);$i('nbGradSpanRow').hidden=gradDir==='solid';draw()}
   function setMode(m){mode=m==='f'?'f':'m';segSet('nbMode','m',mode);
     if(S.name===NAME.m||S.name===NAME.f||!S.name.trim()){S.name=NAME[mode];$i('nbName').value=S.name}
     $i('nbNameL').textContent=mode==='m'?'اسم الموظف':'اسم الموظفة';$i('nbName').setAttribute('aria-label',$i('nbNameL').textContent);
@@ -5472,13 +5503,15 @@ const NEWBORN=(()=>{
     const sz=$i('nbSize');sz.oninput=()=>{scale=+sz.value/100;$i('nbSV').textContent=sz.value;draw()};
     TX=ZadTextFX.panel({orig:true,before:$i('nbPhoto'),adopt:[$i('nbSizeRow')],onChange:()=>draw(),onReset:()=>{scale=1;sz.value=100;$i('nbSV').textContent='100'}});
     document.querySelectorAll('#nbMode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+    document.querySelectorAll('#nbGradDir button').forEach(b=>b.onclick=()=>setGradDir(b.dataset.g));
+    const gs=$i('nbGradSpan');gs.oninput=()=>{gradSpan=Math.min(1,Math.max(.2,+gs.value/100));$i('nbGradSV').textContent=gs.value;draw()};
     document.querySelectorAll('#nbBaby button').forEach(b=>b.onclick=()=>setBaby(b.dataset.b));
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>draw());
     $i('nbZoom').oninput=e=>{zoom=+e.target.value/100;queue()};
     $i('nbX').oninput=e=>{px=+e.target.value;queue()};$i('nbY').oninput=e=>{py=+e.target.value;queue()};
     $i('nbPng').onclick=e=>save(e.currentTarget);bindDrag();setEnabled(false);draw()}
   return{init,draw,setMode,setBaby,DOME,slot,TXT,NAME,fileName,
-    state:()=>({...slot.state(),mode,baby,scale,texts:{...S},weight:TX&&TX.weight(),zoom,px,py,geom:curGeom(),layout:layout()})}})();
+    state:()=>({...slot.state(),mode,baby,scale,gradDir,gradSpan,texts:{...S},weight:TX&&TX.weight(),zoom,px,py,geom:curGeom(),layout:layout()})}})();
 window.NEWBORN=NEWBORN;
 
 /* side menu */
