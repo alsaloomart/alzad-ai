@@ -674,8 +674,8 @@ body.paused .tile *{animation-play-state:paused!important}
 .mgrp .msub{font-size:12px;color:#928888;padding:6px 12px 0}
 .mgrp a.sub{padding-inline-start:24px}
 .cewrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:18px;align-items:start}
-@media (max-width:860px){.cewrap{grid-template-columns:1fr}}
 .cestage{display:grid;gap:8px;position:sticky;top:12px}
+@media (max-width:860px){.cewrap{grid-template-columns:1fr}.cestage,.mlstage{position:static}}
 #ceCv{width:100%;height:auto;border-radius:14px;border:1px solid var(--zad-gray-l);box-shadow:0 10px 30px -18px rgba(0,0,0,.35);background:#fff}
 .cewarn{margin:0;color:var(--zad-burgundy);font-size:13px;font-weight:700}
 .cectl{display:grid;gap:12px;border:1px solid var(--zad-gray-l);border-radius:24px;padding:18px}
@@ -3070,7 +3070,7 @@ body.menu-open .hdr{visibility:hidden}
     <div class="cestage"><canvas id="nbCv" width="1080" height="1920" aria-label="معاينة قالب تهنئة مولود"></canvas></div>
     <div class="cectl">
       <div class="nbrow"><span class="cpl">صيغة القالب</span><div class="seg" id="nbMode" role="radiogroup" aria-label="صيغة القالب"><button type="button" data-m="m" role="radio" aria-pressed="true" aria-checked="true">رجالي (بصورة الموظف)</button><button type="button" data-m="f" role="radio" aria-pressed="false" aria-checked="false">نسائي (بدون صورة)</button></div></div>
-      <div class="nbrow"><span class="cpl">جنس المولود</span><div class="seg" id="nbBaby" role="radiogroup" aria-label="جنس المولود"><button type="button" data-b="m" role="radio" aria-pressed="true" aria-checked="true">مولود</button><button type="button" data-b="f" role="radio" aria-pressed="false" aria-checked="false">مولودة</button></div></div>
+      <div class="nbrow"><span class="cpl">صياغة التهنئة</span><div class="seg" id="nbBaby" role="radiogroup" aria-label="صياغة التهنئة"><button type="button" data-b="m" role="radio" aria-pressed="true" aria-checked="true">صياغة مولود</button><button type="button" data-b="f" role="radio" aria-pressed="false" aria-checked="false">صياغة مولودة</button></div></div>
       <label class="mlf"><span id="nbNameL">اسم الموظف</span><input type="text" id="nbName" dir="rtl" lang="ar" aria-label="اسم الموظف"></label>
       <div class="icacts"><button class="btn" id="nbTextBtn" type="button" aria-expanded="false" aria-controls="nbTextBox">تغيير النصوص</button></div>
       <div class="nbbox" id="nbTextBox" hidden>
@@ -5283,8 +5283,8 @@ const NEWBORN=(()=>{
   /* الإطار القوسي: أعلاه نصف دائرة، وأسفله زوايا مستديرة */
   const DOME={x:328,y:543,w:424,h:441,rb:72,bw:6};
   const POP=Math.round(DOME.h*.3),OVER=Math.round(DOME.w*.18);
-  const TXT={m:{title:'تهنئة مولود',bless:'بارك الله لكم في الموهوب وشكرتم\nالواهب وبلغ أشده، ورزقتم بره'},
-             f:{title:'تهنئة مولودة',bless:'بارك الله لكم في الموهوبة وشكرتم\nالواهب وبلغ أشدها، ورزقتم برها'}};
+  const TXT={m:{title:'تهنئة مولود',bless:'بارك الله لكم في الموهوب وشكرتم\nالواهب وبـــلغ أشـــده، ورزقـــتم بـــره'},
+             f:{title:'تهنئة مولودة',bless:'بارك الله لكم في الموهوبة وشكرتم\nالواهب وبــلغ أشــدها، ورزقــتم بـرها'}};
   const NAME={m:'أ. عبدالله بن عبدالرحمن القعير',f:'أ. سارة بنت محمد العبدالله'};
   const SIG='الموارد البشرية';
   /* الأوزان الأصلية لكل عنصر (عند اختيار «الأصلي» في سماكة النص) */
@@ -5315,8 +5315,8 @@ const NEWBORN=(()=>{
   function fit(x,ls,w,size,max){let s=size;const f=v=>{x.font=`${w} ${v}px ${FONT}`;return Math.max(0,...ls.map(l=>x.measureText(l).width))};while(s>14&&f(s)>max)s--;x.font=`${w} ${s}px ${FONT}`;return s}
   /* مواضع الكتلة النصية: في الصيغة النسائية تُزاح الكتلة كاملة لتتوسط المساحة البيضاء بين رأس الصورة والتذييل */
   function layout(){const bl=lines(S.bless),n=Math.max(1,bl.length),pitch=L.blessPitch*scale;
-    const sigBase=L.blessBase+(n-1)*pitch+L.sigGap*scale;const top=L.titleBase-62*scale,bottom=sigBase+8;
-    let d=0;if(!photoMode())d=Math.round((HDR_B+FOOT_T)/2-(top+bottom)/2);return{d,bl,pitch,sigBase}}
+    const sigBase=L.blessBase+(n-1)*pitch+L.sigGap*scale;
+    return{d:0,bl,pitch,sigBase}}
   function drawTexts(x){const Y=layout(),d=Y.d;x.save();x.direction='rtl';x.textBaseline='alphabetic';
     /* العنوان وتحته الخط الذهبي */
     const tl=lines(S.title).join(' ');if(tl){const ts=fit(x,[tl],wt('title'),Math.round(80*scale),900);const tw=x.measureText(tl).width,tb=L.titleBase+d;
@@ -5334,8 +5334,24 @@ const NEWBORN=(()=>{
       x.fillStyle=C.gold;x.fillRect(sx+sw+14,sb-ss*1.05,6,ss*1.3)}
     x.restore()}
   /* q='full' للتصدير والحالة المستقرة، 'auto' للسحب الحي */
+  /* أيقونة الصورة الشخصية الدائرية داخل القوس للصيغة النسائية بلون أغمق قليلًا من عنابي الزاد */
+  function drawFemaleAvatar(x){
+    const cx=DOME.x+DOME.w/2,cy=DOME.y+DOME.h/2+10,R=132,col='#6E1130';
+    x.save();domePath(x);x.fillStyle=C.burg;x.fill();
+    /* دائرة الإطار الخارجية */
+    x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.lineWidth=16;x.strokeStyle=col;x.stroke();
+    /* قصّ داخلي ليتطابق قوس الكتفين مع انحناء الدائرة مثل الأيقونة المرجعية */
+    x.save();x.beginPath();x.arc(cx,cy,R-15,0,Math.PI*2);x.clip();
+    x.fillStyle=col;
+    /* الرأس */
+    x.beginPath();x.arc(cx,cy-30,44,0,Math.PI*2);x.fill();
+    /* الكتفان */
+    x.beginPath();x.ellipse(cx,cy+96,86,68,0,0,Math.PI*2);x.fill();
+    x.restore();
+    domePath(x);x.lineWidth=DOME.bw;x.strokeStyle=C.gray;x.stroke();x.restore()}
   function render(x,q){x.clearRect(0,0,W,H);x.drawImage(base,0,0,W,H);
-    if(photoMode()){const Sr=slot.src();
+    if(!photoMode()){drawFemaleAvatar(x)}
+    else{const Sr=slot.src();
       if(!Sr){domePath(x);x.fillStyle=C.burg;x.fill()}
       else{const g=geom(Sr,slot.state().pop),Ly=slot.layers(q||'full');x.imageSmoothingQuality='high';
         x.save();domePath(x);x.clip();x.fillStyle='#FFFFFF';x.fillRect(DOME.x,DOME.y,DOME.w,DOME.h);x.drawImage(Ly.src,g.dx,g.dy,g.dw,g.dh);x.restore();
@@ -5355,9 +5371,8 @@ const NEWBORN=(()=>{
     $i('nbPhoto').hidden=!photoMode();$i('nbFNote').hidden=photoMode();setEnabled(slot.has());draw()}
   /* جنس المولود: يحدّث العنوان والتهنئة تلقائيًا ما لم يكتب المستخدم نصًا خاصًا */
   function setBaby(b){baby=b==='f'?'f':'m';segSet('nbBaby','b',baby);
-    const isDef=(k,v)=>v===TXT.m[k]||v===TXT.f[k]||!String(v).trim();
-    if(isDef('title',S.title)){S.title=TXT[baby].title;$i('nbTitle').value=S.title}
-    if(isDef('bless',S.bless)){S.bless=TXT[baby].bless;$i('nbBless').value=S.bless}draw()}
+    S.title=TXT[baby].title;$i('nbTitle').value=S.title;
+    S.bless=TXT[baby].bless;$i('nbBless').value=S.bless;draw()}
   function resetTexts(){S.title=TXT[baby].title;S.bless=TXT[baby].bless;S.sig=SIG;S.name=NAME[mode];
     $i('nbTitle').value=S.title;$i('nbBless').value=S.bless;$i('nbSig').value=S.sig;$i('nbName').value=S.name;draw()}
   const toBlob=cv=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
