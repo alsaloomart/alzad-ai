@@ -730,6 +730,14 @@ body.paused .tile *{animation-play-state:paused!important}
 #v-welcome-back .cectl .btn:disabled{opacity:.5;cursor:default}
 #v-welcome-back .tgl.off{opacity:.5;cursor:default}
 #v-welcome-back #wbPopMsg[hidden]{display:none}
+.pfx{border:1px solid var(--zad-gray-l);border-radius:14px;padding:8px 12px;background:var(--zad-white)}
+.pfx summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--zad-gray-d)}
+.pfx[open]{display:grid;gap:10px}
+.pfx .pfxb{display:grid;gap:10px;margin-top:8px}
+.pfx.off summary{opacity:.5}
+.pfx .mlf b{color:var(--zad-gray-d);font-variant-numeric:tabular-nums;unicode-bidi:isolate;display:inline-block;min-width:3ch;text-align:center}
+.pfx .mlf input[type=range]:disabled{opacity:.45}
+.pfx .btn:disabled{opacity:.5;cursor:default}
 #v-condo #coCv{max-height:80vh;width:auto;max-width:100%;justify-self:center}
 
 .hdr{position:relative;background:linear-gradient(270deg,#951A41 45%,#C3663C 100%);color:#fff;margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);overflow:hidden}
@@ -3018,6 +3026,7 @@ body.menu-open .hdr{visibility:hidden}
       <label class="mlf"><span>التكبير <b id="wbZV">100</b>٪</span><input type="range" id="wbZoom" min="100" max="300" step="1" value="100" disabled aria-label="تكبير الصورة"></label>
       <label class="mlf"><span>الموضع الأفقي</span><input type="range" id="wbX" min="0" max="100" step="1" value="50" disabled aria-label="الموضع الأفقي للصورة"></label>
       <label class="mlf"><span>الموضع الرأسي</span><input type="range" id="wbY" min="0" max="100" step="1" value="50" disabled aria-label="الموضع الرأسي للصورة"></label>
+      <div id="wbFx"></div>
       <p class="dlnote" id="wbHint">يمكنك أيضًا سحب الصورة داخل المعاينة لضبط موضعها.</p>
       <div class="icacts"><button class="btn pri" id="wbPng" type="button">تحميل التصميم (PNG)</button></div>
       <p class="dlnote" id="wbMsg" role="status"></p>
@@ -4905,35 +4914,19 @@ const CONDO=(()=>{const CT={ink:'#4B4B4B',pill:'#4B4B4B'};const BG='assets/condo
   return{init}})();
 
 /* welcome back (employee photo) template */
-const WELCOME=(()=>{
-  const BASE='assets/welcome-back-base.png';
-  /* مقاسات الإطار العنابي في القالب (بكسل، 1920×1080) */
-  const FR={x:1108,y:334,w:562,h:562,r:78};
-  const BAR={x:1095,y:448,w:27,h:298,c:'#E8B120'};
-  /* بروز الرأس: مساحة إضافية فوق الإطار (30% من ارتفاعه) ومنطقة تداخل داخل الإطار لمنع أي خط فاصل */
-  const POP=Math.round(FR.h*.3),OVER=90,MAXSRC=2000;
+/* ===== ZadPhotoFX: المحرك المشترك لقوالب صور الموظفين =====
+   1) فصل الشخص عن الخلفية لبروز الرأس (PNG شفاف، ثم MediaPipe، ثم مطابقة لون الحواف)
+   2) تعديل الإضاءة والظلال والتباين والتشبع بالمعالجة نفسها على الصورة وعلى طبقة البروز
+   3) لوحة التحكم ومحدد الصورة وتخزين الطبقات المعدّلة مؤقتًا
+   أي قالب جديد فيه صورة موظف يستعمل ZadPhotoFX.createSlot ويرسم طبقتي src وcut فقط. */
+const ZadPhotoFX=(()=>{
+  const MAXSRC=2000,WORK=1100;
   const MP_VER='0.10.14',MP_BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+MP_VER;
   const MP_MODEL='https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
-  let base=null,img=null,src=null,cut=null,cutFor=null,segP=null,engine='',segRuns=0,pop=false,started=false,zoom=1,px=50,py=50,raf=0,mpSeg=null;
-  const ST={force:''};
-  async function ready(){if(!base)base=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=BASE})}
-  function rr(x,a,b,w,h,r){x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
-  function geom(){const P=pop?POP:0,ew=FR.w,eh=FR.h+P,ey=FR.y-P;const W=src.width,H=src.height;
-    const sc=Math.max(ew/W,eh/H)*zoom;const dw=W*sc,dh=H*sc,fx=Math.max(0,dw-ew),fy=Math.max(0,dh-eh);
-    return{dw,dh,fx,fy,dx:FR.x-fx*px/100,dy:ey-fy*py/100}}
-  function render(x){
-    x.clearRect(0,0,1920,1080);x.drawImage(base,0,0,1920,1080);
-    if(!src)return;const g=geom();x.imageSmoothingQuality='high';
-    /* طبقة البروز: الشخص مفصولًا عن خلفيته بالتحويل نفسه تمامًا، من أعلى اللوحة حتى داخل الإطار بقليل (تداخل يمنع أي خط فاصل) */
-    if(pop&&cut&&cutFor===src){x.save();x.beginPath();x.rect(FR.x,0,FR.w,FR.y+OVER);x.clip();x.drawImage(cut,g.dx,g.dy,g.dw,g.dh);x.restore()}
-    /* الصورة الأصلية داخل الإطار المستدير فوقها، فيبقى ما داخل الإطار كما هو تمامًا وتلتحم الحواف المستديرة دون هالة */
-    x.save();x.beginPath();rr(x,FR.x,FR.y,FR.w,FR.h,FR.r);x.clip();x.drawImage(src,g.dx,g.dy,g.dw,g.dh);x.restore();
-    x.fillStyle=BAR.c;x.fillRect(BAR.x,BAR.y,BAR.w,BAR.h)}
-  async function draw(){await ready();if(raf){cancelAnimationFrame(raf);raf=0}render($('#wbCv').getContext('2d'));$('#wbZV').textContent=Math.round(zoom*100)}
-  /* رسم مؤجل لإطار واحد لكل تحديث شاشة أثناء السحب والتمرير */
-  function queue(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(base)render($('#wbCv').getContext('2d'));$('#wbZV').textContent=Math.round(zoom*100)})}
+  const ST={force:''};let mpSeg=null;
+  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 
-  /* ===== فصل الشخص عن الخلفية ===== */
+  /* ---------- فصل الشخص عن الخلفية ---------- */
   const sstep=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
   function blurA(A,w,h,r){ /* تنعيم خفيف لحافة القناع (صندوقي مزدوج ≈ غاوسي) */
     const T=new Float32Array(A.length);for(let pass=0;pass<2;pass++){
@@ -4941,25 +4934,25 @@ const WELCOME=(()=>{
       for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=T[Math.min(h-1,Math.max(0,y))*w+x];for(let y=0;y<h;y++){A[y*w+x]=s/(2*r+1);s+=T[Math.min(h-1,y+r+1)*w+x]-T[Math.max(0,y-r)*w+x]}}}
     return A}
   /* يحوّل قناعًا بأي دقة إلى صورة مقصوصة بدقة الصورة المصدر */
-  function applyMask(mask,mw,mh,lo,hi){const W=src.width,H=src.height;
-    const mc=document.createElement('canvas');mc.width=mw;mc.height=mh;const mx=mc.getContext('2d');const id=mx.createImageData(mw,mh);
+  function applyMask(src,mask,mw,mh,lo,hi){const W=src.width,H=src.height;
+    const mc=mk(mw,mh);const mx=mc.getContext('2d');const id=mx.createImageData(mw,mh);
     for(let i=0;i<mw*mh;i++){const v=Math.round(Math.min(1,Math.max(0,mask[i]))*255);id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=255;id.data[i*4+3]=v}mx.putImageData(id,0,0);
-    const uc=document.createElement('canvas');uc.width=W;uc.height=H;const ux=uc.getContext('2d');ux.imageSmoothingEnabled=true;ux.imageSmoothingQuality='high';ux.drawImage(mc,0,0,W,H);
+    const uc=mk(W,H);const ux=uc.getContext('2d');ux.imageSmoothingEnabled=true;ux.imageSmoothingQuality='high';ux.drawImage(mc,0,0,W,H);
     const up=ux.getImageData(0,0,W,H).data;const A=new Float32Array(W*H);for(let i=0;i<W*H;i++)A[i]=sstep(lo,hi,up[i*4+3]/255);
     const fr=Math.max(1,Math.round(Math.max(W,H)/1400));blurA(A,W,H,fr);
-    const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d');ox.drawImage(src,0,0);
+    const out=mk(W,H);const ox=out.getContext('2d');ox.drawImage(src,0,0);
     const d=ox.getImageData(0,0,W,H);for(let i=0;i<W*H;i++)d.data[i*4+3]=Math.round(d.data[i*4+3]*A[i]);ox.putImageData(d,0,0);return out}
   /* الأولوية 1: صورة شفافة جاهزة */
-  function transparentCut(){const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data;let n=0,t=0;
+  function transparentCut(src){const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data;let n=0,t=0;
     const chk=(x,y)=>{n++;if(d[(y*W+x)*4+3]<240)t++};for(let x=0;x<W;x+=2){chk(x,0);chk(x,H-1)}for(let y=0;y<H;y+=2){chk(0,y);chk(W-1,y)}
     return t/n>=.03?src:null}
   /* الأولوية 2: MediaPipe (يُحمَّل عند أول تفعيل فقط) */
-  async function mediapipeCut(){
+  async function mediapipeCut(src){
     if(!mpSeg){const to=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms));
       const V=await Promise.race([import(MP_BASE+'/vision_bundle.mjs'),to(15000)]);
       const files=await V.FilesetResolver.forVisionTasks(MP_BASE+'/wasm');
       mpSeg=await Promise.race([V.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetPath:MP_MODEL,delegate:'CPU'},runningMode:'IMAGE',outputCategoryMask:false,outputConfidenceMasks:true}),to(20000)])}
-    const W=src.width,H=src.height,k=Math.min(1,1024/Math.max(W,H));const ic=document.createElement('canvas');ic.width=Math.round(W*k);ic.height=Math.round(H*k);ic.getContext('2d').drawImage(src,0,0,ic.width,ic.height);
+    const W=src.width,H=src.height,k=Math.min(1,1024/Math.max(W,H));const ic=mk(Math.round(W*k),Math.round(H*k));ic.getContext('2d').drawImage(src,0,0,ic.width,ic.height);
     const res=mpSeg.segment(ic);const ms=res.confidenceMasks||[];if(!ms.length)throw new Error('nomask');
     const m0=ms[0],mw=m0.width,mh=m0.height;let f=m0.getAsFloat32Array().slice();
     /* النموذج متعدد الفئات: القناع الأول للخلفية، فنعكسه. وللنموذج الأحادي نتحقق من الحواف */
@@ -4968,8 +4961,8 @@ const WELCOME=(()=>{
     let sum=0;for(let i=0;i<f.length;i++)sum+=f[i];if(sum/f.length<.02)throw new Error('empty');
     return{M:f,w:mw,h:mh}}
   /* الأولوية 3: مطابقة لون الخلفية من الحواف (دون أي مكتبة) */
-  function studioMask(){const W=src.width,H=src.height,k=Math.min(1,720/Math.max(W,H)),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k));
-    const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');cx.drawImage(src,0,0,w,h);const d=cx.getImageData(0,0,w,h).data,N=w*h;
+  function studioMask(src){const W=src.width,H=src.height,k=Math.min(1,720/Math.max(W,H)),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k));
+    const c=mk(w,h);const cx=c.getContext('2d');cx.drawImage(src,0,0,w,h);const d=cx.getImageData(0,0,w,h).data,N=w*h;
     const L=new Float32Array(N),A=new Float32Array(N),B=new Float32Array(N);
     const lin=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)},fl=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
     for(let i=0;i<N;i++){const r=lin(d[i*4]),g=lin(d[i*4+1]),b=lin(d[i*4+2]);const X=fl((r*.4124+g*.3576+b*.1805)/.95047),Y=fl(r*.2126+g*.7152+b*.0722),Z=fl((r*.0193+g*.1192+b*.9505)/1.08883);L[i]=116*Y-16;A[i]=500*(X-Y);B[i]=200*(Y-Z)}
@@ -4995,9 +4988,9 @@ const WELCOME=(()=>{
     let ok=0;seeds.forEach(q=>{if(dR[q]<TB)ok++});let nb=0;for(let i=0;i<N;i++)nb+=bg[i];
     return{M,w,h,plain:ok/seeds.length>=.85&&nb/N>=.15}}
   /* يعيد قناعًا إلى مقاس آخر بتنعيم ثنائي الخط */
-  function resample(m,mw,mh,w,h){const c=document.createElement('canvas');c.width=mw;c.height=mh;const x=c.getContext('2d'),id=x.createImageData(mw,mh);
+  function resample(m,mw,mh,w,h){const c=mk(mw,mh);const x=c.getContext('2d'),id=x.createImageData(mw,mh);
     for(let i=0;i<mw*mh;i++){id.data[i*4+3]=Math.round(Math.min(1,Math.max(0,m[i]))*255)}x.putImageData(id,0,0);
-    const o=document.createElement('canvas');o.width=w;o.height=h;const ox=o.getContext('2d');ox.imageSmoothingQuality='high';ox.drawImage(c,0,0,w,h);
+    const o=mk(w,h);const ox=o.getContext('2d');ox.imageSmoothingQuality='high';ox.drawImage(c,0,0,w,h);
     const d=ox.getImageData(0,0,w,h).data,r=new Float32Array(w*h);for(let i=0;i<w*h;i++)r[i]=d[i*4+3]/255;return r}
   /* دمج: قناع MediaPipe أساس، وفي صور الاستوديو السادة نكمّله بمطابقة اللون قرب الشخص فقط (أطراف الشماغ والعقال) */
   function mergeMasks(mp,st){const w=st.w,h=st.h,a=resample(mp.M,mp.w,mp.h,w,h);if(!st.plain)return{M:a,w,h,refined:false};
@@ -5005,54 +4998,157 @@ const WELCOME=(()=>{
     /* إذا احتوى قناع اللون على الشخص كما حدده MediaPipe (90% فأكثر) نعتمده كاملًا لأنه أدق في الخلفيات السادة */
     let mpN=0,both=0;for(let i=0;i<w*h;i++){if(a[i]>.5){mpN++;if(st.M[i]>.5)both++}}const full=mpN>0&&both/mpN>=.9;
     const M=new Float32Array(w*h);for(let i=0;i<w*h;i++)M[i]=Math.max(a[i],full||near[i]>1e-3?st.M[i]:0);return{M,w,h,refined:true}}
-  async function segment(){if(cut&&cutFor===src)return;const s=src;segRuns++;let out=null;
-    if(ST.force!=='fallback'&&ST.force!=='mediapipe'){out=transparentCut();if(out)engine='transparent-png'}
-    if(!out&&ST.force!=='fallback'){try{const mp=await mediapipeCut();let st=null;try{st=studioMask()}catch(e){}
-        if(st){const m=mergeMasks(mp,st);out=applyMask(m.M,m.w,m.h,.32,.72);engine=m.refined?'mediapipe-selfie-multiclass+studio-refine':'mediapipe-selfie-multiclass'}
-        else{out=applyMask(mp.M,mp.w,mp.h,.32,.72);engine='mediapipe-selfie-multiclass'}}
+  /* يعيد {cut,engine}: الشخص مقصوصًا بدقة الصورة المصدر نفسها */
+  async function segment(src){let out=null,engine='';const force=ST.force;
+    if(force!=='fallback'&&force!=='mediapipe'){out=transparentCut(src);if(out)engine='transparent-png'}
+    if(!out&&force!=='fallback'){try{const mp=await mediapipeCut(src);let st=null;try{st=studioMask(src)}catch(e){}
+        if(st){const m=mergeMasks(mp,st);out=applyMask(src,m.M,m.w,m.h,.32,.72);engine=m.refined?'mediapipe-selfie-multiclass+studio-refine':'mediapipe-selfie-multiclass'}
+        else{out=applyMask(src,mp.M,mp.w,mp.h,.32,.72);engine='mediapipe-selfie-multiclass'}}
       catch(e){console.warn('MediaPipe unavailable, using built-in matting:',e&&e.message)}}
-    if(!out){const st=studioMask();out=applyMask(st.M,st.w,st.h,.3,.8);engine='builtin-matting'}
-    if(s===src){cut=out;cutFor=s}}
-  function popMsg(t){const m=$('#wbPopMsg');m.textContent=t||'';m.hidden=!t}
-  async function setPop(on){pop=!!on&&!!src;$('#wbPop').checked=pop;
-    if(!pop){popMsg('');queue();return}
-    if(!(cut&&cutFor===src)){popMsg('جارٍ فصل الخلفية تلقائيًا…');queue();
-      segP=segment().catch(e=>{console.error(e);pop=false;$('#wbPop').checked=false;popMsg('');$('#wbMsg').textContent='تعذّر فصل الخلفية في هذه الصورة. جرّب صورة بخلفية سادة.'}).finally(()=>{segP=null});await segP;if(!pop)return}
-    popMsg('البروز مفعّل. حرّك الموضع الرأسي أو اسحب الصورة لضبط ارتفاع الرأس فوق الإطار.');draw()}
+    if(!out){const st=studioMask(src);out=applyMask(src,st.M,st.w,st.h,.3,.8);engine='builtin-matting'}
+    return{cut:out,engine}}
 
-  function setEnabled(on){['#wbZoom','#wbX','#wbY','#wbRemove','#wbPop'].forEach(id=>$(id).disabled=!on);$('#wbCv').classList.toggle('wb-drag',on);$('#wbPopT').classList.toggle('off',!on)}
-  function setPhoto(m){img=m;cut=null;cutFor=null;engine='';
-    if(m){const k=Math.min(1,MAXSRC/Math.max(m.naturalWidth,m.naturalHeight));src=document.createElement('canvas');src.width=Math.max(1,Math.round(m.naturalWidth*k));src.height=Math.max(1,Math.round(m.naturalHeight*k));const sx=src.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(m,0,0,src.width,src.height)}else src=null;
-    zoom=1;px=50;py=50;$('#wbZoom').value=100;$('#wbX').value=50;$('#wbY').value=50;setEnabled(!!m);
-    const keep=pop&&!!m;pop=false;$('#wbPop').checked=false;popMsg('');draw();if(keep)setPop(true)}
-  function loadFile(f){if(!f)return;if(!/^image\//.test(f.type)){$('#wbMsg').textContent='اختر ملف صورة صالحًا.';return}
-    const u=URL.createObjectURL(f),m=new Image();
-    m.onload=()=>{URL.revokeObjectURL(u);$('#wbMsg').textContent='';setPhoto(m)};
-    m.onerror=()=>{URL.revokeObjectURL(u);$('#wbMsg').textContent='تعذّرت قراءة الصورة. جرّب صورة أخرى.'};m.src=u}
+  /* ---------- تعديل الإضاءة والألوان ---------- */
+  const KEYS=['b','s','c','v'];
+  const RANGE={b:[-50,50],s:[-50,50],c:[-50,50],v:[-100,100]};
+  const LABEL={b:'الإضاءة',s:'الظلال',c:'التباين',v:'التشبع اللوني'};
+  const neutral=()=>({b:0,s:0,c:0,v:0});
+  const isNeutral=p=>!p||(!p.b&&!p.s&&!p.c&&!p.v);
+  const keyOf=p=>p.b+'|'+p.s+'|'+p.c+'|'+p.v;
+  const fmt=n=>n>0?'+'+n:String(n);
+  /* الترتيب: الإضاءة (منحنى جاما يحفظ الأسود والأبيض)، ثم الظلال (كسب لوغاريتمي يتلاشى نحو الإضاءات العالية)، ثم التباين (منحنى S)، ثم التشبع */
+  function lutBright(b){const L=new Uint8ClampedArray(256),g=Math.pow(2,-b/60);for(let i=0;i<256;i++)L[i]=Math.round(255*Math.pow(i/255,g));return L}
+  function lutContrast(c){const L=new Uint8ClampedArray(256),a=c/50;
+    for(let i=0;i<256;i++){const v=i/255;let o;if(a>=0)o=v+a*(v*v*(3-2*v)-v);else o=.5+(v-.5)*(1+.6*a);L[i]=Math.round(255*o)}return L}
+  /* ظلال: كسب يعتمد على سطوع البكسل؛ ثابت في العتمة العميقة وفي الإضاءات العالية، ويؤثر في المناطق المظلمة والمتوسطة الظل */
+  function gainShadow(s){const G=new Float32Array(256),k=s/50*1.25;for(let i=0;i<256;i++){const l=i/255,w=1-sstep(.05,.62,l);G[i]=Math.pow(2,k*w)}return G}
+  /* يعيد لوحة جديدة بالتحويل نفسه على RGB مع الإبقاء على قناة الشفافية كما هي */
+  function applyTone(cv,p,maxSide){
+    let W=cv.width,H=cv.height;if(maxSide&&Math.max(W,H)>maxSide){const k=maxSide/Math.max(W,H);W=Math.max(1,Math.round(W*k));H=Math.max(1,Math.round(H*k))}
+    const out=mk(W,H),x=out.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cv,0,0,W,H);
+    if(isNeutral(p))return out;
+    const img=x.getImageData(0,0,W,H),d=img.data,n=W*H;
+    const LB=p.b?lutBright(p.b):null,LC=p.c?lutContrast(p.c):null,G=p.s?gainShadow(p.s):null,sat=1+p.v/100;
+    for(let i=0,j=0;i<n;i++,j+=4){let r=d[j],g=d[j+1],b=d[j+2];
+      if(LB){r=LB[r];g=LB[g];b=LB[b]}
+      if(G){const gn=G[(.2126*r+.7152*g+.0722*b+.5)|0];r*=gn;g*=gn;b*=gn;if(r>255)r=255;if(g>255)g=255;if(b>255)b=255}
+      if(LC){r=LC[(r+.5)|0];g=LC[(g+.5)|0];b=LC[(b+.5)|0]}
+      if(p.v){const l=.2126*r+.7152*g+.0722*b;r=l+(r-l)*sat;g=l+(g-l)*sat;b=l+(b-l)*sat;r=r<0?0:r>255?255:r;g=g<0?0:g>255?255:g;b=b<0?0:b>255?255:b}
+      d[j]=r;d[j+1]=g;d[j+2]=b}
+    x.putImageData(img,0,0);return out}
+
+  /* ---------- لوحة التحكم ---------- */
+  function panelHTML(p){return `<details class="pfx" id="${p}FxD"><summary>تعديل الإضاءة والألوان</summary><div class="pfxb">`+
+    KEYS.map(k=>`<label class="mlf"><span>${LABEL[k]} <b dir="ltr" id="${p}Fx_${k}V">0</b></span><input type="range" id="${p}Fx_${k}" min="${RANGE[k][0]}" max="${RANGE[k][1]}" step="1" value="0" disabled aria-label="${LABEL[k]}"></label>`).join('')+
+    `<div class="icacts"><button class="btn" id="${p}FxReset" type="button" disabled>إعادة ضبط</button></div></div></details>`}
+
+  /* ---------- خانة صورة موظف: رفع، بروز الرأس، تعديل الألوان، وطبقات مخزّنة ---------- */
+  function createSlot(cfg){
+    const p=cfg.prefix,$=s=>document.querySelector(s),I=id=>$('#'+p+id);
+    let src=null,cut=null,cutFor=null,segP=null,engine='',segRuns=0,pop=false,P=neutral(),cache=null,upT=0;
+    const ctl={};
+    function mount(){const m=I('Fx');if(m&&!m.firstChild)m.innerHTML=panelHTML(p)}
+    const inputs=()=>KEYS.map(k=>I('Fx_'+k));
+    function paint(){KEYS.forEach(k=>{I('Fx_'+k).value=P[k];I('Fx_'+k+'V').textContent=fmt(P[k])});I('FxReset').disabled=!src||isNeutral(P)}
+    function enable(on){inputs().forEach(e=>e.disabled=!on);I('Remove').disabled=!on;I('Pop').disabled=!on;I('PopT').classList.toggle('off',!on);I('FxD').classList.toggle('off',!on);paint()}
+    function popMsg(t){const m=I('PopMsg');m.textContent=t||'';m.hidden=!t}
+    function msg(t){I('Msg').textContent=t||''}
+    /* ذاكرة مؤقتة لكل قيمة من الأربع: طبقات بدقة عمل للسحب الحي، وبدقة كاملة للتصدير */
+    function slotCache(){const k=keyOf(P);if(!cache||cache.k!==k||cache.src!==src||cache.cut!==cut){cache={k,src,cut,full:{},work:{}}}return cache}
+    function layer(kind,q){const c=slotCache(),base=kind==='cut'?cut:src;if(!base)return null;
+      if(isNeutral(P))return base;
+      if(kind==='cut'&&cut===src)return layer('src',q);
+      const slot=q==='full'?c.full:c.work;if(!slot[kind])slot[kind]=applyTone(base,P,q==='full'?0:WORK);return slot[kind]}
+    /* q: 'full' للتصدير والحالة المستقرة، 'auto' للسحب الحي (الدقة الكاملة إن كانت جاهزة وإلا دقة العمل ثم ترقية لاحقة) */
+    function layers(q){const c=slotCache(),ready=isNeutral(P)||(c.full.src&&(!pop||!cut||c.full.cut||cut===src));
+      const useFull=q==='full'||ready;const Q=useFull?'full':'work';
+      const o={src:layer('src',Q),cut:pop&&cut&&cutFor===src?layer('cut',Q):null,full:useFull};
+      if(!useFull)upgradeSoon();return o}
+    function upgradeSoon(){clearTimeout(upT);upT=setTimeout(()=>{const c=slotCache();layer('src','full');if(pop&&cut&&cutFor===src)layer('cut','full');cfg.onChange&&cfg.onChange()},180)}
+    function setParam(k,v){v=Math.round(+v);const[a,b]=RANGE[k];P[k]=Math.min(b,Math.max(a,v||0));paint();cfg.onChange&&cfg.onChange()}
+    function resetFx(){P=neutral();paint();cfg.onChange&&cfg.onChange()}
+    async function setPop(on){pop=!!on&&!!src;I('Pop').checked=pop;
+      if(!pop){popMsg('');cfg.onChange&&cfg.onChange();return}
+      if(!(cut&&cutFor===src)){popMsg('جارٍ فصل الخلفية تلقائيًا…');cfg.onChange&&cfg.onChange();const s=src;
+        segP=segment(s).then(r=>{if(s===src){cut=r.cut;cutFor=s;engine=r.engine}segRuns++}).catch(e=>{console.error(e);pop=false;I('Pop').checked=false;popMsg('');msg('تعذّر فصل الخلفية في هذه الصورة. جرّب صورة بخلفية سادة.')}).finally(()=>{segP=null});
+        await segP;if(!pop)return}
+      popMsg('البروز مفعّل. حرّك الموضع الرأسي أو اسحب الصورة لضبط ارتفاع الرأس فوق الإطار.');cfg.onDraw&&cfg.onDraw()}
+    function setPhoto(m){cut=null;cutFor=null;engine='';cache=null;P=neutral();
+      if(m){const k=Math.min(1,MAXSRC/Math.max(m.naturalWidth,m.naturalHeight));src=mk(Math.max(1,Math.round(m.naturalWidth*k)),Math.max(1,Math.round(m.naturalHeight*k)));const sx=src.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(m,0,0,src.width,src.height)}else src=null;
+      enable(!!m);const keep=pop&&!!m;pop=false;I('Pop').checked=false;popMsg('');cfg.onPhoto&&cfg.onPhoto(!!m);if(keep)setPop(true)}
+    function loadFile(f){if(!f)return;if(!/^image\//.test(f.type)){msg('اختر ملف صورة صالحًا.');return}
+      const u=URL.createObjectURL(f),m=new Image();
+      m.onload=()=>{URL.revokeObjectURL(u);msg('');setPhoto(m)};
+      m.onerror=()=>{URL.revokeObjectURL(u);msg('تعذّرت قراءة الصورة. جرّب صورة أخرى.')};m.src=u}
+    function init(){mount();
+      I('File').onchange=e=>{loadFile(e.target.files&&e.target.files[0]);e.target.value=''};
+      I('Remove').onclick=()=>{setPhoto(null);msg('')};
+      I('Pop').onchange=e=>setPop(e.target.checked);
+      KEYS.forEach(k=>I('Fx_'+k).oninput=e=>setParam(k,e.target.value));
+      I('FxReset').onclick=resetFx;enable(false)}
+    return{init,layers,setParam,resetFx,
+      has:()=>!!src,src:()=>src,busy:()=>segP,wait:()=>segP||Promise.resolve(),
+      params:()=>({...P}),
+      state:()=>({engine,segRuns,pop,hasCut:!!(cut&&cutFor===src),busy:!!segP,params:{...P},neutral:isNeutral(P)})}}
+
+  return{createSlot,segment,applyTone,isNeutral,panelHTML,ST,KEYS,RANGE,LABEL,MAXSRC}})();
+window.ZadPhotoFX=ZadPhotoFX;
+
+const WELCOME=(()=>{
+  const BASE='assets/welcome-back-base.png';
+  /* مقاسات الإطار العنابي في القالب (بكسل، 1920×1080) */
+  const FR={x:1108,y:334,w:562,h:562,r:78};
+  const BAR={x:1095,y:448,w:27,h:298,c:'#E8B120'};
+  /* بروز الرأس: مساحة إضافية فوق الإطار (30% من ارتفاعه) ومنطقة تداخل داخل الإطار لمنع أي خط فاصل */
+  const POP=Math.round(FR.h*.3),OVER=90;
+  let base=null,started=false,zoom=1,px=50,py=50,raf=0;
+  const slot=ZadPhotoFX.createSlot({prefix:'wb',
+    onChange:()=>queue(),onDraw:()=>draw(),
+    onPhoto:has=>{zoom=1;px=50;py=50;$('#wbZoom').value=100;$('#wbX').value=50;$('#wbY').value=50;setEnabled(has);draw()}});
+  const ST=ZadPhotoFX.ST;
+  async function ready(){if(!base)base=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=BASE})}
+  function rr(x,a,b,w,h,r){x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+  function geom(src,pop){const P=pop?POP:0,ew=FR.w,eh=FR.h+P,ey=FR.y-P;const W=src.width,H=src.height;
+    const sc=Math.max(ew/W,eh/H)*zoom;const dw=W*sc,dh=H*sc,fx=Math.max(0,dw-ew),fy=Math.max(0,dh-eh);
+    return{dw,dh,fx,fy,dx:FR.x-fx*px/100,dy:ey-fy*py/100}}
+  const curGeom=()=>{const s=slot.src();return s?geom(s,slot.state().pop):null};
+  /* q='full' للتصدير والحالة المستقرة، 'auto' للسحب الحي */
+  function render(x,q){
+    x.clearRect(0,0,1920,1080);x.drawImage(base,0,0,1920,1080);
+    const S=slot.src();if(!S)return;const g=geom(S,slot.state().pop);x.imageSmoothingQuality='high';
+    const L=slot.layers(q||'full');
+    /* طبقة البروز: الشخص مفصولًا عن خلفيته وبتعديل الألوان نفسه تمامًا، من أعلى اللوحة حتى داخل الإطار بقليل (تداخل يمنع أي خط فاصل) */
+    if(L.cut){x.save();x.beginPath();x.rect(FR.x,0,FR.w,FR.y+OVER);x.clip();x.drawImage(L.cut,g.dx,g.dy,g.dw,g.dh);x.restore()}
+    /* الصورة الأصلية داخل الإطار المستدير فوقها، فيبقى ما داخل الإطار كما هو تمامًا وتلتحم الحواف المستديرة دون هالة */
+    x.save();x.beginPath();rr(x,FR.x,FR.y,FR.w,FR.h,FR.r);x.clip();x.drawImage(L.src,g.dx,g.dy,g.dw,g.dh);x.restore();
+    x.fillStyle=BAR.c;x.fillRect(BAR.x,BAR.y,BAR.w,BAR.h)}
+  const zv=()=>{$('#wbZV').textContent=Math.round(zoom*100)};
+  async function draw(){await ready();if(raf){cancelAnimationFrame(raf);raf=0}render($('#wbCv').getContext('2d'),'full');zv()}
+  /* رسم مؤجل لإطار واحد لكل تحديث شاشة أثناء السحب والتمرير */
+  function queue(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(base)render($('#wbCv').getContext('2d'),'auto');zv()})}
+  function setEnabled(on){['#wbZoom','#wbX','#wbY'].forEach(id=>$(id).disabled=!on);$('#wbCv').classList.toggle('wb-drag',on)}
   const toBlob=cv=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
   async function save(btn){const t=btn.textContent;btn.disabled=true;btn.textContent='جارٍ التجهيز…';$('#wbMsg').textContent='';
     try{await dlReady;if(!dlNS){$('#wbMsg').textContent='التحميل غير متاح في هذا العرض. افتح الصفحة في المتصفح.';return}
-      if(segP)await segP;await draw();const data=await toBlob($('#wbCv'));
+      await slot.wait();await draw();const data=await toBlob($('#wbCv'));
       await dlNS.save({filename:'عودا-حميدا-جمعية-الزاد.png',data});btn.textContent='تم التحميل'}
     catch(e){btn.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}
     finally{setTimeout(()=>{btn.textContent=t;btn.disabled=false},1800)}}
   function bindDrag(){const cv=$('#wbCv');let d=null;
-    cv.addEventListener('pointerdown',e=>{if(!src)return;const r=cv.getBoundingClientRect();d={x:e.clientX,y:e.clientY,k:1920/r.width,px,py};cv.setPointerCapture(e.pointerId);cv.classList.add('on');e.preventDefault()});
-    cv.addEventListener('pointermove',e=>{if(!d||!src)return;const g=geom();
+    cv.addEventListener('pointerdown',e=>{if(!slot.has())return;const r=cv.getBoundingClientRect();d={x:e.clientX,y:e.clientY,k:1920/r.width,px,py};cv.setPointerCapture(e.pointerId);cv.classList.add('on');e.preventDefault()});
+    cv.addEventListener('pointermove',e=>{if(!d||!slot.has())return;const g=curGeom();
       if(g.fx>0)px=Math.min(100,Math.max(0,d.px-(e.clientX-d.x)*d.k/g.fx*100));
       if(g.fy>0)py=Math.min(100,Math.max(0,d.py-(e.clientY-d.y)*d.k/g.fy*100));
       $('#wbX').value=Math.round(px);$('#wbY').value=Math.round(py);queue()});
     const end=e=>{if(!d)return;d=null;cv.classList.remove('on')};
     cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end)}
-  function init(){if(started){draw();return}started=true;
-    $('#wbFile').onchange=e=>{loadFile(e.target.files&&e.target.files[0]);e.target.value=''};
-    $('#wbRemove').onclick=()=>{setPhoto(null);$('#wbMsg').textContent=''};
-    $('#wbPop').onchange=e=>setPop(e.target.checked);
+  function init(){if(started){draw();return}started=true;slot.init();
     $('#wbZoom').oninput=e=>{zoom=+e.target.value/100;queue()};
     $('#wbX').oninput=e=>{px=+e.target.value;queue()};$('#wbY').oninput=e=>{py=+e.target.value;queue()};
     $('#wbPng').onclick=e=>save(e.currentTarget);bindDrag();setEnabled(false);draw()}
-  function bench(n){if(!src)return 0;const x=$('#wbCv').getContext('2d');const t=performance.now();for(let i=0;i<(n||60);i++){py=(py+1)%100;render(x)}x.getImageData(0,0,1,1);return(performance.now()-t)/(n||60)}
-  return{init,draw,FR,BAR,ST,bench,layers:()=>({src,cut}),state:()=>({engine,segRuns,pop,hasCut:!!(cut&&cutFor===src),busy:!!segP,zoom,px,py,geom:src?geom():null})}})();
+  function bench(n){if(!slot.has())return 0;const x=$('#wbCv').getContext('2d');const t=performance.now();for(let i=0;i<(n||60);i++){py=(py+1)%100;render(x,'auto')}x.getImageData(0,0,1,1);return(performance.now()-t)/(n||60)}
+  return{init,draw,FR,BAR,ST,bench,slot,layers:()=>{const L=slot.layers('full');return{src:L.src,cut:L.cut}},rawSrc:()=>slot.src(),
+    state:()=>({...slot.state(),zoom,px,py,geom:curGeom()})}})();
 window.WELCOME=WELCOME;
 
 /* side menu */
