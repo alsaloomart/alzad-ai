@@ -1,0 +1,289 @@
+/**
+ * خادم الزاد/آرت: يقدّم الواجهة الثابتة وقاعدة المعرفة (عامة/كاملة حسب الجلسة) ودخول الموظفين عبر موحّد.
+ * طبقة الذكاء الاصطناعي (chat-worker.js) مؤجلة: لا يوجد مسار /api/chat ولا يُقدَّم ملف الوسيط.
+ */
+import { createReadStream, statSync, realpathSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import * as M from './muwahid.mjs';
+
+const TYPES = {
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf',
+  '.mp4': 'video/mp4', '.pdf': 'application/pdf', '.zip': 'application/zip', '.json': 'application/json; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.md': 'text/markdown; charset=utf-8'
+};
+
+export const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "media-src 'self' data: blob:",
+  "connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://portal.alzaad.org.sa"
+].join('; ');
+
+export function createLogger(level = 'info', out = process.stdout) {
+  const order = { debug: 10, info: 20, warn: 30, error: 40 };
+  const min = order[level] || 20;
+  const write = (lvl, event, fields) => {
+    if ((order[lvl] || 20) < min) return;
+    out.write(JSON.stringify({ ts: new Date().toISOString(), level: lvl, event, ...(fields || {}) }) + '\n');
+  };
+  return { debug: (e, f) => write('debug', e, f), info: (e, f) => write('info', e, f), warn: (e, f) => write('warn', e, f), error: (e, f) => write('error', e, f) };
+}
+
+function parseCookies(header) {
+  const out = {};
+  String(header || '').split(';').forEach((p) => {
+    const i = p.indexOf('=');
+    if (i < 1) return;
+    const k = p.slice(0, i).trim();
+    if (!(k in out)) out[k] = p.slice(i + 1).trim();
+  });
+  return out;
+}
+
+function cookie(name, value, { maxAge, secure }) {
+  return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}; Max-Age=${maxAge}`;
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function page(title, bodyHtml) {
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} — جمعية الزاد</title><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#941A41;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;color:#222}
+main{background:#fff;border-radius:22px;padding:32px 28px;max-width:420px;width:calc(100% - 48px);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+img{width:120px;margin-bottom:12px}h1{font-size:20px;color:#941A41;margin:0 0 10px}p{color:#555;line-height:1.7}
+button,a.btn{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:13px;border:0;border-radius:14px;background:linear-gradient(270deg,#951A41 45%,#C3663C 100%);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+a.alt{background:#f3f1f2;color:#941A41}.err{color:#b00020}</style></head><body><main>
+<img src="/assets/logo/logo-official.svg" alt="جمعية الزاد">${bodyHtml}</main></body></html>`;
+}
+
+function rateLimiter(max, windowMs) {
+  const buckets = new Map();
+  return (key, now) => {
+    let b = buckets.get(key);
+    if (!b || now - b.start > windowMs) { b = { start: now, n: 0 }; buckets.set(key, b); }
+    b.n += 1;
+    if (buckets.size > 10_000) for (const [k, v] of buckets) if (now - v.start > windowMs) buckets.delete(k);
+    return b.n <= max;
+  };
+}
+
+async function readBody(req, max) {
+  const chunks = []; let size = 0;
+  for await (const c of req) { size += c.length; if (size > max) throw new Error('body_too_large'); chunks.push(c); }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch, log = createLogger(cfg.logLevel), root, now = () => Date.now(), dbStatus }) {
+  const secure = cfg.cookieSecure;
+  const SESSION = secure ? '__Host-art_session' : 'art_session';
+  const CSRF = secure ? '__Host-art_csrf' : 'art_csrf';
+  const muwahid = cfg.muwahid && store ? cfg.muwahid : null;
+  const authLimit = rateLimiter(30, 10 * 60_000);
+  const admissionCache = new Map();
+  const assetsRoot = realpathSync(path.join(root, 'assets'));
+  const version = (() => { try { return JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version; } catch { return '0'; } })();
+
+  const clientIp = (req) => {
+    if (cfg.trustProxy) {
+      const xff = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+      if (xff.length) return xff[xff.length - 1];
+    }
+    return req.socket.remoteAddress || 'unknown';
+  };
+
+  const baseHeaders = (res) => {
+    res.setHeader('Content-Security-Policy', CSP);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  };
+
+  const send = (res, status, body, type, extra) => {
+    res.statusCode = status;
+    if (type) res.setHeader('Content-Type', type);
+    if (extra) for (const [k, v] of Object.entries(extra)) res.setHeader(k, v);
+    res.end(body);
+  };
+  const json = (res, status, obj, extra) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store', ...(extra || {}) });
+  const html = (res, status, body, extra) => send(res, status, body, 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', ...(extra || {}) });
+
+  const sendCompressed = (req, res, variants, type, cacheControl, vary) => {
+    const ae = String(req.headers['accept-encoding'] || '');
+    let body = variants.raw, enc = null;
+    if (/\bbr\b/.test(ae)) { body = variants.br; enc = 'br'; } else if (/\bgzip\b/.test(ae)) { body = variants.gzip; enc = 'gzip'; }
+    res.statusCode = 200;
+    res.setHeader('Content-Type', type);
+    res.setHeader('Cache-Control', cacheControl);
+    res.setHeader('Vary', vary ? 'Accept-Encoding, ' + vary : 'Accept-Encoding');
+    if (enc) res.setHeader('Content-Encoding', enc);
+    res.setHeader('Content-Length', body.length);
+    res.end(req.method === 'HEAD' ? undefined : body);
+  };
+
+  /* الموظف الحالي: الجلسة وحالة الموظف من القاعدة في كل طلب؛ فحص موحّد مؤقت 15 ث، وفوري لبيانات الموظفين (fresh). */
+  const currentStaff = async (req, { fresh = false } = {}) => {
+    if (!muwahid) return null;
+    const raw = parseCookies(req.headers.cookie)[SESSION];
+    if (!raw) return null;
+    return M.authorizeLiveSession({ config: muwahid, store, fetchImpl, nowMs: now(), admissionCache }, raw, { fresh });
+  };
+
+  const serveAsset = (req, res, urlPath) => {
+    let rel;
+    try { rel = decodeURIComponent(urlPath.slice('/assets/'.length)); } catch { return json(res, 400, { error: 'bad_path' }); }
+    if (!rel || rel.includes('\0')) return json(res, 404, { error: 'not_found' });
+    let file;
+    try { file = realpathSync(path.join(assetsRoot, rel)); } catch { return json(res, 404, { error: 'not_found' }); }
+    if (!file.startsWith(assetsRoot + path.sep)) return json(res, 404, { error: 'not_found' });
+    let st; try { st = statSync(file); } catch { return json(res, 404, { error: 'not_found' }); }
+    if (!st.isFile()) return json(res, 404, { error: 'not_found' });
+    const etag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Content-Type', TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream');
+    res.setHeader('Accept-Ranges', 'bytes');
+    if (req.headers['if-none-match'] === etag) { res.statusCode = 304; return res.end(); }
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+    if (range && (range[1] || range[2])) {
+      let start = range[1] ? Number(range[1]) : Math.max(0, st.size - Number(range[2]));
+      let end = range[1] && range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+      if (start > end || start >= st.size) { res.statusCode = 416; res.setHeader('Content-Range', `bytes */${st.size}`); return res.end(); }
+      res.statusCode = 206;
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${st.size}`);
+      res.setHeader('Content-Length', end - start + 1);
+      if (req.method === 'HEAD') return res.end();
+      return createReadStream(file, { start, end }).pipe(res);
+    }
+    res.statusCode = 200;
+    res.setHeader('Content-Length', st.size);
+    if (req.method === 'HEAD') return res.end();
+    createReadStream(file).pipe(res);
+  };
+
+  const expectedOrigin = () => (muwahid ? muwahid.appOrigin : cfg.publicOrigin) || '';
+
+  async function handle(req, res) {
+    const url = new URL(req.url, 'http://local');
+    const p = url.pathname;
+    const method = req.method || 'GET';
+    baseHeaders(res);
+
+    if (p === '/health' && (method === 'GET' || method === 'HEAD')) {
+      const db = dbStatus ? await dbStatus() : 'off';
+      return json(res, 200, { ok: true, service: 'alzad-art', version, db, muwahid: cfg.muwahidState, ai: 'postponed' });
+    }
+
+    if ((p === '/' || p === '/index.html') && (method === 'GET' || method === 'HEAD')) {
+      return sendCompressed(req, res, content.index, 'text/html; charset=utf-8', 'no-cache');
+    }
+
+    if (p === '/knowledge-base.json' && (method === 'GET' || method === 'HEAD')) {
+      const staff = await currentStaff(req, { fresh: true });
+      const full = staff && fullKb ? await fullKb() : null;
+      return sendCompressed(req, res, full || content.kbPublic, 'application/json; charset=utf-8', 'private, no-store', 'Cookie');
+    }
+
+    if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) return serveAsset(req, res, p);
+    if (p === '/favicon.ico') { res.statusCode = 204; res.setHeader('Cache-Control', 'public, max-age=86400'); return res.end(); }
+
+    if (p === '/api/auth/me' && method === 'GET') {
+      const staff = await currentStaff(req);
+      if (!staff) return json(res, 200, { authenticated: false, muwahidEnabled: !!muwahid });
+      return json(res, 200, {
+        authenticated: true, muwahidEnabled: true,
+        user: { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments }
+      });
+    }
+
+    if (p.startsWith('/auth/')) {
+      if (!authLimit(clientIp(req), now())) return html(res, 429, page('محاولات كثيرة', '<h1>محاولات كثيرة</h1><p>حاول بعد قليل.</p>'));
+
+      if (!muwahid) {
+        return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل عبر موحّد بعد اعتماد التسجيل. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
+      }
+
+      if (p === '/auth/logout' && method === 'POST') {
+        const origin = req.headers.origin || '';
+        const site = req.headers['sec-fetch-site'];
+        const sameOrigin = (origin && origin === expectedOrigin()) || site === 'same-origin';
+        if (!sameOrigin && req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
+        const raw = parseCookies(req.headers.cookie)[SESSION];
+        if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
+        log.info('auth_logout');
+        return json(res, 200, { ok: true }, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
+      }
+
+      if (p === '/auth/pending' && method === 'GET') {
+        return html(res, 200, page('طلب وصول', '<h1>تم استلام طلبك</h1><p>هويتك موثّقة، لكن حسابك غير مربوط بدليل موظفي المنصة بعد. سيظهر طلبك للمسؤول لاعتماده.</p><a class="btn alt" href="/">متابعة كزائر</a>'));
+      }
+
+      if (p === '/auth/start' && method === 'GET') {
+        const form = await M.issueLoginForm({ config: muwahid, store, nowMs: now() });
+        const err = url.searchParams.get('e') === '1' ? '<p class="err">تعذّر إكمال الدخول. حاول مرة أخرى.</p>' : '';
+        return html(res, 200, page('دخول الموظفين', `<h1>دخول الموظفين</h1><p>ادخل بحساب العمل في جمعية الزاد عبر بوابة موحّد.</p>${err}
+<form method="post" action="/auth/start"><input type="hidden" name="csrf" value="${esc(form.token)}"><button type="submit">المتابعة إلى موحّد</button></form>
+<a class="btn alt" href="/">متابعة كزائر</a>`), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
+      }
+
+      if (p === '/auth/start' && method === 'POST') {
+        let body = '';
+        try { body = await readBody(req, 4096); } catch { return html(res, 413, page('خطأ', '<h1>طلب غير صالح</h1>')); }
+        const form = new URLSearchParams(body);
+        const r = await M.beginAuthorization({ config: muwahid, store, nowMs: now() }, {
+          origin: req.headers.origin || null,
+          secFetchSite: req.headers['sec-fetch-site'] || null,
+          csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null,
+          csrfForm: form.get('csrf')
+        });
+        if (r.outcome !== 'redirect') {
+          log.warn('auth_start_denied', { reason: r.reason });
+          return send(res, 303, '', null, { Location: '/auth/start?e=1', 'Set-Cookie': cookie(CSRF, '', { maxAge: 0, secure }) });
+        }
+        log.info('auth_start');
+        return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(CSRF, '', { maxAge: 0, secure }) });
+      }
+
+      if (p === '/auth/callback' && method === 'GET') {
+        const r = await M.completeCallback({ config: muwahid, store, fetchImpl, nowMs: now(), log }, url.search);
+        log.info('auth_callback', { outcome: r.outcome });
+        if (r.outcome === 'session') {
+          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(SESSION, r.sessionToken, { maxAge: r.maxAgeSec, secure }) });
+        }
+        return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store' });
+      }
+      return json(res, 404, { error: 'not_found' });
+    }
+
+    /* كل ما سواه غير متاح، ومنه /api/chat وملف الوسيط chat-worker.js والوثائق */
+    return json(res, 404, { error: 'not_found' });
+  }
+
+  return async function handler(req, res) {
+    const started = now();
+    res.on('finish', () => {
+      const pth = (req.url || '').split('?')[0];
+      if (pth === '/health') return;
+      log.info('http', { method: req.method, path: pth.slice(0, 200), status: res.statusCode, ms: now() - started });
+    });
+    try {
+      await handle(req, res);
+    } catch (e) {
+      log.error('http_error', { name: (e && e.name) || 'Error', code: (e && e.code) || undefined });
+      if (!res.headersSent) json(res, 500, { error: 'internal_error' });
+      else res.destroy();
+    }
+  };
+}
