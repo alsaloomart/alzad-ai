@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+docs
+tests
+*.md
+chat-worker.js
+wrangler.toml
+.env
+.env.*
+*.png
+!assets/**

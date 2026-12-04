@@ -4,12 +4,14 @@
 
 ## 1. الروابط والملفات الأساسية
 - **الموقع الحي (GitHub Pages):** https://alsaloomart.github.io/alzad-ai/
-- **رابط المشرف العام (للاختبار الكامل):** https://alsaloomart.github.io/alzad-ai/?supervisor=1
+- **الخادم (Option A):** `server.mjs` على Node 22 + PostgreSQL، يُنشر عبر Coolify على `art.alzaad.org.sa` (`Dockerfile`، فحص `/health`). على GitHub Pages تعمل المنصة بوضع الزائر فقط.
+- **دخول الموظفين:** عبر موحّد فقط ومطفأ افتراضياً (`MUWAHID_ENABLED`)؛ أُزيل رابط `?supervisor=1` وحسابات العرض. راجع `AUTH_README.md`.
 - **المستودع:** `alsaloomart/alzad-ai` (الفرع الرئيسي: `main`)
 - **الملفات الرئيسية في المستودع:**
   - `index.html`: الواجهة الكاملة (Single-Page App) وتشمل نظام الصلاحيات (`ZadAuth`)، لوحة القيادة (`ZadDash`)، المساعد الذكي المدمج (`ZadChat`)، وحدة تحسين الصور وبروز الرأس (`ZadPhotoFX`)، وجميع القوالب والأدوات، مع نسخة مدمجة من قاعدة المعرفة داخل `<script id="zadChatKnowledge" type="application/json">`.
   - `knowledge-base.json`: قاعدة المعرفة المعتمدة (بيانات الجمعية، دليل الهوية، الإدارات والأقسام، الخطة التشغيلية 2026، قوالب الخطابات، قوالب التغريدات، قوالب الأقسام). **مهم:** أي تعديل على `knowledge-base.json` يجب إعادة دمجه داخل `#zadChatKnowledge` في `index.html`.
-  - `chat-worker.js`: كود الـ Worker لتشغيل المساعد الذكي بالذكاء الاصطناعي الحي (مجهز للربط على Cloudflare Worker أو خادم خلفي؛ راجع `CHAT_README.md`).
+  - `chat-worker.js`: وسيط الذكاء الاصطناعي الحي — **مؤجّل وغير مكشوف**: لا مسار `/api/chat` في الخادم والملف لا يُقدَّم. المساعد يعمل بالخوارزميات المحلية (`assets/js/zad-search.js`).
+  - `server/`, `db/migrations/`, `tests/`: الخادم وقاعدة البيانات والاختبارات (`npm test`).
   - `assets/`: الأصول والخطوط والقوالب الصورية (بما فيها `assets/welcome-back-base.png` بدقة 1920×1080).
   - `AUTH_README.md`: شرح نظام الدخول وتوزيع الصلاحيات حسب الإدارة والقسم.
   - `CHAT_README.md`: شرح تشغيل المساعد الذكي وربط الـ Worker الحي.

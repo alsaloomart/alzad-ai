@@ -15,3 +15,9 @@ tools/
 
 # وثائق مرجعية ثقيلة (التقرير السنوي PDF) لا تُضاف إلى المستودع
 docs/
+
+# خادم Node
+node_modules/
+.env
+.env.*
+!.env.example

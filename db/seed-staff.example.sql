@@ -1,0 +1,8 @@
+-- مثال فقط: يُنفَّذ يدويًا من عبدالله بعد اعتماد دليل الموظفين. لا تُرفع بيانات موظفين حقيقية إلى المستودع.
+-- البريد بأحرف صغيرة. departments: '"*"' لكل الإدارات أو مصفوفة معرّفات من شجرة الإدارات.
+-- INSERT INTO art_staff (email, name, role, departments) VALUES
+--   ('employee@example.invalid', 'اسم الموظف', 'staff', '["sec-pr"]'::jsonb),
+--   ('media@example.invalid',    'اسم موظف الإعلام', 'media', '["sec-media"]'::jsonb),
+--   ('admin@example.invalid',    'اسم المشرف', 'admin', '"*"'::jsonb)
+-- ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role,
+--   departments = EXCLUDED.departments, is_active = true, updated_at = now();

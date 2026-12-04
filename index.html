@@ -2598,43 +2598,13 @@ body.menu-open .hdr{visibility:hidden}
 </style>
 
 <div dir="rtl" lang="ar-u-nu-latn">
-<div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
   <form class="auth-card" id="authForm" action="javascript:void(0)">
     <div class="auth-logo" id="authLogo" aria-hidden="true"><img src="assets/logo/logo-official.svg" alt="جمعية الزاد"></div>
-    <h1 id="authTitle">تسجيل الدخول</h1>
-    <label class="auth-field">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-      <input id="authEmail" autocapitalize="none" autocorrect="off" spellcheck="false" type="email" dir="ltr" autocomplete="username" placeholder="البريد الإلكتروني (Outlook)" aria-label="البريد الإلكتروني (Outlook)">
-    </label>
-    <label class="auth-field" id="authPassWrap">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-      <input id="authPass" autocapitalize="none" autocorrect="off" spellcheck="false" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور">
-    </label>
-    <label class="auth-field auth-dept" id="authDeptWrap">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20V7.2L12 4l6 3.2V20"/><path d="M10 10.2h.01M14 10.2h.01M10 13.8h.01M14 13.8h.01M11 20v-3.2h2V20"/></svg>
-      <select id="authDept" aria-label="اختر إدارتك">
-        <option value="" selected disabled>اختر إدارتك</option>
-        <option value="*">مشرف عام (جميع الإدارات)</option>
-        <option value="dept-performance">إدارة الأداء والنمو</option>
-        <option value="dept-growth">إدارة إسناد ونمو</option>
-        <option value="dept-comm">إدارة الاتصال المؤسسي</option>
-        <option value="dept-solidarity">إدارة التكافل المجتمعي</option>
-        <option value="dept-care">إدارة الرعاية والتمكين</option>
-        <option value="dept-finance">إدارة الشؤون المالية</option>
-        <option value="dept-admin">إدارة الشؤون الإدارية</option>
-        <option value="dept-thameen">إدارة ثمين</option>
-      </select>
-    </label>
-    <label class="auth-field auth-section" id="authSectionWrap">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 10h8M8 13.5h8M8 17h5"/></svg>
-      <select id="authSection" aria-label="اختر قسمك">
-        <option value="" selected disabled>اختر قسمك</option>
-      </select>
-    </label>
-    <div class="auth-row">
-      <label class="auth-check"><input type="checkbox" id="authRemember"> تذكّرني</label>
-    </div>
-    <button class="auth-btn" id="authLogin" type="submit">تسجيل الدخول</button>
+    <h1 id="authTitle">دخول الموظفين</h1>
+    <p class="auth-msg" style="opacity:1">ادخل بحساب العمل في جمعية الزاد عبر بوابة موحّد. يظهر اسمك وأدوات إدارتك وقسمك بعد الدخول.</p>
+    <button class="auth-btn" id="authLogin" type="button">الدخول بحساب العمل</button>
+    <button class="auth-btn" id="authClose" type="button" style="background:transparent;border:1px solid rgba(255,255,255,.55)">متابعة كزائر</button>
     <p class="auth-msg" id="authMsg" role="status"></p>
     <nav class="hsoc auth-soc" aria-label="حسابات الجمعية"><a class="hs" href="https://x.com/Alzaadsa" target="_blank" rel="noopener" aria-label="حساب الجمعية في إكس" title="حساب الجمعية في إكس"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M4 4l11.733 16h4.267l-11.733 -16z" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a><a class="hs" href="https://www.instagram.com/alzaadsa/" target="_blank" rel="noopener" aria-label="حساب الجمعية في إنستقرام" title="حساب الجمعية في إنستقرام"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M4 8a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4z" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M16.5 7.5v.01" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a><a class="hs" href="https://www.snapchat.com/add/alzaadsa" target="_blank" rel="noopener" aria-label="حساب الجمعية في سناب شات" title="حساب الجمعية في سناب شات"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M16.882 7.842a4.882 4.882 0 0 0 -9.764 0c0 4.273 -.213 6.409 -4.118 8.118c2 .882 2 .882 3 3c3 0 4 2 6 2s3 -2 6 -2c1 -2.118 1 -2.118 3 -3c-3.906 -1.709 -4.118 -3.845 -4.118 -8.118z" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a><a class="hs" href="https://wa.me/966553842222" target="_blank" rel="noopener" aria-label="تواصل مع الجمعية عبر واتساب" title="تواصل مع الجمعية عبر واتساب"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a><a class="hs" href="https://alzaad.org.sa" target="_blank" rel="noopener" aria-label="الموقع الإلكتروني للجمعية" title="الموقع الإلكتروني للجمعية"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3.6 9h16.8" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3.6 15h16.8" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M11.5 3a17 17 0 0 0 0 18" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M12.5 3a17 17 0 0 1 0 18" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a></nav>
   </form>
@@ -2672,7 +2642,7 @@ body.menu-open .hdr{visibility:hidden}
       <div class="mdept-block"><a href="#dept-admin" data-v="dept-admin" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20V7.2L12 4l6 3.2V20"/><path d="M10 10.2h.01M14 10.2h.01M10 13.8h.01M14 13.8h.01M11 20v-3.2h2V20"/></svg><span>إدارة الشؤون الإدارية</span></a><a href="#sec-it" data-v="sec-it" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 7V4M12 20v-3M7 12H4M20 12h-3M8.2 4.2v2.2M15.8 4.2v2.2M8.2 17.6v2.2M15.8 17.6v2.2M4.2 8.2h2.2M4.2 15.8h2.2M17.6 8.2h2.2M17.6 15.8h2.2"/></svg><span>القسم التقني</span></a></div>
       <div class="mdept-block"><a href="#dept-thameen" data-v="dept-thameen" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 5h9.6L21 9.6 12 20 3 9.6 7.2 5z"/><path d="M3 9.6h18M7.2 5L12 9.6 16.8 5M12 9.6V20"/></svg><span>إدارة ثمين</span></a></div>
     </div>
-    <div class="mfoot"><button type="button" id="authLogout" class="auth-logout-menu" hidden><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span>تسجيل الخروج</span></button></div>
+    <div class="mfoot"><p id="authWho" class="auth-who" hidden style="margin:0 0 8px;text-align:center;color:#6d6b6c;font-size:13px"></p><button type="button" id="authStaffLogin" class="auth-logout-menu" hidden style="margin-bottom:8px"><span>دخول الموظفين</span></button><button type="button" id="authLogout" class="auth-logout-menu" hidden><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span>تسجيل الخروج</span></button></div>
   </nav>
 </div>
 
@@ -3730,6 +3700,7 @@ body.menu-open .hdr{visibility:hidden}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="assets/js/zad-search.js"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -6940,39 +6911,36 @@ const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('m-')){mi
   if(k==='about')ABOUT.init();
   if(k==='counter')requestAnimationFrame(()=>{cnStarted=true;cnRender()});
   if(k==='motion'){requestAnimationFrame(()=>{tabSet(Math.max(0,tabs.findIndex(t=>t.getAttribute('aria-selected')==='true')));drawMag()})}if(k==='chat'){requestAnimationFrame(()=>{if(window.ZadChat&&ZadChat.onShow)ZadChat.onShow()})}};
-/* ===== AUTH_CONFIG: يعبّئه مطوّر تقنية المعلومات (Entra ID / MSAL) =====
-   IT developer: fill clientId + tenantId, set demoMode to false, then
-   register this page URL as a Single-page application redirect URI.
-   See AUTH_README.md (Arabic + English).
+/* ===== AUTH_CONFIG: الصلاحيات في الواجهة =====
+   الدخول نفسه على الخادم فقط (موحّد OIDC: /auth/start ثم /auth/callback، جلسة HttpOnly).
+   الواجهة تسأل الخادم عن الجلسة عبر /api/auth/me ولا تحفظ أي جلسة أو كلمة مرور في المتصفح.
+   بدون جلسة موظف: وضع الزائر (المعرفة العامة والقوالب العامة فقط).
+   راجع AUTH_README.md.
 */
 const AUTH_CONFIG = {
-  demoMode: true,
-  supervisorAutoLogin: true,
-  clientId: 'YOUR_AZURE_AD_CLIENT_ID',
-  tenantId: 'YOUR_AZURE_AD_TENANT_ID',
-  redirectUri: (typeof location !== 'undefined' ? (location.origin + location.pathname) : ''),
+  meUrl: '/api/auth/me',
+  startUrl: '/auth/start',
+  logoutUrl: '/auth/logout',
   allowedDomain: 'alzaad.org.sa',
   roles: {
     admin:      { ar: 'مدير النظام',           sections: '*' },
     brand:      { ar: 'إدارة الهوية',          sections: ['lguide','colors','font','about','logo','social','icons','chat'] },
     media:      { ar: 'أخصائي الإعلام',        sections: '*' },
     relations:  { ar: 'العلاقات والشهادات',    sections: ['cert','condo','about','chat'] },
-    ai:         { ar: 'الذكاء الاصطناعي',      sections: ['prompt','about','lguide','colors','font','chat'] }
+    ai:         { ar: 'الذكاء الاصطناعي',      sections: ['prompt','about','lguide','colors','font','chat'] },
+    staff:      { ar: 'موظف',                  sections: [] },
+    visitor:    { ar: 'زائر',                  sections: [] }
   },
   sectionPermissions: {
     admin: '*',
     brand: ['lguide','colors','font','about','logo','social','icons','chat'],
     media: '*', /* أخصائي الإعلام: جميع الإدارات والأقسام وكامل المعرفة */
     relations: ['cert','condo','about','chat'],
-    ai: ['prompt','about','lguide','colors','font','chat']
+    ai: ['prompt','about','lguide','colors','font','chat'],
+    staff: []
   },
-  demoAccounts: [
-    { email: 'admin@alzaad.org.sa',     name: 'حساب المدير',           role: 'admin',     password: 'zad2026' },
-    { email: 'identity@alzaad.org.sa',  name: 'حساب إدارة الهوية',     role: 'brand',     password: 'zad2026' },
-    { email: 'media@alzaad.org.sa',     name: 'حساب أخصائي الإعلام',   role: 'media',     password: 'zad2026' },
-    { email: 'relations@alzaad.org.sa', name: 'حساب العلاقات',         role: 'relations', password: 'zad2026' },
-    { email: 'ai@alzaad.org.sa',        name: 'حساب الذكاء الاصطناعي', role: 'ai',        password: 'zad2026' }
-  ],
+  /* ما يراه الزائر بلا دخول: المعرفة العامة ودليل الهوية والقوالب العامة. أدوات الأقسام ولوحة القيادة للموظفين فقط. */
+  publicSections: ['chat','about','lguide','colors','font','logo','social','icons','lgm','motion','mlib','pptx','prompt','guide-hub','templates-hub'],
   /* أقسام عامة تظهر لكل موظف بعد تسجيل الدخول */
   sharedSections: ['dashboard','chat','prompt','about','lguide','colors','font','logo','social','icons','pptx','lgm','motion','mlib'],
   /* أدوات تظهر فقط لمن صلاحياته تشمل القسم المالك لها (تظهر أيضًا ضمن قائمة القسم الجانبية) */
@@ -7006,15 +6974,8 @@ const AUTH_CONFIG = {
     'dept-finance':    { ar: 'إدارة الشؤون المالية', type: 'dept', children: [] },
     'dept-thameen':    { ar: 'إدارة ثمين', type: 'dept', children: [] }
   },
+  /* تعيين البريد ← الإدارة/القسم صار في قاعدة البيانات (جدول art_staff) ويصل من الخادم مع الجلسة. */
   userDepartments: {
-    'admin@alzaad.org.sa': '*',
-    'supervisor@alzaad.org.sa': '*',
-    'media@alzaad.org.sa': '*', /* أخصائي الإعلام: صلاحية كل الإدارات والأقسام */
-    'relations@alzaad.org.sa': 'sec-pr',
-    'identity@alzaad.org.sa': [],
-    'ai@alzaad.org.sa': []
-    // مثال للمبرمج: 'name@alzaad.org.sa': 'dept-finance'
-    // مثال لأكثر من قسم: 'name@alzaad.org.sa': ['sec-pr','sec-fundraising']
   }
 };
 
@@ -7370,9 +7331,10 @@ window.ZAD_CHAT_CONFIG = {
 };
 
 const ZadAuth = (()=>{
-  const KEY = 'zad-auth-session';
   const ALL = ['lguide','colors','font','about','logo','social','cert','condo','welcome-back','newborn','prof-cert','pptx','prompt','lgm','qr','endcard','motion','mlib','counter','icons','dashboard','chat','dept-care','sec-care','sec-empower','dept-comm','sec-media','sec-pr','sec-fundraising','dept-solidarity','sec-community','sec-volunteer','dept-performance','sec-hr','sec-pmo','dept-growth','dept-admin','sec-it','dept-finance','dept-thameen'];
-  let session = null, appRoute = null;
+  const VISITOR = Object.freeze({ visitor: true, role: 'visitor', name: 'زائر', email: '', departments: [] });
+  let session = VISITOR, appRoute = null, server = { reachable: false, muwahidEnabled: false };
+  const PUBLIC = (AUTH_CONFIG.publicSections || ['chat','about','lguide','colors','font','logo','social','icons','pptx']).slice();
 
   const SHARED = (AUTH_CONFIG.sharedSections || ['dashboard','chat','prompt','about','lguide','colors','font','logo','social','icons','cert','condo','pptx']).slice();
   const MEDIA_TOOLS = (AUTH_CONFIG.mediaTools || ['endcard','qr','counter']).slice();
@@ -7388,6 +7350,7 @@ const ZadAuth = (()=>{
   });
   Object.keys(TOOL_DEPTS).forEach(t => { if (TOOL_DEPTS[t].length < 2) delete TOOL_DEPTS[t]; });
   const sectionsOf = role => {
+    if (role === 'visitor') return PUBLIC.slice();
     const p = (AUTH_CONFIG.sectionPermissions && AUTH_CONFIG.sectionPermissions[role])
       || (AUTH_CONFIG.roles[role] && AUTH_CONFIG.roles[role].sections);
     const list = (p === '*' || role === 'admin') ? ALL.slice() : (Array.isArray(p) ? p.slice() : []);
@@ -7458,6 +7421,7 @@ const ZadAuth = (()=>{
     if (!sess) return false;
     const v = viewOf(hash);
     if (!v) return true;
+    if (sess.visitor) return PUBLIC.includes(v);
     if (isDeptView(v)) return canDept(v, sess);
     if (TOOL_DEPTS[v]) return TOOL_DEPTS[v].some(id => canDept(id, sess));
     if (MEDIA_TOOLS.includes(v)) return canDept('sec-media', sess);
@@ -7466,36 +7430,15 @@ const ZadAuth = (()=>{
     if (!ALL.includes(v)) return true;
     return sectionsOf(sess.role).includes(v);
   };
-  const save = (s, remember) => {
-    session = s;
-    try {
-      const store = remember ? localStorage : sessionStorage;
-      store.setItem(KEY, JSON.stringify(s));
-      (remember ? sessionStorage : localStorage).removeItem(KEY);
-    } catch(e) {}
-  };
-  const load = () => {
-    try {
-      const raw = sessionStorage.getItem(KEY) || localStorage.getItem(KEY);
-      if (!raw) return null;
-      const s = JSON.parse(raw);
-      /* ترحيل الجلسات المحفوظة: sec-growth ← dept-growth */
-      if (s && s.departments) {
-        const mg = (x) => x === 'sec-growth' ? 'dept-growth' : x;
-        s.departments = Array.isArray(s.departments) ? s.departments.map(mg) : mg(s.departments);
-      }
-      if (s && s.role && AUTH_CONFIG.roles[s.role]) return s;
-    } catch(e) {}
-    return null;
-  };
-  const clear = () => {
-    session = null;
-    try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch(e) {}
-  };
   const msg = (t) => { const n = document.getElementById('authMsg'); if (n) n.textContent = t || ''; };
-  const setLogout = (on) => {
-    const b = document.getElementById('authLogout');
-    if (b) b.hidden = !on;
+  const isStaff = () => !!(session && !session.visitor);
+  const setButtons = () => {
+    const out = document.getElementById('authLogout');
+    if (out) out.hidden = !isStaff();
+    const inn = document.getElementById('authStaffLogin');
+    if (inn) inn.hidden = isStaff() || !server.reachable;
+    const who = document.getElementById('authWho');
+    if (who) { who.hidden = !isStaff(); who.textContent = isStaff() ? (session.name || session.email || '') : ''; }
   };
 
   const applyMenu = () => {
@@ -7535,224 +7478,88 @@ const ZadAuth = (()=>{
     return !v || v === 'home' || v === 'top';
   };
   const homeSection = (sess) => {
+    if ((sess || session || {}).visitor) return 'chat';
     const list = sectionsOf((sess || session || {}).role);
     if (list.includes('dashboard')) return 'dashboard';
     if (list.includes('chat')) return 'chat';
     return list[0] || 'dashboard';
   };
 
-  const enter = (s, remember) => {
-    save(s, remember);
-    document.getElementById('authGate').hidden = true;
-    document.documentElement.classList.remove('auth-locked');
-    setLogout(true);
+  const reroute = () => {
     applyMenu();
+    setButtons();
     if (isLanding(location.hash) || !can(location.hash)) {
-      const dest = '#' + homeSection(s);
-      if (location.hash !== dest) location.hash = dest;
+      const dest = '#' + homeSection(session);
+      if (location.hash !== dest) { location.hash = dest; return; }
     }
     if (appRoute) appRoute();
   };
 
-  /* demoMode: Enter immediately. Mapped email keeps its role; otherwise all sections. */
-  const dropdownDept = () => {
-    const d = document.getElementById('authDept');
-    const s = document.getElementById('authSection');
-    const dv = d ? d.value : '';
-    const sv = s ? s.value : '';
-    if (dv === '*' || dv === 'admin' || dv === 'all') return '*';
-    if (sv && sv !== 'full' && sv !== '*') return sv;
-    return dv;
+  /* نافذة «دخول الموظفين»: تحويل إلى الخادم فقط، لا كلمات مرور في الواجهة */
+  const openGate = () => {
+    const gate = document.getElementById('authGate');
+    if (!gate) return;
+    const go = document.getElementById('authLogin');
+    if (go) go.hidden = !server.muwahidEnabled;
+    msg(server.muwahidEnabled ? '' : 'دخول الموظفين بحساب العمل عبر موحّد لم يُفعَّل بعد. يمكنك متابعة التصفح كزائر.');
+    gate.hidden = false;
+    document.documentElement.classList.add('auth-locked');
   };
-  const DEPT_SECTION_OPTIONS = {
-    '*': [['*', 'جميع الأقسام']],
-    'dept-care': [['full', 'الإدارة كاملة (جميع الأقسام)'], ['sec-care', 'قسم الرعاية'], ['sec-empower', 'قسم التمكين']],
-    'dept-comm': [['full', 'الإدارة كاملة (جميع الأقسام)'], ['sec-media', 'قسم الإعلام'], ['sec-pr', 'قسم العلاقات والشراكات'], ['sec-fundraising', 'قسم تنمية الموارد المالية']],
-    'dept-solidarity': [['full', 'الإدارة كاملة (جميع الأقسام)'], ['sec-community', 'القسم المجتمعي'], ['sec-volunteer', 'قسم التطوع']],
-    'dept-performance': [['full', 'الإدارة كاملة (جميع الأقسام)'], ['sec-hr', 'قسم الموارد البشرية'], ['sec-pmo', 'مكتب المشاريع']],
-    'dept-growth': [['full', 'لا توجد أقسام فرعية (الإدارة كاملة)']],
-    'dept-admin': [['full', 'الإدارة كاملة (جميع الأقسام)'], ['sec-it', 'القسم التقني']],
-    'dept-finance': [['full', 'لا توجد أقسام فرعية (الإدارة كاملة)']],
-    'dept-thameen': [['full', 'لا توجد أقسام فرعية (الإدارة كاملة)']]
-  };
-  const AUTO_SECTION = { '*': '*', 'dept-finance': 'full', 'dept-thameen': 'full', 'dept-growth': 'full' };
-  const fillSectionOptions = (deptValue, preferred) => {
-    const sel = document.getElementById('authSection');
-    const wrap = document.getElementById('authSectionWrap');
-    if (!sel) return;
-    const keep = preferred || '';
-    sel.innerHTML = '';
-    const ph = document.createElement('option');
-    ph.value = '';
-    ph.disabled = true;
-    ph.textContent = 'اختر قسمك';
-    sel.appendChild(ph);
-    (DEPT_SECTION_OPTIONS[deptValue] || []).forEach(([v, label]) => {
-      const o = document.createElement('option');
-      o.value = v;
-      o.textContent = label;
-      sel.appendChild(o);
-    });
-    const auto = AUTO_SECTION[deptValue];
-    if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
-    else if (auto) sel.value = auto;
-    else { ph.selected = true; sel.value = ''; }
-    if (wrap) wrap.classList.toggle('filled', !!sel.value);
-  };
-  const deptSectionFromValue = (val) => {
-    if (val === '*' || val === 'admin' || val === 'all') return { dept: '*', section: '*' };
-    const first = Array.isArray(val) ? (val[0] || '') : (val || '');
-    const tree = AUTH_CONFIG.departmentPermissions || {};
-    const node = tree[first];
-    if (node && node.type === 'sec' && node.parent) return { dept: node.parent, section: first };
-    if (first) return { dept: first, section: 'full' };
-    return { dept: '', section: '' };
-  };
-  const loginDemo = (email, password) => {
-    const e = (email || '').trim().toLowerCase();
-    const remember = !!(document.getElementById('authRemember') && document.getElementById('authRemember').checked);
-    const picked = dropdownDept();
-    const acc = e && AUTH_CONFIG.demoAccounts.find(a => a.email.toLowerCase() === e);
-    if (acc) {
-      const departments = resolveDepartments(acc.email, acc.role, picked);
-      enter({ email: acc.email, name: acc.name, role: acc.role, demo: true, departments }, remember);
-      return true;
-    }
-    const local = e ? (e.split('@')[0] || e) : 'زائر العرض';
-    const roleGuess = (picked === '*' || picked === 'admin') ? 'admin' : 'media';
-    const departments = resolveDepartments(e, roleGuess, picked);
-    const role = departments === '*' ? 'admin' : 'media';
-    enter({ email: e || 'demo@alzaad.org.sa', name: local, role, demo: true, departments }, remember);
-    return true;
+  const closeGate = () => {
+    const gate = document.getElementById('authGate');
+    if (gate) gate.hidden = true;
+    document.documentElement.classList.remove('auth-locked');
   };
 
-  let msalApp = null;
-  const msalReady = () => new Promise((ok, no) => {
-    if (!AUTH_CONFIG.clientId || AUTH_CONFIG.clientId.startsWith('YOUR_')) return no(new Error('config'));
-    if (window.msal && msalApp) return ok(msalApp);
-    const src = 'https://alcdn.msauth.net/browser/3.27.0/js/msal-browser.min.js';
-    const go = () => {
-      const { PublicClientApplication } = window.msal;
-      msalApp = new PublicClientApplication({
-        auth: {
-          clientId: AUTH_CONFIG.clientId,
-          authority: 'https://login.microsoftonline.com/' + (AUTH_CONFIG.tenantId || 'common'),
-          redirectUri: AUTH_CONFIG.redirectUri || (location.origin + location.pathname)
-        },
-        cache: { cacheLocation: 'localStorage' }
-      });
-      Promise.resolve(msalApp.initialize ? msalApp.initialize() : null).then(() => ok(msalApp)).catch(no);
-    };
-    if (window.msal) return go();
-    const s = document.createElement('script'); s.src = src; s.onload = go; s.onerror = () => no(new Error('msal')); document.head.append(s);
-  });
-
-  const loginMs = async () => {
-    msg('جارٍ فتح تسجيل الدخول في Microsoft…');
-    try {
-      const app = await msalReady();
-      const res = await app.loginPopup({ scopes: ['User.Read'], prompt: 'select_account' });
-      const acc = res.account || {};
-      const email = (acc.username || '').toLowerCase();
-      const domain = AUTH_CONFIG.allowedDomain;
-      if (domain && email && !email.endsWith('@' + domain.toLowerCase())) {
-        msg('يُسمح فقط بحسابات @' + domain + '.');
-        return;
-      }
-      const idRoles = (res.idTokenClaims && (res.idTokenClaims.roles || res.idTokenClaims.wids)) || [];
-      let role = 'media';
-      const names = (Array.isArray(idRoles) ? idRoles : []).map(String);
-      if (names.some(r => /admin|مدير/i.test(r))) role = 'admin';
-      else if (names.some(r => /brand|هوية/i.test(r))) role = 'brand';
-      else if (names.some(r => /relation|علاق/i.test(r))) role = 'relations';
-      else if (names.some(r => /ai|ذكاء/i.test(r))) role = 'ai';
-      enter({ email, name: acc.name || email, role, demo: false, departments: resolveDepartments(email, role, dropdownDept()) }, !!(document.getElementById('authRemember') && document.getElementById('authRemember').checked));
-    } catch (e) {
-      msg(e && e.message === 'config'
-        ? 'أدخل clientId و tenantId في AUTH_CONFIG ثم عطّل demoMode.'
-        : 'تعذّر تسجيل الدخول عبر Microsoft. حاول مجددًا أو راجع إعدادات التطبيق.');
-    }
+  const fromServer = (u) => {
+    if (!u || typeof u !== 'object' || !u.email) return null;
+    const role = AUTH_CONFIG.roles[u.role] ? u.role : 'staff';
+    const mg = (x) => x === 'sec-growth' ? 'dept-growth' : x;
+    let departments = normDepts(u.departments);
+    if (Array.isArray(departments)) departments = departments.map(mg);
+    return { email: String(u.email), name: String(u.name || u.email), role, departments, visitor: false };
   };
 
   const boot = (routeFn) => {
     appRoute = routeFn;
-    const form = document.getElementById('authForm');
-    const deptSel = document.getElementById('authDept');
-    const deptWrap = document.getElementById('authDeptWrap');
-    const secSel = document.getElementById('authSection');
-    const secWrap = document.getElementById('authSectionWrap');
-    const syncDeptFill = () => {
-      if (deptWrap && deptSel) deptWrap.classList.toggle('filled', !!(deptSel.value));
-      if (secWrap && secSel) secWrap.classList.toggle('filled', !!(secSel.value));
-    };
-    if (deptSel) {
-      deptSel.addEventListener('change', () => {
-        fillSectionOptions(deptSel.value);
-        syncDeptFill();
-      });
-      fillSectionOptions(deptSel.value);
-      syncDeptFill();
-    }
-    if (secSel) secSel.addEventListener('change', syncDeptFill);
-    const emailInp = document.getElementById('authEmail');
-    const preselectDept = () => {
-      if (!deptSel || !emailInp) return;
-      const map = AUTH_CONFIG.userDepartments || {};
-      const key = (emailInp.value || '').trim().toLowerCase();
-      if (!Object.prototype.hasOwnProperty.call(map, key)) return;
-      const mapped = deptSectionFromValue(map[key]);
-      if (mapped.dept) {
-        deptSel.value = mapped.dept;
-        fillSectionOptions(mapped.dept, mapped.section);
-        syncDeptFill();
-      }
-    };
-    if (emailInp) {
-      emailInp.addEventListener('change', preselectDept);
-      emailInp.addEventListener('blur', preselectDept);
-    }
+    session = VISITOR;
+    const wanted = location.hash;
+    closeGate();
+    try { localStorage.removeItem('zad-auth-session'); sessionStorage.removeItem('zad-auth-session'); } catch (e) {}
     document.querySelectorAll('.msub-media > summary a').forEach(a => {
       a.addEventListener('click', ev => ev.stopPropagation());
     });
-    if (form) form.addEventListener('submit', ev => {
-      ev.preventDefault();
-      if (AUTH_CONFIG.demoMode) loginDemo(document.getElementById('authEmail').value, document.getElementById('authPass').value);
-      else loginMs();
-    });
+    const inn = document.getElementById('authStaffLogin');
+    if (inn) inn.addEventListener('click', openGate);
+    const close = document.getElementById('authClose');
+    if (close) close.addEventListener('click', closeGate);
+    const go = document.getElementById('authLogin');
+    if (go) go.addEventListener('click', () => { location.href = AUTH_CONFIG.startUrl; });
     const out = document.getElementById('authLogout');
-    if (out) out.addEventListener('click', () => {
-      clear();
-      setLogout(false);
-      document.getElementById('authGate').hidden = false;
-      document.documentElement.classList.add('auth-locked');
-      msg('');
+    if (out) out.addEventListener('click', async () => {
+      try { await fetch(AUTH_CONFIG.logoutUrl, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'zad' } }); } catch (e) {}
+      session = VISITOR;
+      location.hash = '#chat';
+      location.reload();
     });
-
-    session = load();
-    if (!session && AUTH_CONFIG.supervisorAutoLogin) {
-      try {
-        const qs = new URLSearchParams(location.search);
-        if (qs.get('supervisor') === '1' || qs.get('auto') === '1') {
-          session = { email: 'supervisor@alzaad.org.sa', name: 'المشرف المتابع', role: 'admin', demo: true, auto: true, departments: '*' };
-          save(session, true);
+    reroute();
+    /* الجلسة من الخادم فقط. على GitHub Pages لا يوجد خادم، فيبقى وضع الزائر. */
+    fetch(AUTH_CONFIG.meUrl, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || typeof data !== 'object') return;
+        server = { reachable: true, muwahidEnabled: !!data.muwahidEnabled };
+        const staff = data.authenticated ? fromServer(data.user) : null;
+        if (staff) {
+          session = staff;
+          /* الرابط المطلوب قبل التحقق (مثل #dashboard) يُستعاد للموظف بعد تأكيد الجلسة */
+          const dest = (!isLanding(wanted) && can(wanted)) ? wanted : '#' + homeSection(staff);
+          if (location.hash !== dest) { applyMenu(); setButtons(); location.hash = dest; }
         }
-      } catch(e) {}
-    }
-    if (session) {
-      document.getElementById('authGate').hidden = true;
-      document.documentElement.classList.remove('auth-locked');
-      setLogout(true);
-      applyMenu();
-      if (isLanding(location.hash) || !can(location.hash)) {
-        const dest = '#' + homeSection(session);
-        if (location.hash !== dest) location.hash = dest;
-      }
-      if (appRoute) appRoute();
-    } else {
-      document.documentElement.classList.add('auth-locked');
-      document.getElementById('authGate').hidden = false;
-      setLogout(false);
-    }
+        reroute();
+        if (staff && window.ZadChat && typeof ZadChat.reloadKnowledge === 'function') ZadChat.reloadKnowledge();
+      })
+      .catch(() => {});
   };
 
   const allowRoute = () => {
@@ -7764,7 +7571,7 @@ const ZadAuth = (()=>{
     return can(location.hash);
   };
 
-  return { boot, allowRoute, afterRoute(){ applyMenu(); }, can, canDept, hasFullAccess, allowedScopes, sectionsOf, homeSection, isLanding, get session(){ return session; }, config: AUTH_CONFIG };
+  return { boot, allowRoute, afterRoute(){ applyMenu(); }, can, canDept, hasFullAccess, allowedScopes, sectionsOf, homeSection, isLanding, isStaff, get session(){ return session; }, config: AUTH_CONFIG };
 })();
 
 /* ===== ZadChat: المساعد الذكي لجمعية الزاد ===== */
@@ -7810,6 +7617,7 @@ window.ZadChat = (() => {
   const $id = (id) => document.getElementById(id);
 
   function normAr(s) {
+    if (window.ZadSearch) return window.ZadSearch.normAr(s);
     return String(s || '')
       .toLowerCase()
       .replace(/[ًٌٍَُِّْۡۢ]/g, '')
@@ -7917,12 +7725,15 @@ window.ZadChat = (() => {
     });
     return out;
   }
+  function infoEntries() {
+    return (window.ZadSearch && kb) ? window.ZadSearch.infoEntries(kb.associationInfo) : [];
+  }
   function allSearchable() {
-    return (kb && kb.entries || []).concat(templateEntries(), planEntries()).filter((e) => e && e.enabled !== false);
+    return (kb && kb.entries || []).concat(infoEntries(), templateEntries(), planEntries()).filter((e) => e && e.enabled !== false);
   }
   function activeEntries() {
     const scopes = userScope();
-    const textEntries = (kb && kb.entries || []).concat(planEntries()).filter((e) => e && e.enabled !== false);
+    const textEntries = (kb && kb.entries || []).concat(infoEntries(), planEntries()).filter((e) => e && e.enabled !== false);
     const tplEntries = templateEntries().filter((e) => e && e.enabled !== false && inScope(e, scopes));
     return textEntries.concat(tplEntries);
   }
@@ -7964,6 +7775,7 @@ window.ZadChat = (() => {
   }
 
   function rankedFrom(list, query) {
+    if (window.ZadSearch) return window.ZadSearch.rank(list, query);
     const qn = normAr(query);
     if (!qn) return [];
     return (list || [])
@@ -9644,7 +9456,10 @@ window.ZadChat = (() => {
     let intent = detectFlow(qn);
     const active = convo.flow && !convo.done ? convo.flow : null;
     const EXPLICIT = /(احتاج|اريد|ابغا|ابي|عندي|اكتب|صمم|اصمم|ساعدني)/;
-    if (active) {
+    const QUESTION = /^(ما|ماهي|ماهو|من|كم|هل|كيف|وش|ايش|اين|وين|متي|لماذا)( |$)/;
+    if (active && !intent && (QUESTION.test(qn) || /[؟?]/.test(raw) || (EXPLICIT.test(qn) && detectTools(qn).length))) {
+      convo = freshConvo(null);
+    } else if (active) {
       if (intent && intent !== active && (active === 'design' || EXPLICIT.test(qn))) convo = freshConvo(intent);
       else if (active === 'design' && !intent) { convo = freshConvo(null); intent = null; }
       else if (!intent && detectTools(qn).length && qn.split(' ').length > 3) intent = null;
@@ -9661,7 +9476,7 @@ window.ZadChat = (() => {
     if (intent === 'design') { convo.flow = 'design'; return flowDesign(); }
     /* أسئلة الهوية والمعرفة، مع تذكّر آخر موضوع في المتابعات القصيرة */
     let q = raw;
-    if (qn.split(' ').length <= 3 && convo.lastTopic && !detectTools(qn).length && !ranked(raw).length) q = convo.lastTopic + ' ' + raw;
+    if (qn.split(' ').length <= 3 && convo.lastTopic && !/^(ما|ماهي|ماهو|من|كم|هل|كيف|وش|ايش|اين|وين|متي|لماذا)( |$)/.test(qn) && !detectTools(qn).length && !ranked(raw).length) q = convo.lastTopic + ' ' + raw;
     const res = toolReply(normAr(q), q);
     if (res.entries && res.entries[0]) {
       const e = activeEntries().find((x) => x.id === res.entries[0]);
@@ -11223,7 +11038,14 @@ window.ZadChat = (() => {
     } catch (e) {}
   }
 
-  return { init, onShow, reset: resetChat, submit, fabVisible, localTurn, parseStructured, planMatch, pToks, get messages() { return messages; }, get convo() { return convo; }, get knowledge() { return kb; } };
+  async function reloadKnowledge() {
+    try {
+      const loaded = await loadKnowledge();
+      if (loaded && Array.isArray(loaded.entries) && loaded.entries.length) kb = loaded;
+    } catch (e) {}
+  }
+
+  return { init, reloadKnowledge, onShow, reset: resetChat, submit, fabVisible, localTurn, parseStructured, planMatch, pToks, rank: (q) => ranked(q).map((h) => ({ id: h.e.id, s: h.s })), get messages() { return messages; }, get convo() { return convo; }, get knowledge() { return kb; } };
 })();
 
 window.ZadAuth=ZadAuth;window.addEventListener('hashchange',()=>{if(!ZadAuth.allowRoute())return;route();ZadAuth.afterRoute()});ZadChat.init();ZadAuth.boot(route);
