@@ -564,6 +564,40 @@ test('الموظف يرى أدوات قسمه فقط، وصف الدليل يت�
   } finally { await t.close(); }
 });
 
+test('صف art_staff الموقوف مع قسم مختار يُرفض بلا جلسة', async () => {
+  const t = await boot();
+  try {
+    const scoped = () => [...t.store.sessions.values()].filter((s) => s.staffId == null).length;
+    t.store.staff[0].isActive = false;
+    t.pick.department = 'dept-performance';
+    t.pick.section = 'sec-hr';
+    const byUpn = await t.login(() => { t.next.oid = 'aaaaaaaa-bbbb-4ccc-8ddd-0000000000aa'; });
+    assert.equal(byUpn.status, 303);
+    assert.equal(byUpn.headers.get('location'), '/auth/start?e=1');
+    assert.ok(!byUpn.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
+    assert.equal(t.store.sessions.size, 0);
+    assert.equal(scoped(), 0);
+    assert.equal(t.store.pending.length, 0);
+    assert.equal((await t.me()).authenticated, false);
+
+    t.store.staff[0].isActive = true;
+    const linked = await t.login();
+    assert.equal(linked.headers.get('location'), '/');
+    assert.equal(t.store.sessions.size, 1);
+    t.store.staff[0].isActive = false;
+    t.pick.department = 'dept-comm';
+    t.pick.section = 'sec-pr';
+    const byOid = await t.login(() => { t.next.email = 'renamed@example.invalid'; });
+    assert.equal(byOid.status, 303);
+    assert.equal(byOid.headers.get('location'), '/auth/start?e=1');
+    assert.ok(!byOid.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
+    assert.equal(t.store.sessions.size, 1);
+    assert.equal(scoped(), 0);
+    assert.equal(t.store.pending.length, 0);
+    assert.equal((await t.me()).authenticated, false);
+  } finally { await t.close(); }
+});
+
 test('رمز منتهٍ يُرفض بلا جلسة', async () => {
   const t = await boot();
   try {
