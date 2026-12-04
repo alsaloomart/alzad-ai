@@ -7,6 +7,8 @@ import { createReadStream, statSync, realpathSync, readFileSync } from 'node:fs'
 import path from 'node:path';
 import * as M from './muwahid.mjs';
 import * as E from './entra.mjs';
+import { compressAll } from './kb.mjs';
+import { departmentsForForm, scopeKnowledge } from './departments.mjs';
 
 const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -56,6 +58,33 @@ function cookie(name, value, { maxAge, secure }) {
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function entraStartPage(token, err) {
+  const tree = JSON.stringify(departmentsForForm()).replace(/</g, '\\u003c');
+  return page('دخول الموظفين', `<h1>دخول الموظفين</h1>
+<p>اختر الإدارة والقسم، ثم ادخل بحساب العمل في جمعية الزاد عبر مايكروسوفت.</p>${err}
+<form method="post" action="/auth/start">
+<input type="hidden" name="csrf" value="${esc(token)}">
+<label>الإدارة<select name="department" id="zDept" required></select></label>
+<label>القسم<select name="section" id="zSec"></select></label>
+<button type="submit">الدخول بحساب العمل في الزاد</button>
+</form>
+<a class="btn alt" href="/">متابعة كزائر</a>
+<script>
+const tree = ${tree};
+const d = document.getElementById('zDept'), s = document.getElementById('zSec');
+d.innerHTML = '<option value="">اختر الإدارة</option>' + tree.map(function (x) { return '<option value="' + x.id + '">' + x.name + '</option>'; }).join('');
+function sync() {
+  const node = tree.find(function (x) { return x.id === d.value; });
+  const kids = node && node.children || [];
+  s.hidden = !kids.length;
+  s.required = !!kids.length;
+  s.innerHTML = kids.length ? '<option value="">اختر القسم</option>' + kids.map(function (c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('') : '';
+}
+d.addEventListener('change', sync);
+sync();
+</script>`);
+}
 
 function page(title, bodyHtml) {
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -203,7 +232,12 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     if (p === '/knowledge-base.json' && (method === 'GET' || method === 'HEAD')) {
       const staff = await currentStaff(req, { fresh: true });
       const full = staff && fullKb ? await fullKb() : null;
-      return sendCompressed(req, res, full || content.kbPublic, 'application/json; charset=utf-8', 'private, no-store', 'Cookie');
+      let variants = content.kbPublic;
+      if (full) {
+        const scoped = scopeKnowledge(JSON.parse(full.raw.toString('utf8')), staff);
+        variants = compressAll(Buffer.from(JSON.stringify(scoped)));
+      }
+      return sendCompressed(req, res, variants, 'application/json; charset=utf-8', 'private, no-store', 'Cookie');
     }
 
     if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) return serveAsset(req, res, p);
@@ -221,7 +255,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       if (!authLimit(clientIp(req), now())) return html(res, 429, page('محاولات كثيرة', '<h1>محاولات كثيرة</h1><p>حاول بعد قليل.</p>'));
 
       if (!muwahid && !entra) {
-        return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل عبر موحّد بعد اعتماد التسجيل. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
+        return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل في الزاد بعد اعتماد الإعداد. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
       }
 
       if (p === '/auth/logout' && method === 'POST') {
@@ -233,8 +267,19 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
         log.info('auth_logout');
         const done = { ok: true };
-        if (entra) done.endSessionUrl = E.endSessionUrl(entra);
+        if (entra && p === '/auth/logout') done.endSessionUrl = E.endSessionUrl(entra);
         return json(res, 200, done, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
+      }
+
+      if (p === '/auth/switch' && method === 'POST') {
+        const origin = req.headers.origin || '';
+        const site = req.headers['sec-fetch-site'];
+        const sameOrigin = (origin && origin === expectedOrigin()) || site === 'same-origin';
+        if (!sameOrigin && req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
+        const raw = parseCookies(req.headers.cookie)[SESSION];
+        if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
+        log.info('auth_switch');
+        return json(res, 200, { ok: true }, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
       }
 
       if (p === '/auth/pending' && method === 'GET') {
@@ -245,9 +290,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         if (p === '/auth/start' && method === 'GET') {
           const form = await E.issueLoginForm({ config: entra, store, nowMs: now() });
           const err = url.searchParams.get('e') === '1' ? '<p class="err">تعذّر إكمال الدخول. حاول مرة أخرى.</p>' : '';
-          return html(res, 200, page('دخول الموظفين', `<h1>دخول الموظفين</h1><p>ادخل بحساب العمل في جمعية الزاد عبر مايكروسوفت إنترَا.</p>${err}
-<form method="post" action="/auth/start"><input type="hidden" name="csrf" value="${esc(form.token)}"><button type="submit">المتابعة إلى حساب العمل</button></form>
-<a class="btn alt" href="/">متابعة كزائر</a>`), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
+          return html(res, 200, entraStartPage(form.token, err), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
         }
         if (p === '/auth/start' && method === 'POST') {
           let body = '';
@@ -257,7 +300,9 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
             origin: req.headers.origin || null,
             secFetchSite: req.headers['sec-fetch-site'] || null,
             csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null,
-            csrfForm: form.get('csrf')
+            csrfForm: form.get('csrf'),
+            department: form.get('department'),
+            section: form.get('section')
           });
           if (r.outcome !== 'redirect') {
             log.warn('auth_start_denied', { reason: r.reason, provider: 'entra' });

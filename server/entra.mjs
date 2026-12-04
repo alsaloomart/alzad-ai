@@ -2,7 +2,8 @@
  * دخول موظفي جمعية الزاد عبر مايكروسوفت إنترَا (OIDC، رمز التفويض، PKCE، عميل سرّي).
  * مستأجر واحد: التوقيع من JWKS المستأجر، وiss وaud وtid وnonce وexp.
  * المطابقة الأولى باسم المستخدم الأساسي فقط، ثم يُثبَّت oid مع مُصدِر المستأجر.
- * لا يُنشأ حساب: البريد (UPN) يُطابق دليل الموظفين، وإلا طلب معلّق بلا جلسة.
+ * أي حساب موثّق في المستأجر يدخل بدور موظف ونطاق القسم المحفوظ مع المحاولة.
+ * صف art_staff إن وُجد (دور أو إدارات مقفلة) يتقدم على الاختيار. الربط يبقى oid مع المستأجر.
  * التعقيد: البدء والجلسة O(1) زمنًا ومساحة. التحقق O(k) لمفاتيح JWKS (k ثابت صغير) مع RSA بحجم ثابت.
  * الاعتماديات: node:crypto ووحدات موحّد العامة (الختم والبصمة) دون تغيير مسار موحّد.
  */
@@ -12,6 +13,7 @@ import {
   ATTEMPT_TTL_MS, codeChallengeS256, issueLoginForm, normalizeEmail, oidcHalfHash, pinnedFetch,
   randomToken, safeEqual, sealString, sha256Hex, unsealString, validateStartOrigin
 } from './muwahid.mjs';
+import { isSessionScope, resolveChoice } from './departments.mjs';
 
 export { issueLoginForm };
 
@@ -123,6 +125,20 @@ export function identityEmail(payload) {
   return normalizeEmail(payload.preferred_username);
 }
 
+function stableUpn(payload) {
+  if (!payload || typeof payload.preferred_username !== 'string') return null;
+  const t = payload.preferred_username.trim().toLowerCase();
+  if (!t || t.length > 320 || /[\s<>"'\\]/.test(t)) return null;
+  return t;
+}
+
+function displayName(payload, upn) {
+  if (!payload || typeof payload.name !== 'string') return upn;
+  const t = payload.name.replace(/[\u0000-\u001f]/g, '').trim();
+  if (!t || t.length > 80) return upn;
+  return t;
+}
+
 export function verifyIdToken({ idToken, keys, config, nonceHash, accessToken, code, nowSec }) {
   const now = nowSec ?? Math.floor(Date.now() / 1000);
   const parts = String(idToken).split('.');
@@ -170,12 +186,15 @@ export function verifyIdToken({ idToken, keys, config, nonceHash, accessToken, c
   if (!UUID_RE.test(oid)) bad('BAD_SUB');
   if (p.at_hash !== undefined && accessToken && p.at_hash !== oidcHalfHash(accessToken)) bad('BAD_AT_HASH');
   if (p.c_hash !== undefined && code && p.c_hash !== oidcHalfHash(code)) bad('BAD_C_HASH');
-  return { iss: config.issuer, sub: oid, email: identityEmail(p), exp: p.exp };
+  const upn = stableUpn(p);
+  return { iss: config.issuer, sub: oid, email: identityEmail(p), upn, name: displayName(p, upn), exp: p.exp };
 }
 
-export async function beginAuthorization(deps, { origin, secFetchSite, csrfCookie, csrfForm }) {
+export async function beginAuthorization(deps, { origin, secFetchSite, csrfCookie, csrfForm, department, section }) {
   const reason = validateStartOrigin(origin, deps.config.appOrigin, secFetchSite);
   if (reason) return { outcome: 'deny', reason };
+  const scopeId = resolveChoice(department, section);
+  if (!scopeId) return { outcome: 'deny', reason: 'bad_department' };
   if (!csrfCookie || !csrfForm) return { outcome: 'deny', reason: 'csrf_missing' };
   if (!safeEqual(csrfCookie, csrfForm)) return { outcome: 'deny', reason: 'csrf_mismatch' };
   if (!TOKEN_RE.test(csrfCookie)) return { outcome: 'deny', reason: 'csrf_format' };
@@ -183,7 +202,8 @@ export async function beginAuthorization(deps, { origin, secFetchSite, csrfCooki
   const state = randomToken(), nonce = randomToken(), verifier = randomToken();
   await deps.store.insertAttempt({
     stateHash: sha256Hex(state), nonceHash: sha256Hex(nonce),
-    verifierSeal: sealString(deps.config.sealSecret, verifier), expiresAt: deps.nowMs + ATTEMPT_TTL_MS
+    verifierSeal: sealString(deps.config.sealSecret, verifier), expiresAt: deps.nowMs + ATTEMPT_TTL_MS,
+    scopeId
   });
   return {
     outcome: 'redirect',
@@ -235,27 +255,38 @@ export async function completeCallback(deps, search) {
     const ttl = Math.min(remain, token.expiresIn);
     if (!Number.isFinite(ttl) || ttl < 60) return deny;
 
-    let staffId = null;
-    // بعد أول مطابقة بالاسم الأساسي يُثبَّت oid مع مُصدِر المستأجر. الدخول التالي لا يعيد قراءة البريد.
-    const link = await deps.store.findLink(identity.iss, identity.sub);
-    if (link) {
-      staffId = link.staffId;
-    } else {
-      if (!identity.email) { await deps.store.insertPending(identity.iss, identity.sub, null); return pending; }
-      const m = await deps.store.matchStaffByEmail(identity.email);
-      if (m.kind !== 'active') { await deps.store.insertPending(identity.iss, identity.sub, identity.email); return pending; }
-      staffId = m.staffId;
-    }
+    if (!isSessionScope(claimed.scopeId)) return deny;
     const sessionToken = randomToken();
     const expiresAt = deps.nowMs + ttl * 1000;
-    const res = await deps.store.linkAndCreateSession({
-      issuer: identity.iss, subject: identity.sub, staffId, tokenHash: sha256Hex(sessionToken),
-      accessSeal: sealString(deps.config.sealSecret, token.accessToken), accessExpiresAt: expiresAt, expiresAt
-    });
-    if (res !== 'ok') {
-      if (res === 'staff_inactive') return deny;
-      await deps.store.insertPending(identity.iss, identity.sub, identity.email);
-      return pending;
+    const seal = sealString(deps.config.sealSecret, token.accessToken);
+    const tokenHash = sha256Hex(sessionToken);
+    // الربط السابق بـ oid ومُصدِر المستأجر، ثم صف الدليل إن وُجد. غير ذلك: موظف بنطاق المحاولة فقط.
+    const link = await deps.store.findLink(identity.iss, identity.sub);
+    let staffId = link ? link.staffId : null;
+    if (!staffId && identity.email) {
+      const m = await deps.store.matchStaffByEmail(identity.email);
+      if (m.kind === 'inactive' || m.kind === 'ambiguous') return deny;
+      if (m.kind === 'active') staffId = m.staffId;
+    }
+    if (staffId) {
+      const row = await deps.store.findStaff(staffId);
+      if (!row || !row.isActive) return deny;
+      const res = await deps.store.linkAndCreateSession({
+        issuer: identity.iss, subject: identity.sub, staffId, tokenHash,
+        accessSeal: seal, accessExpiresAt: expiresAt, expiresAt
+      });
+      if (res !== 'ok') {
+        if (res === 'staff_inactive') return deny;
+        await deps.store.insertPending(identity.iss, identity.sub, identity.upn);
+        return pending;
+      }
+    } else {
+      if (!identity.upn) return deny;
+      await deps.store.createScopedSession({
+        issuer: identity.iss, subject: identity.sub, scopeId: claimed.scopeId,
+        guestEmail: identity.upn, guestName: identity.name || identity.upn,
+        tokenHash, accessSeal: seal, accessExpiresAt: expiresAt, expiresAt
+      });
     }
     return { outcome: 'session', sessionToken, maxAgeSec: ttl, location: '/' };
   } catch (e) {
@@ -271,8 +302,12 @@ export async function authorizeLiveSession(deps, rawCookie) {
     const row = await deps.store.findSession(sha256Hex(rawCookie), deps.nowMs);
     if (!row || row.issuer !== deps.config.issuer) return null;
     if (row.accessExpiresAt <= deps.nowMs) return null;
-    const staff = await deps.store.findStaff(row.staffId);
-    if (!staff || !staff.isActive) return null;
-    return staff;
+    if (row.staffId) {
+      const staff = await deps.store.findStaff(row.staffId);
+      if (!staff || !staff.isActive) return null;
+      return staff;
+    }
+    if (!isSessionScope(row.scopeId) || typeof row.guestEmail !== 'string') return null;
+    return { id: null, email: row.guestEmail, name: row.guestName || row.guestEmail, role: 'staff', departments: [row.scopeId], isActive: true };
   } catch { return null; }
 }

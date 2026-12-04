@@ -6,6 +6,7 @@
 
 ## 2026-12-04
 
+- **اختيار الإدارة قبل دخول إنترَا** (`server/departments.mjs`, `server/entra.mjs`, `server/app.mjs`, `server/db.mjs`, `index.html`, `docs/department-inventory.md`): الموظف يختار الإدارة والقسم، ويُحفظ الاختيار مع المحاولة ثم الجلسة. أي حساب في المستأجر يدخل بدور موظف على هذا النطاق. صف `art_staff` إن وُجد يتقدم. المعرفة تُصفّى على الخادم. زر تغيير الإدارة.
 - **تضييق مطابقة إنترَا** (`server/entra.mjs`, `server/app.mjs`, `index.html`, `tests/entra.test.mjs`): المطابقة الأولى من `preferred_username` فقط ثم تثبيت `oid` مع المستأجر. لا يُستخدم ادعاء `email`. الجمهور والخوارزمية `none` وHS256 تُرفض وتُختبر. كوكي حالة يطابق `state`.
 - **دخول الموظفين عبر مايكروسوفت إنترَا** (`server/entra.mjs`, `server/config.mjs`, `server/app.mjs`, `server.mjs`, `index.html`, `tests/entra.test.mjs`):
   - السبب: موحّد مؤجّل، وموظفو الجمعية لا يستطيعون فتح أدوات الإدارات ولوحة القيادة.

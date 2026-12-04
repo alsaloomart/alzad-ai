@@ -71,16 +71,16 @@ export function createStore(pool) {
       const r = await pool.query('DELETE FROM art_auth_csrf WHERE token_hash = $1 AND expires_at > to_timestamp($2 / 1000.0) RETURNING 1', [tokenHash, now]);
       return r.rowCount === 1;
     },
-    async insertAttempt({ stateHash, nonceHash, verifierSeal, expiresAt }) {
+    async insertAttempt({ stateHash, nonceHash, verifierSeal, expiresAt, scopeId = null }) {
       await pool.query(
-        'INSERT INTO art_auth_attempts (state_hash, nonce_hash, verifier_seal, expires_at) VALUES ($1, $2, $3, to_timestamp($4 / 1000.0))',
-        [stateHash, nonceHash, verifierSeal, expiresAt]);
+        'INSERT INTO art_auth_attempts (state_hash, nonce_hash, verifier_seal, expires_at, scope_id) VALUES ($1, $2, $3, to_timestamp($4 / 1000.0), $5)',
+        [stateHash, nonceHash, verifierSeal, expiresAt, scopeId]);
     },
     async claimAttempt(stateHash, now) {
       const r = await pool.query(
-        'DELETE FROM art_auth_attempts WHERE state_hash = $1 AND expires_at > to_timestamp($2 / 1000.0) RETURNING nonce_hash, verifier_seal',
+        'DELETE FROM art_auth_attempts WHERE state_hash = $1 AND expires_at > to_timestamp($2 / 1000.0) RETURNING nonce_hash, verifier_seal, scope_id',
         [stateHash, now]);
-      return r.rowCount === 1 ? { nonceHash: r.rows[0].nonce_hash, verifierSeal: r.rows[0].verifier_seal } : null;
+      return r.rowCount === 1 ? { nonceHash: r.rows[0].nonce_hash, verifierSeal: r.rows[0].verifier_seal, scopeId: r.rows[0].scope_id } : null;
     },
     async findLink(issuer, subject) {
       const r = await pool.query('SELECT staff_id FROM art_identity_links WHERE issuer = $1 AND subject = $2', [issuer, subject]);
@@ -122,6 +122,13 @@ export function createStore(pool) {
         client.release();
       }
     },
+    async createScopedSession({ issuer, subject, scopeId, guestEmail, guestName, tokenHash, accessSeal, accessExpiresAt, expiresAt }) {
+      await pool.query(
+        `INSERT INTO art_sessions (token_hash, staff_id, issuer, subject, access_seal, access_expires_at, expires_at, scope_id, guest_email, guest_name)
+         VALUES ($1, NULL, $2, $3, $4, to_timestamp($5 / 1000.0), to_timestamp($6 / 1000.0), $7, $8, $9)`,
+        [tokenHash, issuer, subject, accessSeal, accessExpiresAt, expiresAt, scopeId, guestEmail, guestName]);
+      return 'ok';
+    },
     async insertPending(issuer, subject, email) {
       await pool.query(
         `INSERT INTO art_access_requests (issuer, subject, email) VALUES ($1, $2, $3)
@@ -130,12 +137,15 @@ export function createStore(pool) {
     },
     async findSession(tokenHash, now) {
       const r = await pool.query(
-        `SELECT staff_id, issuer, subject, access_seal, access_expires_at FROM art_sessions
+        `SELECT staff_id, issuer, subject, access_seal, access_expires_at, scope_id, guest_email, guest_name FROM art_sessions
          WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > to_timestamp($2 / 1000.0)`,
         [tokenHash, now]);
       if (!r.rowCount) return null;
       const x = r.rows[0];
-      return { staffId: x.staff_id, issuer: x.issuer, subject: x.subject, accessSeal: x.access_seal, accessExpiresAt: ms(x.access_expires_at) };
+      return {
+        staffId: x.staff_id, issuer: x.issuer, subject: x.subject, accessSeal: x.access_seal, accessExpiresAt: ms(x.access_expires_at),
+        scopeId: x.scope_id, guestEmail: x.guest_email, guestName: x.guest_name
+      };
     },
     async revokeSession(tokenHash, now) {
       await pool.query('UPDATE art_sessions SET revoked_at = to_timestamp($2 / 1000.0) WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash, now]);
