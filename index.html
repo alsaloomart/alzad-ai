@@ -2602,7 +2602,7 @@ body.menu-open .hdr{visibility:hidden}
   <form class="auth-card" id="authForm" action="javascript:void(0)">
     <div class="auth-logo" id="authLogo" aria-hidden="true"><img src="assets/logo/logo-official.svg" alt="جمعية الزاد"></div>
     <h1 id="authTitle">دخول الموظفين</h1>
-    <p class="auth-msg" style="opacity:1">ادخل بحساب العمل في جمعية الزاد عبر بوابة موحّد. يظهر اسمك وأدوات إدارتك وقسمك بعد الدخول.</p>
+    <p class="auth-msg" id="authLead" style="opacity:1">ادخل بحساب العمل في جمعية الزاد عبر بوابة موحّد. يظهر اسمك وأدوات إدارتك وقسمك بعد الدخول.</p>
     <button class="auth-btn" id="authLogin" type="button">الدخول بحساب العمل</button>
     <button class="auth-btn" id="authClose" type="button" style="background:transparent;border:1px solid rgba(255,255,255,.55)">متابعة كزائر</button>
     <p class="auth-msg" id="authMsg" role="status"></p>
@@ -6912,7 +6912,7 @@ const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('m-')){mi
   if(k==='counter')requestAnimationFrame(()=>{cnStarted=true;cnRender()});
   if(k==='motion'){requestAnimationFrame(()=>{tabSet(Math.max(0,tabs.findIndex(t=>t.getAttribute('aria-selected')==='true')));drawMag()})}if(k==='chat'){requestAnimationFrame(()=>{if(window.ZadChat&&ZadChat.onShow)ZadChat.onShow()})}};
 /* ===== AUTH_CONFIG: الصلاحيات في الواجهة =====
-   الدخول نفسه على الخادم فقط (موحّد OIDC: /auth/start ثم /auth/callback، جلسة HttpOnly).
+   الدخول نفسه على الخادم فقط (إنترَا عند التفعيل، أو موحّد إن بقي هو المزوّد: /auth/start ثم /auth/callback، جلسة HttpOnly).
    الواجهة تسأل الخادم عن الجلسة عبر /api/auth/me ولا تحفظ أي جلسة أو كلمة مرور في المتصفح.
    بدون جلسة موظف: وضع الزائر (المعرفة العامة والقوالب العامة فقط).
    راجع AUTH_README.md.
@@ -7333,7 +7333,7 @@ window.ZAD_CHAT_CONFIG = {
 const ZadAuth = (()=>{
   const ALL = ['lguide','colors','font','about','logo','social','cert','condo','welcome-back','newborn','prof-cert','pptx','prompt','lgm','qr','endcard','motion','mlib','counter','icons','dashboard','chat','dept-care','sec-care','sec-empower','dept-comm','sec-media','sec-pr','sec-fundraising','dept-solidarity','sec-community','sec-volunteer','dept-performance','sec-hr','sec-pmo','dept-growth','dept-admin','sec-it','dept-finance','dept-thameen'];
   const VISITOR = Object.freeze({ visitor: true, role: 'visitor', name: 'زائر', email: '', departments: [] });
-  let session = VISITOR, appRoute = null, server = { reachable: false, muwahidEnabled: false };
+  let session = VISITOR, appRoute = null, server = { reachable: false, muwahidEnabled: false, entraEnabled: false };
   const PUBLIC = (AUTH_CONFIG.publicSections || ['chat','about','lguide','colors','font','logo','social','icons','pptx']).slice();
 
   const SHARED = (AUTH_CONFIG.sharedSections || ['dashboard','chat','prompt','about','lguide','colors','font','logo','social','icons','cert','condo','pptx']).slice();
@@ -7500,8 +7500,11 @@ const ZadAuth = (()=>{
     const gate = document.getElementById('authGate');
     if (!gate) return;
     const go = document.getElementById('authLogin');
-    if (go) go.hidden = !server.muwahidEnabled;
-    msg(server.muwahidEnabled ? '' : 'دخول الموظفين بحساب العمل عبر موحّد لم يُفعَّل بعد. يمكنك متابعة التصفح كزائر.');
+    const enabled = !!(server.muwahidEnabled || server.entraEnabled);
+    if (go) go.hidden = !enabled;
+    const lead = document.getElementById('authLead');
+    if (lead && server.entraEnabled) lead.textContent = 'ادخل بحساب العمل في جمعية الزاد عبر مايكروسوفت إنترَا. يظهر اسمك وأدوات إدارتك وقسمك بعد الدخول.';
+    msg(enabled ? '' : 'دخول الموظفين بحساب العمل عبر موحّد لم يُفعَّل بعد. يمكنك متابعة التصفح كزائر.');
     gate.hidden = false;
     document.documentElement.classList.add('auth-locked');
   };
@@ -7537,8 +7540,15 @@ const ZadAuth = (()=>{
     if (go) go.addEventListener('click', () => { location.href = AUTH_CONFIG.startUrl; });
     const out = document.getElementById('authLogout');
     if (out) out.addEventListener('click', async () => {
-      try { await fetch(AUTH_CONFIG.logoutUrl, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'zad' } }); } catch (e) {}
+      let next = '';
+      try {
+        const r = await fetch(AUTH_CONFIG.logoutUrl, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'zad' } });
+        const data = r && r.ok ? await r.json() : null;
+        const u = data && typeof data.endSessionUrl === 'string' ? data.endSessionUrl : '';
+        if (/^https:\/\/login\.microsoftonline\.com\/[0-9a-f-]+\/oauth2\/v2\.0\/logout(?:\?|$)/.test(u)) next = u;
+      } catch (e) {}
       session = VISITOR;
+      if (next) { location.href = next; return; }
       location.hash = '#chat';
       location.reload();
     });
@@ -7548,7 +7558,7 @@ const ZadAuth = (()=>{
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data || typeof data !== 'object') return;
-        server = { reachable: true, muwahidEnabled: !!data.muwahidEnabled };
+        server = { reachable: true, muwahidEnabled: !!data.muwahidEnabled, entraEnabled: !!data.entraEnabled };
         const staff = data.authenticated ? fromServer(data.user) : null;
         if (staff) {
           session = staff;

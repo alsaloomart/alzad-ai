@@ -1,10 +1,12 @@
 /**
- * خادم الزاد/آرت: يقدّم الواجهة الثابتة وقاعدة المعرفة (عامة/كاملة حسب الجلسة) ودخول الموظفين عبر موحّد.
+ * خادم الزاد/آرت: يقدّم الواجهة الثابتة وقاعدة المعرفة (عامة/كاملة حسب الجلسة) ودخول الموظفين.
+ * موحّد مؤجّل ويبقى معطّلًا. عند تفعيل إنترَا فقط يُستخدم حساب العمل في مايكروسوفت.
  * طبقة الذكاء الاصطناعي (chat-worker.js) مؤجلة: لا يوجد مسار /api/chat ولا يُقدَّم ملف الوسيط.
  */
 import { createReadStream, statSync, realpathSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as M from './muwahid.mjs';
+import * as E from './entra.mjs';
 
 const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -25,7 +27,7 @@ export const CSP = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://portal.alzaad.org.sa"
+  "form-action 'self' https://portal.alzaad.org.sa https://login.microsoftonline.com"
 ].join('; ');
 
 export function createLogger(level = 'info', out = process.stdout) {
@@ -84,10 +86,16 @@ async function readBody(req, max) {
 }
 
 export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch, log = createLogger(cfg.logLevel), root, now = () => Date.now(), dbStatus }) {
+  if (cfg.muwahid && cfg.entra) {
+    const err = new Error('both_providers');
+    err.code = 'both_providers';
+    throw err;
+  }
   const secure = cfg.cookieSecure;
   const SESSION = secure ? '__Host-art_session' : 'art_session';
   const CSRF = secure ? '__Host-art_csrf' : 'art_csrf';
   const muwahid = cfg.muwahid && store ? cfg.muwahid : null;
+  const entra = cfg.entra && store ? cfg.entra : null;
   const authLimit = rateLimiter(30, 10 * 60_000);
   const admissionCache = new Map();
   const assetsRoot = realpathSync(path.join(root, 'assets'));
@@ -133,11 +141,12 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     res.end(req.method === 'HEAD' ? undefined : body);
   };
 
-  /* الموظف الحالي: الجلسة وحالة الموظف من القاعدة في كل طلب؛ فحص موحّد مؤقت 15 ث، وفوري لبيانات الموظفين (fresh). */
+  /* الموظف الحالي: الجلسة وحالة الموظف من القاعدة في كل طلب. موحّد يضيف فحص سماح مؤقت 15 ث (وفوريًا مع fresh). إنترَا يفحص القاعدة في كل طلب. */
   const currentStaff = async (req, { fresh = false } = {}) => {
-    if (!muwahid) return null;
     const raw = parseCookies(req.headers.cookie)[SESSION];
     if (!raw) return null;
+    if (entra) return E.authorizeLiveSession({ config: entra, store, nowMs: now() }, raw);
+    if (!muwahid) return null;
     return M.authorizeLiveSession({ config: muwahid, store, fetchImpl, nowMs: now(), admissionCache }, raw, { fresh });
   };
 
@@ -173,7 +182,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     createReadStream(file).pipe(res);
   };
 
-  const expectedOrigin = () => (muwahid ? muwahid.appOrigin : cfg.publicOrigin) || '';
+  const expectedOrigin = () => (entra ? entra.appOrigin : muwahid ? muwahid.appOrigin : cfg.publicOrigin) || '';
 
   async function handle(req, res) {
     const url = new URL(req.url, 'http://local');
@@ -183,7 +192,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     if (p === '/health' && (method === 'GET' || method === 'HEAD')) {
       const db = dbStatus ? await dbStatus() : 'off';
-      return json(res, 200, { ok: true, service: 'alzad-art', version, db, muwahid: cfg.muwahidState, ai: 'postponed' });
+      return json(res, 200, { ok: true, service: 'alzad-art', version, db, muwahid: cfg.muwahidState, entra: cfg.entraState || 'off', ai: 'postponed' });
     }
 
     if ((p === '/' || p === '/index.html') && (method === 'GET' || method === 'HEAD')) {
@@ -201,17 +210,16 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     if (p === '/api/auth/me' && method === 'GET') {
       const staff = await currentStaff(req);
-      if (!staff) return json(res, 200, { authenticated: false, muwahidEnabled: !!muwahid });
-      return json(res, 200, {
-        authenticated: true, muwahidEnabled: true,
-        user: { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments }
-      });
+      const body = { authenticated: !!staff, muwahidEnabled: !!muwahid };
+      if (entra) body.entraEnabled = true;
+      if (staff) body.user = { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments };
+      return json(res, 200, body);
     }
 
     if (p.startsWith('/auth/')) {
       if (!authLimit(clientIp(req), now())) return html(res, 429, page('محاولات كثيرة', '<h1>محاولات كثيرة</h1><p>حاول بعد قليل.</p>'));
 
-      if (!muwahid) {
+      if (!muwahid && !entra) {
         return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل عبر موحّد بعد اعتماد التسجيل. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
       }
 
@@ -223,11 +231,49 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         const raw = parseCookies(req.headers.cookie)[SESSION];
         if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
         log.info('auth_logout');
-        return json(res, 200, { ok: true }, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
+        const done = { ok: true };
+        if (entra) done.endSessionUrl = E.endSessionUrl(entra);
+        return json(res, 200, done, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
       }
 
       if (p === '/auth/pending' && method === 'GET') {
         return html(res, 200, page('طلب وصول', '<h1>تم استلام طلبك</h1><p>هويتك موثّقة، لكن حسابك غير مربوط بدليل موظفي المنصة بعد. سيظهر طلبك للمسؤول لاعتماده.</p><a class="btn alt" href="/">متابعة كزائر</a>'));
+      }
+
+      if (entra) {
+        if (p === '/auth/start' && method === 'GET') {
+          const form = await E.issueLoginForm({ config: entra, store, nowMs: now() });
+          const err = url.searchParams.get('e') === '1' ? '<p class="err">تعذّر إكمال الدخول. حاول مرة أخرى.</p>' : '';
+          return html(res, 200, page('دخول الموظفين', `<h1>دخول الموظفين</h1><p>ادخل بحساب العمل في جمعية الزاد عبر مايكروسوفت إنترَا.</p>${err}
+<form method="post" action="/auth/start"><input type="hidden" name="csrf" value="${esc(form.token)}"><button type="submit">المتابعة إلى حساب العمل</button></form>
+<a class="btn alt" href="/">متابعة كزائر</a>`), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
+        }
+        if (p === '/auth/start' && method === 'POST') {
+          let body = '';
+          try { body = await readBody(req, 4096); } catch { return html(res, 413, page('خطأ', '<h1>طلب غير صالح</h1>')); }
+          const form = new URLSearchParams(body);
+          const r = await E.beginAuthorization({ config: entra, store, nowMs: now() }, {
+            origin: req.headers.origin || null,
+            secFetchSite: req.headers['sec-fetch-site'] || null,
+            csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null,
+            csrfForm: form.get('csrf')
+          });
+          if (r.outcome !== 'redirect') {
+            log.warn('auth_start_denied', { reason: r.reason, provider: 'entra' });
+            return send(res, 303, '', null, { Location: '/auth/start?e=1', 'Set-Cookie': cookie(CSRF, '', { maxAge: 0, secure }) });
+          }
+          log.info('auth_start', { provider: 'entra' });
+          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(CSRF, '', { maxAge: 0, secure }) });
+        }
+        if (p === '/auth/callback' && method === 'GET') {
+          const r = await E.completeCallback({ config: entra, store, fetchImpl, nowMs: now(), log }, url.search);
+          log.info('auth_callback', { outcome: r.outcome, provider: 'entra' });
+          if (r.outcome === 'session') {
+            return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(SESSION, r.sessionToken, { maxAge: r.maxAgeSec, secure }) });
+          }
+          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store' });
+        }
+        return json(res, 404, { error: 'not_found' });
       }
 
       if (p === '/auth/start' && method === 'GET') {
