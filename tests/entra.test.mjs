@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig, MSA_TENANT } from '../server/config.mjs';
 import { createApp, createLogger } from '../server/app.mjs';
 import { compressAll, loadContent } from '../server/kb.mjs';
-import { codeChallengeS256, randomToken } from '../server/muwahid.mjs';
+import { codeChallengeS256, randomToken, sha256Hex } from '../server/muwahid.mjs';
+import { createPool, createStore, migrate } from '../server/db.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const content = loadContent(root);
@@ -114,6 +115,12 @@ async function boot() {
     next.expiresIn = 3600;
     next.nonce = null;
     next.challenge = null;
+    next.aud = undefined;
+    next.azp = undefined;
+    next.alg = 'RS256';
+    next.noneSig = false;
+    next.mailClaim = undefined;
+    next.stateCookie = null;
   };
   const fetchImpl = async (url, init) => {
     calls.n += 1;
@@ -125,17 +132,25 @@ async function boot() {
       assert.equal(f.get('client_id'), CLIENT);
       assert.equal(f.get('client_secret'), SECRET);
       assert.equal(f.get('redirect_uri'), REDIRECT);
+      assert.equal(f.get('scope'), 'openid profile');
       assert.equal(codeChallengeS256(f.get('code_verifier')), next.challenge);
       const iat = next.iat == null ? NOW_SEC : next.iat;
       const exp = next.exp == null ? NOW_SEC + 3600 : next.exp;
       const payload = {
-        iss: next.iss, aud: CLIENT, tid: next.tid, oid: next.oid, sub: 'pairwise-sub', ver: '2.0',
+        iss: next.iss, aud: next.aud === undefined ? CLIENT : next.aud, tid: next.tid, oid: next.oid, sub: 'pairwise-sub', ver: '2.0',
         iat, exp, nonce: next.nonce, preferred_username: next.email, name: 'موظف إعلام'
       };
+      if (next.mailClaim !== undefined) payload.email = next.mailClaim;
+      if (next.azp !== undefined) payload.azp = next.azp;
       if (next.idp !== undefined) payload.idp = next.idp;
       if (next.acct !== undefined) payload.acct = next.acct;
-      const input = b64({ alg: 'RS256', kid: next.kid, typ: 'JWT' }) + '.' + b64(payload);
-      const idt = input + '.' + sign('RSA-SHA256', Buffer.from(input), next.key).toString('base64url');
+      const header = { alg: next.alg || 'RS256', kid: next.kid, typ: 'JWT' };
+      const input = b64(header) + '.' + b64(payload);
+      let idt;
+      if (next.alg === 'none') idt = input + '.' + (next.noneSig ? sign('RSA-SHA256', Buffer.from(input), next.key).toString('base64url') : '');
+      else if (next.alg === 'HS256') idt = input + '.' + b64('unsigned');
+      else if (next.alg === 'missing') idt = input;
+      else idt = input + '.' + sign('RSA-SHA256', Buffer.from(input), next.key).toString('base64url');
       return new Response(JSON.stringify({
         token_type: 'Bearer', scope: 'email openid profile', expires_in: next.expiresIn, ext_expires_in: next.expiresIn,
         access_token: 'access-token-value-0123456789', id_token: idt
@@ -170,16 +185,24 @@ async function boot() {
     assert.equal(az.searchParams.get('response_type'), 'code');
     assert.equal(az.searchParams.get('code_challenge_method'), 'S256');
     assert.equal(az.searchParams.get('redirect_uri'), REDIRECT);
-    assert.match(az.searchParams.get('scope'), /\bopenid\b/);
+    assert.equal(az.searchParams.get('scope'), 'openid profile');
     next.nonce = az.searchParams.get('nonce');
     next.challenge = az.searchParams.get('code_challenge');
     next.state = az.searchParams.get('state');
+    const posted = typeof p.headers.getSetCookie === 'function' ? p.headers.getSetCookie() : [];
+    next.stateCookie = (posted.find((c) => c.startsWith('art_state=')) || '').split(';')[0] || null;
+    assert.ok(next.stateCookie && next.stateCookie.endsWith(next.state));
     return next.state;
   };
-  const callback = (state, code = 'auth-code-1') => fetch(
-    `${base}/auth/callback?code=${encodeURIComponent(code)}&state=${state}&session_state=00000000-0000-4000-8000-0000000000aa&client_info=eyJ0eXAiOiJqd3QifQ`,
-    { redirect: 'manual' }
-  );
+  const callback = (state, code = 'auth-code-1', opt = {}) => {
+    const headers = {};
+    const c = opt.cookie === null ? null : (opt.cookie || next.stateCookie);
+    if (c) headers.cookie = c;
+    return fetch(
+      `${base}/auth/callback?code=${encodeURIComponent(code)}&state=${state}&session_state=00000000-0000-4000-8000-0000000000aa&client_info=eyJ0eXAiOiJqd3QifQ`,
+      { redirect: 'manual', headers }
+    );
+  };
   const login = async (mutate) => {
     resetNext();
     const state = await begin();
@@ -256,8 +279,10 @@ test('دورة دخول إنترَا: جلسة موظف ومعرفة كاملة 
     const cb = await t.login();
     assert.equal(cb.status, 303);
     assert.equal(cb.headers.get('location'), '/');
-    assert.match(cb.headers.get('set-cookie'), /^art_session=[A-Za-z0-9_-]{43,}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=3600$/);
-    const sess = cb.headers.get('set-cookie').split(';')[0];
+    const issued = cb.headers.getSetCookie();
+    const sessHeader = issued.find((c) => c.startsWith('art_session='));
+    assert.match(sessHeader, /^art_session=[A-Za-z0-9_-]{43,}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=3600$/);
+    const sess = sessHeader.split(';')[0];
     const me = await t.me(sess);
     assert.equal(me.authenticated, true);
     assert.equal(me.entraEnabled, true);
@@ -281,18 +306,18 @@ test('دورة دخول إنترَا: جلسة موظف ومعرفة كاملة 
     t.next.oid = 'dddddddd-eeee-4fff-8aaa-000000000002';
     const cb2 = await t.login(() => { t.next.email = 'stranger@example.invalid'; t.next.oid = 'dddddddd-eeee-4fff-8aaa-000000000002'; });
     assert.equal(cb2.headers.get('location'), '/auth/pending');
-    assert.equal(cb2.headers.get('set-cookie'), null);
+    assert.ok(!cb2.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
     assert.equal(t.store.pending.length, 1);
 
     const cb3 = await t.login();
-    const sess3 = cb3.headers.get('set-cookie').split(';')[0];
+    const sess3 = cb3.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
     t.store.staff[0].isActive = false;
     assert.equal((await t.me(sess3)).authenticated, false);
     assert.ok(!(await t.kb(sess3)).includes(MARKER));
     t.store.staff[0].isActive = true;
 
     const cb4 = await t.login();
-    const sess4 = cb4.headers.get('set-cookie').split(';')[0];
+    const sess4 = cb4.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
     assert.equal((await fetch(t.base + '/auth/logout', { method: 'POST', headers: { cookie: sess4, origin: 'https://evil.example' } })).status, 403);
     assert.equal((await t.me(sess4)).authenticated, true);
     const out = await fetch(t.base + '/auth/logout', { method: 'POST', headers: { cookie: sess4, 'x-requested-with': 'zad' } });
@@ -322,7 +347,7 @@ test('مستأجر خاطئ أو حساب شخصي أو توقيع غير مفت
       const cb = await t.login(mutate);
       assert.equal(cb.status, 303, name);
       assert.equal(cb.headers.get('location'), '/auth/start?e=1', name);
-      assert.equal(cb.headers.get('set-cookie'), null, name);
+      assert.ok(!cb.headers.getSetCookie().some((c) => c.startsWith('art_session=')), name);
       assert.equal(t.store.sessions.size, before, name);
     }
   } finally { await t.close(); }
@@ -333,7 +358,7 @@ test('nonce خاطئ أو state مجهول يُرفض', async () => {
   try {
     const cb = await t.login(() => { t.next.nonce = randomToken(); });
     assert.equal(cb.headers.get('location'), '/auth/start?e=1');
-    assert.equal(cb.headers.get('set-cookie'), null);
+    assert.ok(!cb.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
 
     const n = t.calls.n;
     t.resetNext();
@@ -343,13 +368,90 @@ test('nonce خاطئ أو state مجهول يُرفض', async () => {
   } finally { await t.close(); }
 });
 
+test('جمهور خاطئ أو خوارزمية none أو توقيع غير RS256 يُرفض', async () => {
+  const t = await boot();
+  try {
+    for (const [name, mutate] of [
+      ['جمهور نصي', () => { t.next.aud = 'dddddddd-eeee-4fff-8aaa-111111111111'; }],
+      ['جمهور مصفوفة بلا تطبيقنا', () => { t.next.aud = ['dddddddd-eeee-4fff-8aaa-111111111111']; t.next.azp = CLIENT; }],
+      ['جمهور مصفوفة بلا azp', () => { t.next.aud = [CLIENT]; }],
+      ['جمهور مصفوفة وazp غريب', () => { t.next.aud = [CLIENT, 'dddddddd-eeee-4fff-8aaa-111111111111']; t.next.azp = 'dddddddd-eeee-4fff-8aaa-111111111111'; }],
+      ['alg none', () => { t.next.alg = 'none'; }],
+      ['alg none بتوقيع', () => { t.next.alg = 'none'; t.next.noneSig = true; }],
+      ['HS256', () => { t.next.alg = 'HS256'; }],
+      ['بلا توقيع', () => { t.next.alg = 'missing'; }]
+    ]) {
+      const before = t.store.sessions.size;
+      const cb = await t.login(mutate);
+      assert.equal(cb.headers.get('location'), '/auth/start?e=1', name);
+      assert.ok(!cb.headers.getSetCookie().some((c) => c.startsWith('art_session=')), name);
+      assert.equal(t.store.sessions.size, before, name);
+    }
+    const ok = await t.login(() => { t.next.aud = [CLIENT]; t.next.azp = CLIENT; });
+    assert.equal(ok.headers.get('location'), '/');
+    assert.ok(ok.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
+  } finally { await t.close(); }
+});
+
+test('المطابقة من اسم المستخدم الأساسي ثم oid والمستأجر، بلا ادعاء البريد', async () => {
+  const t = await boot();
+  try {
+    const attack = await t.login(() => {
+      t.next.email = 'outsider@example.invalid';
+      t.next.mailClaim = 'media.staff@example.invalid';
+      t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000003';
+    });
+    assert.equal(attack.headers.get('location'), '/auth/pending');
+    assert.equal(t.store.sessions.size, 0);
+
+    const first = await t.login();
+    assert.equal(first.headers.get('location'), '/');
+    const rebound = await t.login(() => {
+      t.next.email = 'renamed@example.invalid';
+      t.next.mailClaim = 'someone-else@example.invalid';
+    });
+    assert.equal(rebound.headers.get('location'), '/');
+    assert.equal((await t.me(rebound.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0])).user.email, 'media.staff@example.invalid');
+  } finally { await t.close(); }
+});
+
+test('الاستدعاء بلا كوكي الحالة لا يفتح جلسة ولا يستهلك المحاولة', async () => {
+  const t = await boot();
+  try {
+    t.resetNext();
+    const state = await t.begin();
+    const bare = await t.callback(state, 'auth-code-1', { cookie: null });
+    assert.equal(bare.headers.get('location'), '/auth/start?e=1');
+    assert.equal(t.calls.n, 0);
+    const ok = await t.callback(state);
+    assert.equal(ok.headers.get('location'), '/');
+  } finally { await t.close(); }
+});
+
+test('استهلاك state مرة واحدة في PostgreSQL', { skip: !process.env.TEST_DATABASE_URL && 'TEST_DATABASE_URL غير مضبوط' }, async () => {
+  const pool = createPool({ databaseUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    await migrate(pool, quiet);
+    const store = createStore(pool);
+    const state = randomToken();
+    const hash = sha256Hex(state);
+    await store.insertAttempt({ stateHash: hash, nonceHash: sha256Hex(randomToken()), verifierSeal: 'seal-test', expiresAt: Date.now() + 60_000 });
+    const first = await store.claimAttempt(hash, Date.now());
+    const second = await store.claimAttempt(hash, Date.now());
+    assert.equal(first && first.verifierSeal, 'seal-test');
+    assert.equal(second, null);
+    assert.equal((await pool.query('SELECT count(*)::int n FROM art_auth_attempts')).rows[0].n, 0);
+  } finally { await pool.end(); }
+});
+
 test('رمز منتهٍ يُرفض بلا جلسة', async () => {
   const t = await boot();
   try {
     const cb = await t.login(() => { t.next.iat = NOW_SEC - 4000; t.next.exp = NOW_SEC - 1000; });
     assert.equal(cb.status, 303);
     assert.equal(cb.headers.get('location'), '/auth/start?e=1');
-    assert.equal(cb.headers.get('set-cookie'), null);
+    assert.ok(!cb.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
     assert.equal(t.store.sessions.size, 0);
     assert.equal((await t.me()).authenticated, false);
   } finally { await t.close(); }

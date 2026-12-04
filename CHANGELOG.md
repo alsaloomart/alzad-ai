@@ -6,6 +6,7 @@
 
 ## 2026-12-04
 
+- **تضييق مطابقة إنترَا** (`server/entra.mjs`, `server/app.mjs`, `index.html`, `tests/entra.test.mjs`): المطابقة الأولى من `preferred_username` فقط ثم تثبيت `oid` مع المستأجر. لا يُستخدم ادعاء `email`. الجمهور والخوارزمية `none` وHS256 تُرفض وتُختبر. كوكي حالة يطابق `state`.
 - **دخول الموظفين عبر مايكروسوفت إنترَا** (`server/entra.mjs`, `server/config.mjs`, `server/app.mjs`, `server.mjs`, `index.html`, `tests/entra.test.mjs`):
   - السبب: موحّد مؤجّل، وموظفو الجمعية لا يستطيعون فتح أدوات الإدارات ولوحة القيادة.
   - الحل: OpenID Connect لمستأجر واحد (رمز التفويض + PKCE + سر العميل من البيئة). الجلسة وكوكي `__Host-art_session` كما هي. موحّد يبقى في الكود ومطفأً. تفعيل العلمين معًا يوقف الإقلاع. لا مسار `/api/chat`.

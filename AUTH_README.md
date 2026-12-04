@@ -9,9 +9,9 @@
 
 ## إنترَا (دخول الموظفين)
 1. `GET /auth/start` صفحة «دخول الموظفين» مع رمز CSRF لمرة واحدة.
-2. `POST /auth/start` (نفس الأصل + CSRF) → تحويل إلى `https://login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize` مع PKCE (S256) و`state` و`nonce`. بلا سر عميل في الرابط.
-3. `GET /auth/callback` يستهلك المحاولة مرة واحدة، يبادل الرمز (سر العميل + `code_verifier`) ثم يتحقق من `id_token`: التوقيع من JWKS المستأجر، و`iss` = `https://login.microsoftonline.com/<tenant>/v2.0`، و`aud` = معرّف التطبيق، و`tid` = المستأجر المُعد، و`nonce`، و`exp`. يُرفض أي مستأجر آخر، والحسابات الشخصية (`live.com`)، والضيوف، و`common` / `organizations` / `consumers`.
-4. الربط: هوية مربوطة سابقاً (`oid`) ← جلسة. وإلا يُطابق **اسم المستخدم الأساسي** (`preferred_username`) بعد تصغيره مع دليل الموظفين (`art_staff`). عدم المطابقة ← `/auth/pending` بلا جلسة وبلا إنشاء حساب.
+2. `POST /auth/start` (نفس الأصل + CSRF) → تحويل إلى `https://login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize` مع PKCE (S256) و`state` و`nonce`، ونطاق `openid profile` فقط. يُضبط كوكي حالة HttpOnly يطابق `state`. بلا سر عميل في الرابط، وبلا نطاق `email`.
+3. `GET /auth/callback` يرفض الطلب إن لم يطابق كوكي الحالة قيمة `state`، ثم يستهلك المحاولة مرة واحدة، يبادل الرمز (سر العميل + `code_verifier`) ثم يتحقق من `id_token`: التوقيع RS256 من JWKS المستأجر (تُرفض `none` وHS256)، و`iss` = `https://login.microsoftonline.com/<tenant>/v2.0`، و`aud` نصًا = معرّف التطبيق (وإن كان مصفوفة فيجب أن تضم المعرّف وأن يساوي `azp` المعرّف)، و`tid` = المستأجر المُعد، و`nonce`، و`exp`. يُرفض أي مستأجر آخر، والحسابات الشخصية (`live.com`)، والضيوف، و`common` / `organizations` / `consumers`.
+4. الربط: إن وُجد ربط سابق لـ `oid` مع مُصدِر المستأجر ← جلسة. وإلا تُطابق **فقط** قيمة `preferred_username` بعد تصغيرها مع `art_staff`. ادعاء `email` لا يُقرأ. عدم المطابقة ← `/auth/pending` بلا جلسة وبلا إنشاء حساب.
 5. الجلسة كوكي `HttpOnly; Secure; SameSite=Lax` (`__Host-art_session` في الإنتاج). في **كل طلب** يُفحص صفّ الجلسة وحالة الموظف من القاعدة. الخروج `POST /auth/logout` يُلغي الجلسة محلياً ويعيد للواجهة رابط خروج إنترَا.
 6. `GET /api/auth/me` تعيد حالة الجلسة؛ و`/knowledge-base.json` تعيد النسخة الكاملة للموظف والعامة للزائر.
 
@@ -30,7 +30,7 @@
 | `SESSION_SECRET` | 32 حرفاً على الأقل (موجود مسبقاً) |
 | `DATABASE_URL` | PostgreSQL (موجود مسبقاً) |
 
-سجّل أيضاً عنوان الخروج `https://art.alzaad.org.sa/` في التطبيق. بريد صف `art_staff` يجب أن يطابق اسم المستخدم الأساسي بحروف صغيرة.
+سجّل أيضاً عنوان الخروج `https://art.alzaad.org.sa/` في التطبيق. بريد صف `art_staff` يجب أن يطابق اسم المستخدم الأساسي (`preferred_username`) بحروف صغيرة، لا عنوان البريد الاختياري في الرمز. الواجهة لا تتبع رابط الخروج إلا إذا كان مضيفه `login.microsoftonline.com` وعنوان العودة هو أصل الصفحة نفسها.
 
 أسماء المتغيرات في `.env.example` بلا قيم.
 

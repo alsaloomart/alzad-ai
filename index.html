@@ -7545,7 +7545,11 @@ const ZadAuth = (()=>{
         const r = await fetch(AUTH_CONFIG.logoutUrl, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'zad' } });
         const data = r && r.ok ? await r.json() : null;
         const u = data && typeof data.endSessionUrl === 'string' ? data.endSessionUrl : '';
-        if (/^https:\/\/login\.microsoftonline\.com\/[0-9a-f-]+\/oauth2\/v2\.0\/logout(?:\?|$)/.test(u)) next = u;
+        try {
+          const url = new URL(u);
+          const back = new URL(url.searchParams.get('post_logout_redirect_uri') || 'http://invalid.invalid/');
+          if (url.protocol === 'https:' && url.hostname === 'login.microsoftonline.com' && /^\/[0-9a-f-]+\/oauth2\/v2\.0\/logout$/.test(url.pathname) && back.origin === location.origin) next = u;
+        } catch (e2) {}
       } catch (e) {}
       session = VISITOR;
       if (next) { location.href = next; return; }

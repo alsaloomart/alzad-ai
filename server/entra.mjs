@@ -1,6 +1,7 @@
 /**
  * دخول موظفي جمعية الزاد عبر مايكروسوفت إنترَا (OIDC، رمز التفويض، PKCE، عميل سرّي).
  * مستأجر واحد: التوقيع من JWKS المستأجر، وiss وaud وtid وnonce وexp.
+ * المطابقة الأولى باسم المستخدم الأساسي فقط، ثم يُثبَّت oid مع مُصدِر المستأجر.
  * لا يُنشأ حساب: البريد (UPN) يُطابق دليل الموظفين، وإلا طلب معلّق بلا جلسة.
  * التعقيد: البدء والجلسة O(1) زمنًا ومساحة. التحقق O(k) لمفاتيح JWKS (k ثابت صغير) مع RSA بحجم ثابت.
  * الاعتماديات: node:crypto ووحدات موحّد العامة (الختم والبصمة) دون تغيير مسار موحّد.
@@ -18,7 +19,7 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{43,128}$/;
 const KID_RE = /^[A-Za-z0-9._-]{1,128}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PRIVATE_JWK_FIELDS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth'];
-const SCOPE = 'openid profile email';
+const SCOPE = 'openid profile';
 const SKEW_SEC = 120;
 const MAX_LIFE_SEC = 7200;
 
@@ -116,8 +117,10 @@ function decodePart(part) {
   try { return JSON.parse(Buffer.from(part, 'base64url').toString('utf8')); } catch { bad('BAD_TOKEN'); }
 }
 
+/** اسم المستخدم الأساسي فقط. ادعاء email متغيّر ولا يُستخدم في المطابقة. التعقيد O(1). */
 export function identityEmail(payload) {
-  return normalizeEmail(payload && payload.preferred_username) || normalizeEmail(payload && payload.email);
+  if (!payload || typeof payload.preferred_username !== 'string') return null;
+  return normalizeEmail(payload.preferred_username);
 }
 
 export function verifyIdToken({ idToken, keys, config, nonceHash, accessToken, code, nowSec }) {
@@ -139,9 +142,12 @@ export function verifyIdToken({ idToken, keys, config, nonceHash, accessToken, c
   const p = decodePart(parts[1]);
   if (!p || typeof p !== 'object' || Array.isArray(p)) bad('BAD_TOKEN');
   if (typeof p.iss !== 'string' || p.iss.toLowerCase() !== config.issuer) bad('BAD_ISS');
-  const audList = Array.isArray(p.aud) ? p.aud : [p.aud];
-  if (!audList.length || audList.some((a) => typeof a !== 'string') || !audList.map((a) => a.toLowerCase()).includes(config.clientId)) bad('BAD_AUD');
-  if (Array.isArray(p.aud) && p.azp !== undefined && String(p.azp).toLowerCase() !== config.clientId) bad('BAD_AZP');
+  if (typeof p.aud === 'string') {
+    if (p.aud.toLowerCase() !== config.clientId) bad('BAD_AUD');
+  } else if (Array.isArray(p.aud) && p.aud.length > 0 && p.aud.every((a) => typeof a === 'string')) {
+    if (!p.aud.map((a) => a.toLowerCase()).includes(config.clientId)) bad('BAD_AUD');
+    if (typeof p.azp !== 'string' || p.azp.toLowerCase() !== config.clientId) bad('BAD_AZP');
+  } else bad('BAD_AUD');
   if (p.ver !== '2.0') bad('BAD_VER');
   const tid = typeof p.tid === 'string' ? p.tid.toLowerCase() : '';
   if (!UUID_RE.test(tid) || tid === MSA_TENANT || tid !== config.tenantId) bad('BAD_TID');
@@ -179,7 +185,12 @@ export async function beginAuthorization(deps, { origin, secFetchSite, csrfCooki
     stateHash: sha256Hex(state), nonceHash: sha256Hex(nonce),
     verifierSeal: sealString(deps.config.sealSecret, verifier), expiresAt: deps.nowMs + ATTEMPT_TTL_MS
   });
-  return { outcome: 'redirect', location: buildAuthorizeUrl(deps.config, { state, nonce, challenge: codeChallengeS256(verifier) }) };
+  return {
+    outcome: 'redirect',
+    location: buildAuthorizeUrl(deps.config, { state, nonce, challenge: codeChallengeS256(verifier) }),
+    state,
+    maxAgeSec: Math.floor(ATTEMPT_TTL_MS / 1000)
+  };
 }
 
 export async function completeCallback(deps, search) {
@@ -187,6 +198,7 @@ export async function completeCallback(deps, search) {
   const pending = { outcome: 'pending', location: '/auth/pending' };
   const q = parseEntraCallbackQuery(search);
   if (!q.ok) return deny;
+  if (typeof deps.stateCookie !== 'string' || !safeEqual(deps.stateCookie, q.state)) return deny;
   let claimed = null;
   try { claimed = await deps.store.claimAttempt(sha256Hex(q.state), deps.nowMs); } catch { return deny; }
   if (!claimed) return deny;
@@ -224,6 +236,7 @@ export async function completeCallback(deps, search) {
     if (!Number.isFinite(ttl) || ttl < 60) return deny;
 
     let staffId = null;
+    // بعد أول مطابقة بالاسم الأساسي يُثبَّت oid مع مُصدِر المستأجر. الدخول التالي لا يعيد قراءة البريد.
     const link = await deps.store.findLink(identity.iss, identity.sub);
     if (link) {
       staffId = link.staffId;

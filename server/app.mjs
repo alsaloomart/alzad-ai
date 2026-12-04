@@ -94,6 +94,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
   const secure = cfg.cookieSecure;
   const SESSION = secure ? '__Host-art_session' : 'art_session';
   const CSRF = secure ? '__Host-art_csrf' : 'art_csrf';
+  const STATE = secure ? '__Host-art_state' : 'art_state';
   const muwahid = cfg.muwahid && store ? cfg.muwahid : null;
   const entra = cfg.entra && store ? cfg.entra : null;
   const authLimit = rateLimiter(30, 10 * 60_000);
@@ -263,15 +264,25 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
             return send(res, 303, '', null, { Location: '/auth/start?e=1', 'Set-Cookie': cookie(CSRF, '', { maxAge: 0, secure }) });
           }
           log.info('auth_start', { provider: 'entra' });
-          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(CSRF, '', { maxAge: 0, secure }) });
+          return send(res, 303, '', null, {
+            Location: r.location, 'Cache-Control': 'no-store',
+            'Set-Cookie': [cookie(CSRF, '', { maxAge: 0, secure }), cookie(STATE, r.state, { maxAge: r.maxAgeSec, secure })]
+          });
         }
         if (p === '/auth/callback' && method === 'GET') {
-          const r = await E.completeCallback({ config: entra, store, fetchImpl, nowMs: now(), log }, url.search);
+          const r = await E.completeCallback({
+            config: entra, store, fetchImpl, nowMs: now(), log,
+            stateCookie: parseCookies(req.headers.cookie)[STATE] || null
+          }, url.search);
           log.info('auth_callback', { outcome: r.outcome, provider: 'entra' });
+          const clearState = cookie(STATE, '', { maxAge: 0, secure });
           if (r.outcome === 'session') {
-            return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(SESSION, r.sessionToken, { maxAge: r.maxAgeSec, secure }) });
+            return send(res, 303, '', null, {
+              Location: r.location, 'Cache-Control': 'no-store',
+              'Set-Cookie': [cookie(SESSION, r.sessionToken, { maxAge: r.maxAgeSec, secure }), clearState]
+            });
           }
-          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store' });
+          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': clearState });
         }
         return json(res, 404, { error: 'not_found' });
       }
