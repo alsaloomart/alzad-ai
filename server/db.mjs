@@ -140,6 +140,15 @@ export function createStore(pool) {
     async revokeSession(tokenHash, now) {
       await pool.query('UPDATE art_sessions SET revoked_at = to_timestamp($2 / 1000.0) WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash, now]);
     },
+    async getFullKb() {
+      const r = await pool.query('SELECT data FROM art_kb WHERE id = 1');
+      return r.rowCount ? r.rows[0].data : null;
+    },
+    async setFullKb(data) {
+      await pool.query(
+        `INSERT INTO art_kb (id, data) VALUES (1, $1::jsonb)
+         ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`, [JSON.stringify(data)]);
+    },
     async cleanup(now) {
       await pool.query('DELETE FROM art_auth_csrf WHERE expires_at <= to_timestamp($1 / 1000.0)', [now]);
       await pool.query('DELETE FROM art_auth_attempts WHERE expires_at <= to_timestamp($1 / 1000.0)', [now]);

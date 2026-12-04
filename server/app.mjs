@@ -83,13 +83,13 @@ async function readBody(req, max) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-export function createApp({ cfg, content, store, pool, fetchImpl = fetch, log = createLogger(cfg.logLevel), root, now = () => Date.now(), dbStatus }) {
+export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch, log = createLogger(cfg.logLevel), root, now = () => Date.now(), dbStatus }) {
   const secure = cfg.cookieSecure;
   const SESSION = secure ? '__Host-art_session' : 'art_session';
   const CSRF = secure ? '__Host-art_csrf' : 'art_csrf';
   const muwahid = cfg.muwahid && store ? cfg.muwahid : null;
   const authLimit = rateLimiter(30, 10 * 60_000);
-  const liveCache = new Map();
+  const admissionCache = new Map();
   const assetsRoot = realpathSync(path.join(root, 'assets'));
   const version = (() => { try { return JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version; } catch { return '0'; } })();
 
@@ -133,19 +133,12 @@ export function createApp({ cfg, content, store, pool, fetchImpl = fetch, log = 
     res.end(req.method === 'HEAD' ? undefined : body);
   };
 
-  /* الموظف الحالي من الكوكي (مع ذاكرة 60 ثانية لتقليل فحص السماح لدى موحّد) */
-  const currentStaff = async (req) => {
+  /* الموظف الحالي: الجلسة وحالة الموظف من القاعدة في كل طلب؛ فحص موحّد مؤقت 15 ث، وفوري لبيانات الموظفين (fresh). */
+  const currentStaff = async (req, { fresh = false } = {}) => {
     if (!muwahid) return null;
     const raw = parseCookies(req.headers.cookie)[SESSION];
     if (!raw) return null;
-    const key = M.sha256Hex(raw);
-    const hit = liveCache.get(key);
-    const t = now();
-    if (hit && hit.until > t) return hit.staff;
-    const staff = await M.authorizeLiveSession({ config: muwahid, store, fetchImpl, nowMs: t }, raw);
-    if (staff) liveCache.set(key, { staff, until: t + 60_000 }); else liveCache.delete(key);
-    if (liveCache.size > 5000) for (const [k, v] of liveCache) if (v.until <= t) liveCache.delete(k);
-    return staff;
+    return M.authorizeLiveSession({ config: muwahid, store, fetchImpl, nowMs: now(), admissionCache }, raw, { fresh });
   };
 
   const serveAsset = (req, res, urlPath) => {
@@ -198,8 +191,9 @@ export function createApp({ cfg, content, store, pool, fetchImpl = fetch, log = 
     }
 
     if (p === '/knowledge-base.json' && (method === 'GET' || method === 'HEAD')) {
-      const staff = await currentStaff(req);
-      return sendCompressed(req, res, staff ? content.kbFull : content.kbPublic, 'application/json; charset=utf-8', 'private, no-store', 'Cookie');
+      const staff = await currentStaff(req, { fresh: true });
+      const full = staff && fullKb ? await fullKb() : null;
+      return sendCompressed(req, res, full || content.kbPublic, 'application/json; charset=utf-8', 'private, no-store', 'Cookie');
     }
 
     if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) return serveAsset(req, res, p);
@@ -217,23 +211,23 @@ export function createApp({ cfg, content, store, pool, fetchImpl = fetch, log = 
     if (p.startsWith('/auth/')) {
       if (!authLimit(clientIp(req), now())) return html(res, 429, page('محاولات كثيرة', '<h1>محاولات كثيرة</h1><p>حاول بعد قليل.</p>'));
 
+      if (!muwahid) {
+        return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل عبر موحّد بعد اعتماد التسجيل. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
+      }
+
       if (p === '/auth/logout' && method === 'POST') {
         const origin = req.headers.origin || '';
         const site = req.headers['sec-fetch-site'];
         const sameOrigin = (origin && origin === expectedOrigin()) || site === 'same-origin';
         if (!sameOrigin && req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
         const raw = parseCookies(req.headers.cookie)[SESSION];
-        if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} liveCache.delete(M.sha256Hex(raw)); }
+        if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
         log.info('auth_logout');
         return json(res, 200, { ok: true }, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
       }
 
       if (p === '/auth/pending' && method === 'GET') {
         return html(res, 200, page('طلب وصول', '<h1>تم استلام طلبك</h1><p>هويتك موثّقة، لكن حسابك غير مربوط بدليل موظفي المنصة بعد. سيظهر طلبك للمسؤول لاعتماده.</p><a class="btn alt" href="/">متابعة كزائر</a>'));
-      }
-
-      if (!muwahid) {
-        return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل عبر موحّد بعد اعتماد التسجيل. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
       }
 
       if (p === '/auth/start' && method === 'GET') {

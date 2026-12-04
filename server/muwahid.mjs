@@ -163,7 +163,7 @@ export function verifyIdToken({ idToken, keys, clientId, nonceHash, accessToken,
   if (now - p.iat > ID_TOKEN_MAX_AGE_SEC + ID_TOKEN_CLOCK_SKEW_SEC) bad('expired');
   if (p.nbf !== undefined && (!Number.isInteger(p.nbf) || p.nbf > now + ID_TOKEN_CLOCK_SKEW_SEC)) bad('nbf_in_future');
   if (p.auth_time !== undefined && (!Number.isInteger(p.auth_time) || p.auth_time > p.iat)) bad('expired');
-  if (typeof p.nonce !== 'string' || sha256Hex(p.nonce) !== nonceHash) bad('BAD_NONCE');
+  if (typeof p.nonce !== 'string' || !p.nonce || typeof nonceHash !== 'string' || !safeEqual(sha256Hex(p.nonce), nonceHash)) bad('BAD_NONCE');
   if (typeof p.sub !== 'string' || !p.sub || p.sub.length > 256 || p.sub !== p.sub.trim() || /[\u0000-\u001f\u007f]/.test(p.sub)) bad('BAD_SUB');
   if (p.at_hash !== undefined && p.at_hash !== oidcHalfHash(accessToken)) bad('BAD_AT_HASH');
   if (p.c_hash !== undefined && p.c_hash !== oidcHalfHash(code)) bad('BAD_C_HASH');
@@ -304,18 +304,32 @@ export async function completeCallback(deps, search) {
   }
 }
 
-/** جلسة حيّة: صالحة في القاعدة + رمز وصول غير منتهٍ + فحص سماح من موحّد + موظف نشط. */
-export async function authorizeLiveSession(deps, rawCookie) {
+export const ADMISSION_CACHE_TTL_MS = 15_000;
+
+/**
+ * جلسة حيّة. صفّ الجلسة (الإلغاء، الانتهاء) وحالة الموظف يُفحصان من القاعدة في كل طلب دائماً.
+ * فحص السماح لدى موحّد يُخزَّن مؤقتاً (deps.admissionCache) لمدة قصيرة فقط، ويُتجاوز عند opts.fresh.
+ */
+export async function authorizeLiveSession(deps, rawCookie, opts = {}) {
   if (!TOKEN_RE.test(rawCookie || '')) return null;
+  const key = sha256Hex(rawCookie);
   try {
-    const row = await deps.store.findSession(sha256Hex(rawCookie), deps.nowMs);
-    if (!row || row.issuer !== MUWAHID_ISSUER) return null;
-    if (row.accessExpiresAt <= deps.nowMs) return null;
-    const accessToken = unsealString(deps.config.sealSecret, row.accessSeal);
-    if (!accessToken) return null;
-    await admission(deps, accessToken, { iss: row.issuer, sub: row.subject });
+    const row = await deps.store.findSession(key, deps.nowMs);
+    if (!row || row.issuer !== MUWAHID_ISSUER) { deps.admissionCache?.delete(key); return null; }
+    if (row.accessExpiresAt <= deps.nowMs) { deps.admissionCache?.delete(key); return null; }
+    const cache = deps.admissionCache;
+    const until = cache ? cache.get(key) : 0;
+    if (opts.fresh || !until || until <= deps.nowMs) {
+      const accessToken = unsealString(deps.config.sealSecret, row.accessSeal);
+      if (!accessToken) return null;
+      await admission(deps, accessToken, { iss: row.issuer, sub: row.subject });
+      if (cache) {
+        cache.set(key, deps.nowMs + ADMISSION_CACHE_TTL_MS);
+        if (cache.size > 5000) for (const [k, v] of cache) if (v <= deps.nowMs) cache.delete(k);
+      }
+    }
     const staff = await deps.store.findStaff(row.staffId);
     if (!staff || !staff.isActive) return null;
     return staff;
-  } catch { return null; }
+  } catch { deps.admissionCache?.delete(key); return null; }
 }

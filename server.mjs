@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { loadConfig } from './server/config.mjs';
 import { createPool, migrate, ping, createStore } from './server/db.mjs';
-import { loadContent } from './server/kb.mjs';
+import { loadContent, fullKbFrom } from './server/kb.mjs';
 import { createApp, createLogger } from './server/app.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -38,7 +38,7 @@ if (cfg.muwahid && !store) {
 const content = loadContent(root);
 log.info('content_loaded', content.stats);
 
-const handler = createApp({ cfg, content, store, pool, log, root, dbStatus: () => ping(pool) });
+const handler = createApp({ cfg, content, fullKb: fullKbFrom(store), store, pool, log, root, dbStatus: () => ping(pool) });
 const server = http.createServer(handler);
 server.headersTimeout = 20_000;
 server.requestTimeout = 60_000;
