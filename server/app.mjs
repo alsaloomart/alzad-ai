@@ -1,10 +1,14 @@
 /**
- * خادم الزاد/آرت: يقدّم الواجهة الثابتة وقاعدة المعرفة (عامة/كاملة حسب الجلسة) ودخول الموظفين عبر موحّد.
+ * خادم الزاد/آرت: يقدّم الواجهة الثابتة وقاعدة المعرفة (عامة/كاملة حسب الجلسة) ودخول الموظفين.
+ * موحّد مؤجّل ويبقى معطّلًا. عند تفعيل إنترَا فقط يُستخدم حساب العمل في مايكروسوفت.
  * طبقة الذكاء الاصطناعي (chat-worker.js) مؤجلة: لا يوجد مسار /api/chat ولا يُقدَّم ملف الوسيط.
  */
 import { createReadStream, statSync, realpathSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as M from './muwahid.mjs';
+import * as E from './entra.mjs';
+import { compressAll } from './kb.mjs';
+import { departmentsForForm, scopeKnowledge } from './departments.mjs';
 
 const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -25,7 +29,7 @@ export const CSP = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://portal.alzaad.org.sa"
+  "form-action 'self' https://portal.alzaad.org.sa https://login.microsoftonline.com"
 ].join('; ');
 
 export function createLogger(level = 'info', out = process.stdout) {
@@ -54,6 +58,33 @@ function cookie(name, value, { maxAge, secure }) {
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function entraStartPage(token, err) {
+  const tree = JSON.stringify(departmentsForForm()).replace(/</g, '\\u003c');
+  return page('دخول الموظفين', `<h1>دخول الموظفين</h1>
+<p>اختر الإدارة والقسم، ثم ادخل بحساب العمل في جمعية الزاد عبر مايكروسوفت.</p>${err}
+<form method="post" action="/auth/start">
+<input type="hidden" name="csrf" value="${esc(token)}">
+<label>الإدارة<select name="department" id="zDept" required></select></label>
+<label>القسم<select name="section" id="zSec"></select></label>
+<button type="submit">الدخول بحساب العمل في الزاد</button>
+</form>
+<a class="btn alt" href="/">متابعة كزائر</a>
+<script>
+const tree = ${tree};
+const d = document.getElementById('zDept'), s = document.getElementById('zSec');
+d.innerHTML = '<option value="">اختر الإدارة</option>' + tree.map(function (x) { return '<option value="' + x.id + '">' + x.name + '</option>'; }).join('');
+function sync() {
+  const node = tree.find(function (x) { return x.id === d.value; });
+  const kids = node && node.children || [];
+  s.hidden = !kids.length;
+  s.required = !!kids.length;
+  s.innerHTML = kids.length ? '<option value="">اختر القسم</option>' + kids.map(function (c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('') : '';
+}
+d.addEventListener('change', sync);
+sync();
+</script>`);
+}
 
 function page(title, bodyHtml) {
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -84,10 +115,17 @@ async function readBody(req, max) {
 }
 
 export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch, log = createLogger(cfg.logLevel), root, now = () => Date.now(), dbStatus }) {
+  if (cfg.muwahid && cfg.entra) {
+    const err = new Error('both_providers');
+    err.code = 'both_providers';
+    throw err;
+  }
   const secure = cfg.cookieSecure;
   const SESSION = secure ? '__Host-art_session' : 'art_session';
   const CSRF = secure ? '__Host-art_csrf' : 'art_csrf';
+  const STATE = secure ? '__Host-art_state' : 'art_state';
   const muwahid = cfg.muwahid && store ? cfg.muwahid : null;
+  const entra = cfg.entra && store ? cfg.entra : null;
   const authLimit = rateLimiter(30, 10 * 60_000);
   const admissionCache = new Map();
   const assetsRoot = realpathSync(path.join(root, 'assets'));
@@ -133,11 +171,12 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     res.end(req.method === 'HEAD' ? undefined : body);
   };
 
-  /* الموظف الحالي: الجلسة وحالة الموظف من القاعدة في كل طلب؛ فحص موحّد مؤقت 15 ث، وفوري لبيانات الموظفين (fresh). */
+  /* الموظف الحالي: الجلسة وحالة الموظف من القاعدة في كل طلب. موحّد يضيف فحص سماح مؤقت 15 ث (وفوريًا مع fresh). إنترَا يفحص القاعدة في كل طلب. */
   const currentStaff = async (req, { fresh = false } = {}) => {
-    if (!muwahid) return null;
     const raw = parseCookies(req.headers.cookie)[SESSION];
     if (!raw) return null;
+    if (entra) return E.authorizeLiveSession({ config: entra, store, nowMs: now() }, raw);
+    if (!muwahid) return null;
     return M.authorizeLiveSession({ config: muwahid, store, fetchImpl, nowMs: now(), admissionCache }, raw, { fresh });
   };
 
@@ -173,7 +212,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     createReadStream(file).pipe(res);
   };
 
-  const expectedOrigin = () => (muwahid ? muwahid.appOrigin : cfg.publicOrigin) || '';
+  const expectedOrigin = () => (entra ? entra.appOrigin : muwahid ? muwahid.appOrigin : cfg.publicOrigin) || '';
 
   async function handle(req, res) {
     const url = new URL(req.url, 'http://local');
@@ -183,7 +222,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     if (p === '/health' && (method === 'GET' || method === 'HEAD')) {
       const db = dbStatus ? await dbStatus() : 'off';
-      return json(res, 200, { ok: true, service: 'alzad-art', version, db, muwahid: cfg.muwahidState, ai: 'postponed' });
+      return json(res, 200, { ok: true, service: 'alzad-art', version, db, muwahid: cfg.muwahidState, entra: cfg.entraState || 'off', ai: 'postponed' });
     }
 
     if ((p === '/' || p === '/index.html') && (method === 'GET' || method === 'HEAD')) {
@@ -193,7 +232,12 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     if (p === '/knowledge-base.json' && (method === 'GET' || method === 'HEAD')) {
       const staff = await currentStaff(req, { fresh: true });
       const full = staff && fullKb ? await fullKb() : null;
-      return sendCompressed(req, res, full || content.kbPublic, 'application/json; charset=utf-8', 'private, no-store', 'Cookie');
+      let variants = content.kbPublic;
+      if (full) {
+        const scoped = scopeKnowledge(JSON.parse(full.raw.toString('utf8')), staff);
+        variants = compressAll(Buffer.from(JSON.stringify(scoped)));
+      }
+      return sendCompressed(req, res, variants, 'application/json; charset=utf-8', 'private, no-store', 'Cookie');
     }
 
     if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) return serveAsset(req, res, p);
@@ -201,18 +245,17 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     if (p === '/api/auth/me' && method === 'GET') {
       const staff = await currentStaff(req);
-      if (!staff) return json(res, 200, { authenticated: false, muwahidEnabled: !!muwahid });
-      return json(res, 200, {
-        authenticated: true, muwahidEnabled: true,
-        user: { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments }
-      });
+      const body = { authenticated: !!staff, muwahidEnabled: !!muwahid };
+      if (entra) body.entraEnabled = true;
+      if (staff) body.user = { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments };
+      return json(res, 200, body);
     }
 
     if (p.startsWith('/auth/')) {
       if (!authLimit(clientIp(req), now())) return html(res, 429, page('محاولات كثيرة', '<h1>محاولات كثيرة</h1><p>حاول بعد قليل.</p>'));
 
-      if (!muwahid) {
-        return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل عبر موحّد بعد اعتماد التسجيل. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
+      if (!muwahid && !entra) {
+        return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل في الزاد بعد اعتماد الإعداد. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
       }
 
       if (p === '/auth/logout' && method === 'POST') {
@@ -223,11 +266,70 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         const raw = parseCookies(req.headers.cookie)[SESSION];
         if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
         log.info('auth_logout');
+        const done = { ok: true };
+        if (entra && p === '/auth/logout') done.endSessionUrl = E.endSessionUrl(entra);
+        return json(res, 200, done, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
+      }
+
+      if (p === '/auth/switch' && method === 'POST') {
+        const origin = req.headers.origin || '';
+        const site = req.headers['sec-fetch-site'];
+        const sameOrigin = (origin && origin === expectedOrigin()) || site === 'same-origin';
+        if (!sameOrigin && req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
+        const raw = parseCookies(req.headers.cookie)[SESSION];
+        if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
+        log.info('auth_switch');
         return json(res, 200, { ok: true }, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
       }
 
       if (p === '/auth/pending' && method === 'GET') {
         return html(res, 200, page('طلب وصول', '<h1>تم استلام طلبك</h1><p>هويتك موثّقة، لكن حسابك غير مربوط بدليل موظفي المنصة بعد. سيظهر طلبك للمسؤول لاعتماده.</p><a class="btn alt" href="/">متابعة كزائر</a>'));
+      }
+
+      if (entra) {
+        if (p === '/auth/start' && method === 'GET') {
+          const form = await E.issueLoginForm({ config: entra, store, nowMs: now() });
+          const err = url.searchParams.get('e') === '1' ? '<p class="err">تعذّر إكمال الدخول. حاول مرة أخرى.</p>' : '';
+          return html(res, 200, entraStartPage(form.token, err), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
+        }
+        if (p === '/auth/start' && method === 'POST') {
+          let body = '';
+          try { body = await readBody(req, 4096); } catch { return html(res, 413, page('خطأ', '<h1>طلب غير صالح</h1>')); }
+          const form = new URLSearchParams(body);
+          const r = await E.beginAuthorization({ config: entra, store, nowMs: now() }, {
+            origin: req.headers.origin || null,
+            secFetchSite: req.headers['sec-fetch-site'] || null,
+            csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null,
+            csrfForm: form.get('csrf'),
+            department: form.get('department'),
+            section: form.get('section')
+          });
+          if (r.outcome !== 'redirect') {
+            log.warn('auth_start_denied', { reason: r.reason, provider: 'entra' });
+            return send(res, 303, '', null, { Location: '/auth/start?e=1', 'Set-Cookie': cookie(CSRF, '', { maxAge: 0, secure }) });
+          }
+          log.info('auth_start', { provider: 'entra' });
+          return send(res, 303, '', null, {
+            Location: r.location, 'Cache-Control': 'no-store',
+            'Set-Cookie': [cookie(CSRF, '', { maxAge: 0, secure }), cookie(STATE, r.state, { maxAge: r.maxAgeSec, secure })]
+          });
+        }
+        if (p === '/auth/callback' && method === 'GET') {
+          const r = await E.completeCallback({
+            config: entra, store, fetchImpl, nowMs: now(), log,
+            stateCookie: parseCookies(req.headers.cookie)[STATE] || null
+          }, url.search);
+          log.info('auth_callback', { outcome: r.outcome, provider: 'entra' });
+          const clearState = cookie(STATE, '', { maxAge: 0, secure });
+          if (r.outcome === 'session') {
+            return send(res, 303, '', null, {
+              Location: r.location, 'Cache-Control': 'no-store',
+              'Set-Cookie': [cookie(SESSION, r.sessionToken, { maxAge: r.maxAgeSec, secure }), clearState]
+            });
+          }
+          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': clearState });
+        }
+        return json(res, 404, { error: 'not_found' });
       }
 
       if (p === '/auth/start' && method === 'GET') {
