@@ -7593,14 +7593,20 @@ const ZadAuth = (()=>{
         const html = await pageRes.text();
         const csrf = /name="csrf" value="([^"]+)"/.exec(html);
         if (!pageRes.ok || !csrf) { msg('تعذّر بدء الدخول.'); return; }
-        const p = await fetch(AUTH_CONFIG.startUrl, {
-          method: 'POST', credentials: 'same-origin', redirect: 'manual',
-          headers: { 'content-type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ csrf: csrf[1], department, section })
+        /* إرسال نموذج حقيقي: المتصفح يتبع تحويل 303 إلى مايكروسوفت بنفسه، لأن fetch يُخفي رأس Location في وضع التحويل اليدوي */
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = AUTH_CONFIG.startUrl;
+        form.hidden = true;
+        [['csrf', csrf[1]], ['department', department], ['section', section]].forEach(([name, value]) => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = name;
+          input.value = value;
+          form.appendChild(input);
         });
-        const loc = p.headers.get('location');
-        if (p.status === 303 && loc) { location.href = loc; return; }
-        msg('تعذّر بدء الدخول. أعد اختيار الإدارة والقسم.');
+        document.body.appendChild(form);
+        form.submit();
       } catch (e) { msg('تعذّر بدء الدخول.'); }
     });
     const sw = document.getElementById('authSwitch');
