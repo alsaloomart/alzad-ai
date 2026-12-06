@@ -60,11 +60,25 @@ function asList(departments) {
 }
 
 export function staffSeesAll(staff) {
-  if (!staff) return false;
+  if (!staff || staff.isActive === false) return false;
   if (staff.role === 'admin' || staff.role === 'media') return true;
   const d = asList(staff.departments);
   if (d === '*') return true;
   return Array.isArray(d) && d.some((id) => id === '*' || id === 'all');
+}
+
+/**
+ * نطاق المعرفة الفعلي من صف الموظف فقط.
+ * عضوية قسم الإعلام بلا دور admin أو media لا تفتح sec-media.
+ * التعقيد O(d) زمنًا ومساحة.
+ */
+export function scopesForStaff(staff) {
+  if (!staff || staff.isActive === false) return new Set(['general']);
+  if (staffSeesAll(staff)) return '*';
+  const scopes = contentScopes(staff.departments);
+  if (scopes === '*') return '*';
+  if (staff.role !== 'admin' && staff.role !== 'media') scopes.delete('sec-media');
+  return scopes;
 }
 
 /** نطاقات المحتوى: العام + المعرّف المختار، وأبناء الإدارة إن كان الاختيار إدارة كاملة. */
@@ -93,8 +107,8 @@ function inScopes(entry, scopes) {
 /** نسخة المعرفة التي يجوز لهذه الجلسة. الوصول الكامل يُعيد الكائن كما هو. */
 export function scopeKnowledge(kb, staff) {
   if (!kb || typeof kb !== 'object') return kb;
-  if (staffSeesAll(staff)) return kb;
-  const scopes = contentScopes(staff && staff.departments);
+  const scopes = scopesForStaff(staff);
+  if (scopes === '*') return kb;
   const templates = {};
   const src = kb.departmentTemplates && typeof kb.departmentTemplates === 'object' ? kb.departmentTemplates : {};
   for (const [id, block] of Object.entries(src)) {

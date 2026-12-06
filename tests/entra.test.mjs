@@ -45,9 +45,10 @@ function baseEnv(over = {}) {
 
 function memoryStore() {
   const csrf = new Map(), attempts = new Map(), links = new Map(), sessions = new Map(), pending = [];
-  const staff = [{ id: STAFF_ID, email: 'media.staff@example.invalid', name: 'موظف إعلام', role: 'media', departments: ['sec-media'], isActive: true }];
-  return {
-    sessions, pending, staff, attempts,
+    const staff = [{ id: STAFF_ID, email: 'media.staff@example.invalid', name: 'موظف إعلام', role: 'media', departments: ['sec-media'], isActive: true }];
+    const audit = [];
+    return {
+    sessions, pending, staff, attempts, audit,
     async insertCsrf({ tokenHash, expiresAt }) { csrf.set(tokenHash, expiresAt); },
     async claimCsrf(h, now) { const exp = csrf.get(h); if (!exp || exp <= now) return false; csrf.delete(h); return true; },
     async insertAttempt(a) { attempts.set(a.stateHash, a); },
@@ -91,7 +92,8 @@ function memoryStore() {
         scopeId: row.scopeId || null, guestEmail: row.guestEmail || null, guestName: row.guestName || null
       };
     },
-    async revokeSession(tokenHash) { const row = sessions.get(tokenHash); if (row) row.revoked = true; }
+    async revokeSession(tokenHash) { const row = sessions.get(tokenHash); if (row) row.revoked = true; },
+    async appendAudit(event) { audit.push(event); }
   };
 }
 
@@ -320,8 +322,12 @@ test('دورة دخول إنترَا: جلسة موظف ومعرفة كاملة 
     const sess2 = cb2.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
     const me2 = await t.me(sess2);
     assert.equal(me2.user.role, 'staff');
-    assert.deepEqual(me2.user.departments, ['sec-hr']);
+    assert.deepEqual(me2.user.departments, []);
+    assert.equal(me2.user.canManageTemplates, false);
+    assert.equal(me2.user.canManageStaff, false);
     assert.ok(!(await t.kb(sess2)).includes(MARKER));
+    assert.equal(t.store.audit.at(-1).detail.screenScopeGranted, false);
+    assert.equal(t.store.audit.at(-1).detail.matchedStaff, false);
     assert.equal(t.store.pending.length, 0);
 
     const cb3 = await t.login();
@@ -419,7 +425,7 @@ test('المطابقة من اسم المستخدم الأساسي ثم oid وا
     assert.equal(attack.headers.get('location'), '/');
     const meAttack = await t.me(attack.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0]);
     assert.equal(meAttack.user.role, 'staff');
-    assert.deepEqual(meAttack.user.departments, ['sec-hr']);
+    assert.deepEqual(meAttack.user.departments, []);
     assert.equal(meAttack.user.email, 'outsider@example.invalid');
 
     const first = await t.login();
@@ -506,11 +512,11 @@ test('العبث بالقسم بعد التحويل يُرفض ويبقى نطا
     assert.equal(ok.headers.get('location'), '/');
     const me = await t.me(ok.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0]);
     assert.equal(me.user.role, 'staff');
-    assert.deepEqual(me.user.departments, ['sec-hr']);
+    assert.deepEqual(me.user.departments, []);
   } finally { await t.close(); }
 });
 
-test('الموظف يرى أدوات قسمه فقط، وصف الدليل يتقدم على الاختيار', async () => {
+test('صف الدليل يمنح نطاقه، والحساب بلا صف يبقى بلا نطاق الشاشة', async () => {
   const kb = {
     version: 't',
     entries: [
@@ -534,7 +540,11 @@ test('الموظف يرى أدوات قسمه فقط، وصف الدليل يت�
     });
     const gs = guest.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
     const body = await t.kb(gs);
-    assert.ok(body.includes('أداة-موارد-9f3a') && body.includes('نموذج-موارد-9f3a') && body.includes('عام-ظاهر'));
+    const guestMe = await t.me(gs);
+    assert.equal(guestMe.user.role, 'staff');
+    assert.deepEqual(guestMe.user.departments, []);
+    assert.ok(body.includes('عام-ظاهر'));
+    assert.ok(!body.includes('أداة-موارد-9f3a') && !body.includes('نموذج-موارد-9f3a'));
     assert.ok(!body.includes('أداة-إعلام-9f3a') && !body.includes('نموذج-إعلام-9f3a'));
     assert.ok(!body.includes('خطة-سرية-9f3a') && !body.includes('خطاب-سري-9f3a'));
     assert.equal((await fetch(t.base + '/api/chat', { method: 'POST', headers: { cookie: gs } })).status, 404);
@@ -543,6 +553,8 @@ test('الموظف يرى أدوات قسمه فقط، وصف الدليل يت�
     const bs = boss.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
     const me = await t.me(bs);
     assert.equal(me.user.role, 'media');
+    assert.equal(me.user.canManageTemplates, true);
+    assert.equal(me.user.canManageStaff, false);
     assert.deepEqual(me.user.departments, ['sec-media']);
     const full = await t.kb(bs);
     assert.ok(full.includes('أداة-إعلام-9f3a') && full.includes('أداة-موارد-9f3a') && full.includes('خطة-سرية-9f3a'));
@@ -558,9 +570,39 @@ test('الموظف يرى أدوات قسمه فقط، وصف الدليل يت�
     });
     const as = again.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
     const me2 = await t.me(as);
-    assert.deepEqual(me2.user.departments, ['sec-media']);
+    assert.deepEqual(me2.user.departments, []);
     const body2 = await t.kb(as);
-    assert.ok(body2.includes('أداة-إعلام-9f3a') && !body2.includes('أداة-موارد-9f3a'));
+    assert.ok(body2.includes('عام-ظاهر') && !body2.includes('أداة-إعلام-9f3a') && !body2.includes('أداة-موارد-9f3a'));
+  } finally { await t.close(); }
+});
+
+test('قسم الإعلام في الدليل بلا دور الإعلام لا يفتح أدواته، وقسم الموارد يفتح أدواته', async () => {
+  const kb = {
+    version: 't',
+    entries: [
+      { id: 'g', scope: 'general', answer: 'عام-ظاهر', enabled: true },
+      { id: 'hr', scope: 'sec-hr', answer: 'أداة-موارد-9f3a', enabled: true },
+      { id: 'media', scope: 'sec-media', answer: 'أداة-إعلام-9f3a', enabled: true }
+    ]
+  };
+  const t = await boot({ kb });
+  try {
+    t.store.staff.push(
+      { id: '22222222-2222-4333-8444-555555555555', email: 'hr.only@example.invalid', name: 'موارد', role: 'staff', departments: ['sec-hr'], isActive: true },
+      { id: '33333333-2222-4333-8444-555555555555', email: 'media.dept@example.invalid', name: 'إعلام بلا صلاحية', role: 'staff', departments: ['sec-media'], isActive: true }
+    );
+    const hr = await t.login(() => { t.next.email = 'hr.only@example.invalid'; t.next.oid = '11111111-2222-4333-8444-666666666666'; });
+    const hs = hr.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
+    const hrBody = await t.kb(hs);
+    assert.ok(hrBody.includes('أداة-موارد-9f3a') && hrBody.includes('عام-ظاهر') && !hrBody.includes('أداة-إعلام-9f3a'));
+    const mediaDept = await t.login(() => { t.next.email = 'media.dept@example.invalid'; t.next.oid = '11111111-2222-4333-8444-777777777777'; });
+    const ms = mediaDept.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
+    const me = await t.me(ms);
+    assert.equal(me.user.role, 'staff');
+    assert.deepEqual(me.user.departments, ['sec-media']);
+    assert.equal(me.user.canManageTemplates, false);
+    const mediaBody = await t.kb(ms);
+    assert.ok(mediaBody.includes('عام-ظاهر') && !mediaBody.includes('أداة-إعلام-9f3a') && !mediaBody.includes('أداة-موارد-9f3a'));
   } finally { await t.close(); }
 });
 

@@ -9,6 +9,7 @@ import * as M from './muwahid.mjs';
 import * as E from './entra.mjs';
 import { compressAll } from './kb.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
+import { authorize } from './authz.mjs';
 
 const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -231,7 +232,8 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     if (p === '/knowledge-base.json' && (method === 'GET' || method === 'HEAD')) {
       const staff = await currentStaff(req, { fresh: true });
-      const full = staff && fullKb ? await fullKb() : null;
+      const gate = authorize(staff, 'knowledge');
+      const full = gate.mode === 'scoped' && fullKb ? await fullKb() : null;
       let variants = content.kbPublic;
       if (full) {
         const scoped = scopeKnowledge(JSON.parse(full.raw.toString('utf8')), staff);
@@ -245,9 +247,16 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     if (p === '/api/auth/me' && method === 'GET') {
       const staff = await currentStaff(req);
-      const body = { authenticated: !!staff, muwahidEnabled: !!muwahid };
+      const gate = authorize(staff, 'session');
+      const body = { authenticated: gate.allow, muwahidEnabled: !!muwahid };
       if (entra) body.entraEnabled = true;
-      if (staff) body.user = { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments };
+      if (gate.allow) {
+        body.user = {
+          email: gate.staff.email, name: gate.staff.name, role: gate.staff.role, departments: gate.staff.departments,
+          canManageTemplates: authorize(gate.staff, 'templates.manage').allow,
+          canManageStaff: authorize(gate.staff, 'staff.admin').allow
+        };
+      }
       return json(res, 200, body);
     }
 

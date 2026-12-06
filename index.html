@@ -6948,7 +6948,7 @@ const AUTH_CONFIG = {
   /* أدوات تظهر فقط لمن صلاحياته تشمل القسم المالك لها (تظهر أيضًا ضمن قائمة القسم الجانبية) */
   /* أدوات تظهر فقط لمن صلاحياته تشمل قسم الإعلام */
   mediaTools: ['endcard','qr','counter'],
-  /* المشرف ودور الإعلام في دليل الموظفين يريان كل الإدارات. اختيار القسم عند الدخول لا يمنح ذلك. */
+  /* المشرف ودور الإعلام يريان كل الإدارات. اختيار الشاشة لا يمنح نطاقًا، وعضوية قسم الإعلام بلا دور الإعلام لا تفتح أدواته. */
   fullAccessScopes: ['*'],
   /*
     departmentPermissions: شجرة الإدارات والأقسام.
@@ -7400,6 +7400,7 @@ const ZadAuth = (()=>{
     sess = sess || session;
     if (!sess) return false;
     if (hasFullAccess(sess)) return true;
+    if (id === 'sec-media') return false;
     const d = normDepts(sess.departments);
     if (d === '*') return true;
     if (!id) return false;
@@ -7560,7 +7561,10 @@ const ZadAuth = (()=>{
     const mg = (x) => x === 'sec-growth' ? 'dept-growth' : x;
     let departments = normDepts(u.departments);
     if (Array.isArray(departments)) departments = departments.map(mg);
-    return { email: String(u.email), name: String(u.name || u.email), role, departments, visitor: false };
+    return {
+      email: String(u.email), name: String(u.name || u.email), role, departments, visitor: false,
+      canManageTemplates: u.canManageTemplates === true, canManageStaff: u.canManageStaff === true
+    };
   };
 
   const boot = (routeFn) => {

@@ -159,6 +159,17 @@ export function createStore(pool) {
         `INSERT INTO art_kb (id, data) VALUES (1, $1::jsonb)
          ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`, [JSON.stringify(data)]);
     },
+    async appendAudit({ actorId = null, actorEmail = null, action, target = null, detail = {} }) {
+      const act = typeof action === 'string' ? action.slice(0, 64) : '';
+      if (!act) return;
+      const email = typeof actorEmail === 'string' ? actorEmail.slice(0, 320) : null;
+      const tgt = typeof target === 'string' ? target.slice(0, 200) : null;
+      await pool.query(
+        `INSERT INTO art_audit_events (actor_id, actor_email, action, target, detail)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [actorId || null, email, act, tgt, JSON.stringify(detail && typeof detail === 'object' ? detail : {})]
+      );
+    },
     async cleanup(now) {
       await pool.query('DELETE FROM art_auth_csrf WHERE expires_at <= to_timestamp($1 / 1000.0)', [now]);
       await pool.query('DELETE FROM art_auth_attempts WHERE expires_at <= to_timestamp($1 / 1000.0)', [now]);

@@ -2,8 +2,8 @@
  * دخول موظفي جمعية الزاد عبر مايكروسوفت إنترَا (OIDC، رمز التفويض، PKCE، عميل سرّي).
  * مستأجر واحد: التوقيع من JWKS المستأجر، وiss وaud وtid وnonce وexp.
  * المطابقة الأولى باسم المستخدم الأساسي فقط، ثم يُثبَّت oid مع مُصدِر المستأجر.
- * أي حساب موثّق في المستأجر يدخل بدور موظف ونطاق القسم المحفوظ مع المحاولة.
- * صف art_staff إن وُجد (دور أو إدارات مقفلة) يتقدم على الاختيار. الربط يبقى oid مع المستأجر.
+ * أي حساب موثّق في المستأجر بلا صف art_staff يدخل بدور موظف ونطاق عام فقط.
+ * اختيار الإدارة على الشاشة يُحفظ مع المحاولة ولا يمنح نطاقًا. صف الدليل هو مصدر الصلاحية.
  * التعقيد: البدء والجلسة O(1) زمنًا ومساحة. التحقق O(k) لمفاتيح JWKS (k ثابت صغير) مع RSA بحجم ثابت.
  * الاعتماديات: node:crypto ووحدات موحّد العامة (الختم والبصمة) دون تغيير مسار موحّد.
  */
@@ -14,6 +14,7 @@ import {
   randomToken, safeEqual, sealString, sha256Hex, unsealString, validateStartOrigin
 } from './muwahid.mjs';
 import { isSessionScope, resolveChoice } from './departments.mjs';
+import { recordAudit } from './authz.mjs';
 
 export { issueLoginForm };
 
@@ -268,6 +269,7 @@ export async function completeCallback(deps, search) {
       if (m.kind === 'inactive' || m.kind === 'ambiguous') return deny;
       if (m.kind === 'active') staffId = m.staffId;
     }
+    let matchedStaff = false;
     if (staffId) {
       const row = await deps.store.findStaff(staffId);
       if (!row || !row.isActive) return deny;
@@ -280,6 +282,7 @@ export async function completeCallback(deps, search) {
         await deps.store.insertPending(identity.iss, identity.sub, identity.upn);
         return pending;
       }
+      matchedStaff = true;
     } else {
       if (!identity.upn) return deny;
       await deps.store.createScopedSession({
@@ -288,6 +291,13 @@ export async function completeCallback(deps, search) {
         tokenHash, accessSeal: seal, accessExpiresAt: expiresAt, expiresAt
       });
     }
+    await recordAudit(deps.store, {
+      actorId: matchedStaff ? staffId : null,
+      actorEmail: identity.upn || identity.email || null,
+      action: 'session.created',
+      target: matchedStaff ? staffId : 'baseline',
+      detail: { provider: 'entra', matchedStaff, screenScopeGranted: false }
+    });
     return { outcome: 'session', sessionToken, maxAgeSec: ttl, location: '/' };
   } catch (e) {
     if (deps.log && e instanceof EntraError) deps.log.warn('entra_callback_rejected', { reason: e.code });
@@ -307,7 +317,8 @@ export async function authorizeLiveSession(deps, rawCookie) {
       if (!staff || !staff.isActive) return null;
       return staff;
     }
-    if (!isSessionScope(row.scopeId) || typeof row.guestEmail !== 'string') return null;
-    return { id: null, email: row.guestEmail, name: row.guestName || row.guestEmail, role: 'staff', departments: [row.scopeId], isActive: true };
+    if (typeof row.guestEmail !== 'string' || !row.guestEmail) return null;
+    /* scope_id سجل لما اختير على الشاشة، وليس منحة. الموظف بلا صف دليل يرى نطاق الموظف العادي فقط. */
+    return { id: null, email: row.guestEmail, name: row.guestName || row.guestEmail, role: 'staff', departments: [], isActive: true };
   } catch { return null; }
 }
