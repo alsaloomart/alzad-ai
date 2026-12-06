@@ -9,6 +9,7 @@ import * as M from './muwahid.mjs';
 import * as E from './entra.mjs';
 import { compressAll } from './kb.mjs';
 import { handleAdmin, readVisibility } from './admin.mjs';
+import { handleTemplates } from './templates.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
 
 const TYPES = {
@@ -109,11 +110,13 @@ function rateLimiter(max, windowMs) {
   };
 }
 
-async function readBody(req, max) {
+async function readChunks(req, max) {
   const chunks = []; let size = 0;
   for await (const c of req) { size += c.length; if (size > max) throw new Error('body_too_large'); chunks.push(c); }
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
 }
+async function readBody(req, max) { return (await readChunks(req, max)).toString('utf8'); }
+async function readRaw(req, max) { return readChunks(req, max); }
 
 export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch, log = createLogger(cfg.logLevel), root, now = () => Date.now(), dbStatus }) {
   if (cfg.muwahid && cfg.entra) {
@@ -255,6 +258,24 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     /* صلاحيات ظهور القوالب والأدوات: عامة للقراءة (لا أسرار فيها)، والتعديل لمدير المنصة فقط */
     if (p === '/api/visibility' && method === 'GET') {
       return json(res, 200, { visibility: await readVisibility(store) });
+    }
+
+    if (p === '/api/templates' || p.startsWith('/api/templates/')) {
+      const staff = await currentStaff(req, { fresh: true });
+      const origin = req.headers.origin || '';
+      const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
+        && req.headers['x-requested-with'] === 'zad';
+      await handleTemplates(p, method, {
+        store, staff, sameOrigin,
+        contentType: req.headers['content-type'] || '',
+        query: url.searchParams,
+        header: (name) => { const v = req.headers[name]; return Array.isArray(v) ? v[0] : (v || ''); },
+        readRaw: (max) => readRaw(req, max),
+        readJson: async () => { const raw = await readBody(req, 65536); return raw ? JSON.parse(raw) : {}; },
+        json: (status, obj) => json(res, status, obj),
+        send: (status, body, type, extra) => send(res, status, body, type, extra)
+      });
+      return;
     }
 
     if (p.startsWith('/api/admin/')) {

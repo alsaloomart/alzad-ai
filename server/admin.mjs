@@ -4,6 +4,8 @@
  * كل طلب يُفحص فيه دور الجلسة من القاعدة، والتعديلات تشترط نفس الأصل وترويسة x-requested-with: zad.
  */
 import { ORG, departmentsForForm } from './departments.mjs';
+import { blocksLastAdmin } from './authz.mjs';
+import { syncVisibility } from './templates.mjs';
 
 export const ROLES = ['admin', 'media', 'brand', 'relations', 'ai', 'staff'];
 const ROLE_AR = { admin: 'مدير المنصة', media: 'الإعلام', brand: 'الهوية', relations: 'العلاقات', ai: 'الذكاء الاصطناعي', staff: 'موظف' };
@@ -127,6 +129,7 @@ export async function handleAdmin(p, method, deps) {
     const v = cleanVisibility(b && b.visibility);
     if (!v) { json(400, { error: 'bad_visibility' }); return true; }
     await store.setSetting('visibility', v);
+    try { await syncVisibility(store, v, { id: staff.id, email: staff.email }); } catch { /* السجل يُحدَّث عند توفر الجدول */ }
     json(200, { ok: true, visibility: v });
     return true;
   }
@@ -136,10 +139,10 @@ export async function handleAdmin(p, method, deps) {
 
   const reply = (r) => json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
 
-  if (p === '/api/admin/staff') {
+    if (p === '/api/admin/staff') {
     const v = cleanStaffInput(body);
     if (v.error) { json(400, v); return true; }
-    reply(await store.createStaff(v));
+    reply(await store.createStaff(v, { id: staff.id, email: staff.email }));
     return true;
   }
 
@@ -148,18 +151,22 @@ export async function handleAdmin(p, method, deps) {
     const id = m[1];
     if (!UUID_RE.test(id)) { json(404, { error: 'not_found' }); return true; }
     const self = id === staff.id;
+    const list = await store.listStaff();
     if (m[2]) {
       if (self) { json(409, { error: 'self' }); return true; }
-      reply(await store.deleteStaff(id));
+      const target = list.find((s) => s.id === id);
+      if (!target) { json(404, { error: 'not_found' }); return true; }
+      if (blocksLastAdmin(list, id, { role: target.role, isActive: false })) { json(409, { error: 'last_admin' }); return true; }
+      reply(await store.deleteStaff(id, { id: staff.id, email: staff.email }));
       return true;
     }
-    const cur = (await store.listStaff()).find((s) => s.id === id);
+    const cur = list.find((s) => s.id === id);
     if (!cur) { json(404, { error: 'not_found' }); return true; }
     const v = cleanStaffInput(body, { partial: true, current: cur });
     if (v.error) { json(400, v); return true; }
-    // لا يسحب المدير صلاحيته من نفسه ولا يوقف نفسه (حتى لا تبقى المنصة بلا مدير)
     if (self && (v.role !== 'admin' || !v.isActive)) { json(409, { error: 'self' }); return true; }
-    reply(await store.updateStaff(id, v));
+    if (blocksLastAdmin(list, id, v)) { json(409, { error: 'last_admin' }); return true; }
+    reply(await store.updateStaff(id, v, { id: staff.id, email: staff.email }));
     return true;
   }
 
@@ -177,7 +184,7 @@ export async function handleAdmin(p, method, deps) {
       departments: body.departments !== undefined ? body.departments : (req.scopeId ? [req.scopeId] : [])
     });
     if (v.error) { json(400, v); return true; }
-    reply(await store.approveRequest(id, v));
+    reply(await store.approveRequest(id, v, { id: staff.id, email: staff.email }));
     return true;
   }
 

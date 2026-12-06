@@ -60,12 +60,10 @@ function asList(departments) {
 }
 
 export function staffSeesAll(staff) {
-  if (!staff) return false;
+  if (!staff || staff.isActive === false) return false;
   if (staff.role === 'admin' || staff.role === 'media') return true;
   const d = asList(staff.departments);
-  if (d === '*') return true;
-  // قسم الإعلام مفتوح الصلاحيات (يضيف القوالب لكل الأقسام). لا يصل إلى هنا إلا من صف art_staff.
-  return Array.isArray(d) && d.some((id) => id === '*' || id === 'all' || id === 'sec-media');
+  return d === '*';
 }
 
 /** نطاقات المحتوى: العام + المعرّف المختار، وأبناء الإدارة إن كان الاختيار إدارة كاملة. */
@@ -116,8 +114,9 @@ export function scopeKnowledge(kb, staff) {
 
 /**
  * هل يطابق القسم المختار في شاشة الدخول قسم الموظف في دليل art_staff؟
- * المشرف وقسم الإعلام يدخلان من أي قسم. غيرهم: القسم المختار يجب أن يكون من أقسامهم
- * (أو تابعًا لإدارة مسجلين فيها كاملة). بلا صف في الدليل لا يطابق أي قسم.
+ * المدير ودور media ومن له كل الأقسام يدخلون من أي قسم.
+ * غيرهم: القسم المختار يجب أن يكون من أقسامهم (أو تابعًا لإدارة مسجلين فيها كاملة).
+ * عضوية sec-media وحدها لا تمنح الدخول من أي قسم. بلا صف في الدليل لا يطابق أي قسم.
  */
 export function staffMatchesChoice(staff, scopeId) {
   if (!staff || !isSessionScope(scopeId)) return false;

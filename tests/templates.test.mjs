@@ -1,0 +1,160 @@
+/** مسارات القوالب بذاكرة، ومسار القاعدة عند TEST_DATABASE_URL. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { handleTemplates, BUILTINS } from '../server/templates.mjs';
+import { createPool, createStore, migrate } from '../server/db.mjs';
+
+function mem() {
+  const templates = BUILTINS.map((t, i) => ({
+    id: t.id, kind: 'builtin', title: t.title, visibility: t.visibility,
+    versionId: i + 1, archivedAt: null, hasFile: false
+  }));
+  const versions = templates.map((t) => ({ id: t.versionId, templateId: t.id, title: t.title, visibility: t.visibility, content: null, mime: null, byteSize: null }));
+  let seq = 100;
+  const audit = [];
+  const store = {
+    audit, templates, versions,
+    async listTemplateRows() { return templates.map((t) => ({ ...t })); },
+    async ensureBuiltinTemplates() {},
+    async getTemplateRow(id) { const t = templates.find((x) => x.id === id); return t ? { ...t } : null; },
+    async listTemplateVersions(id) { return versions.filter((v) => v.templateId === id).map((v) => ({ id: v.id, title: v.title, visibility: v.visibility, byteSize: v.byteSize })); },
+    async getTemplateFile(versionId) {
+      const v = versions.find((x) => x.id === versionId && x.content);
+      return v ? { mime: v.mime, content: v.content } : null;
+    },
+    async addTemplateVersion({ templateId, title, visibility, mime = null, byteSize = null, content = null, actor }) {
+      const t = templates.find((x) => x.id === templateId);
+      if (!t || t.archivedAt) return { ok: false, error: 'not_found' };
+      const id = ++seq;
+      versions.push({ id, templateId, title, visibility, mime, byteSize, content });
+      Object.assign(t, { title, visibility, versionId: id, hasFile: !!content || t.hasFile });
+      audit.push({ action: 'template.version', target: templateId, actor });
+      return { ok: true, id: templateId, versionId: id };
+    },
+    async createUploadTemplate({ id, title, visibility, mime, byteSize, content, actor }) {
+      const versionId = ++seq;
+      templates.push({ id, kind: 'upload', title, visibility, versionId, archivedAt: null, hasFile: true });
+      versions.push({ id: versionId, templateId: id, title, visibility, mime, byteSize, content });
+      audit.push({ action: 'template.upload', target: id, actor });
+      return { ok: true, id, versionId };
+    },
+    async rollbackTemplate(id, versionId, actor) {
+      const src = versions.find((v) => v.id === versionId && v.templateId === id);
+      const t = templates.find((x) => x.id === id && !x.archivedAt);
+      if (!src || !t) return { ok: false, error: 'not_found' };
+      return store.addTemplateVersion({ templateId: id, title: src.title, visibility: src.visibility, mime: src.mime, byteSize: src.byteSize, content: src.content, actor });
+    },
+    async archiveTemplate(id, actor) {
+      const t = templates.find((x) => x.id === id);
+      if (!t) return { ok: false, error: 'not_found' };
+      if (t.kind === 'builtin') return { ok: false, error: 'builtin' };
+      t.archivedAt = 1;
+      audit.push({ action: 'template.archive', target: id, actor });
+      return { ok: true, archived: true };
+    },
+    async getSetting() { return {}; },
+    async setSetting() {}
+  };
+  return store;
+}
+
+const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(8)]);
+const media = { id: '11111111-2222-4333-8444-555555555555', email: 'media@example.invalid', role: 'media', isActive: true, departments: ['sec-hr'] };
+const deptStaff = { id: '22222222-2222-4333-8444-555555555555', email: 'hr@example.invalid', role: 'staff', isActive: true, departments: ['sec-media'] };
+
+async function call(store, p, method, extra = {}) {
+  let out;
+  await handleTemplates(p, method, {
+    store, staff: extra.staff || null, sameOrigin: extra.sameOrigin !== false,
+    contentType: extra.type || '',
+    query: extra.query || new URLSearchParams(),
+    header: () => '',
+    readRaw: async () => extra.raw,
+    readJson: async () => extra.json || {},
+    json: (status, obj) => { out = { status, obj }; },
+    send: (status, body, type) => { out = { status, body, type }; }
+  });
+  return out;
+}
+
+test('السجل يُظهر العام للجميع ويخفي قالب القسم عن عضو بلا ذلك القسم', async () => {
+  const store = mem();
+  const anon = await call(store, '/api/templates', 'GET');
+  assert.equal(anon.status, 200);
+  assert.ok(anon.obj.templates.some((t) => t.id === 'counter' && t.visibility === '*'));
+  assert.ok(!anon.obj.templates.some((t) => t.id === 'cert'));
+  const see = await call(store, '/api/templates', 'GET', { staff: { role: 'staff', isActive: true, departments: ['sec-hr'] } });
+  assert.ok(see.obj.templates.some((t) => t.id === 'cert'));
+  assert.equal(see.obj.canEdit, false);
+});
+
+test('الرفع لدور media فقط، والصورة تُحفظ، والأرشفة تُبقي البايتات', async () => {
+  const store = mem();
+  const denied = await call(store, '/api/templates', 'POST', { staff: deptStaff, raw: png, type: 'image/png', query: new URLSearchParams({ title: 'غلاف', visibility: '*' }) });
+  assert.equal(denied.status, 403);
+  const up = await call(store, '/api/templates', 'POST', { staff: media, raw: png, type: 'image/png', query: new URLSearchParams({ title: 'غلاف', visibility: '["sec-hr"]' }) });
+  assert.equal(up.status, 200);
+  const id = up.obj.id;
+  const file = await call(store, `/api/templates/${id}/file`, 'GET', { staff: { role: 'staff', isActive: true, departments: ['sec-hr'] } });
+  assert.equal(file.status, 200);
+  assert.equal(file.type, 'image/png');
+  const hidden = await call(store, `/api/templates/${id}/file`, 'GET', { staff: deptStaff });
+  assert.equal(hidden.status, 404);
+  const bad = await call(store, '/api/templates', 'POST', { staff: media, raw: Buffer.from('GIF89aXXXXXXXX'), type: 'image/gif', query: new URLSearchParams({ title: 'لا', visibility: '*' }) });
+  assert.equal(bad.status, 400);
+  const saved = await call(store, `/api/templates/${id}`, 'POST', { staff: media, json: { title: 'غلاف ٢', visibility: '*' } });
+  assert.equal(saved.status, 200);
+  assert.ok(store.audit.some((e) => e.action === 'template.version'));
+  const arch = await call(store, `/api/templates/${id}/archive`, 'POST', { staff: media, json: {} });
+  assert.equal(arch.status, 200);
+  const gone = await call(store, `/api/templates/${id}/file`, 'GET', { staff: media });
+  assert.equal(gone.status, 404);
+  assert.ok(store.versions.some((v) => v.templateId === id && v.content));
+  const builtin = await call(store, '/api/templates/counter/archive', 'POST', { staff: media, json: {} });
+  assert.equal(builtin.status, 409);
+});
+
+test('قاعدة القوالب والتدقيق وآخر مدير', { skip: !process.env.TEST_DATABASE_URL && 'TEST_DATABASE_URL غير مضبوط' }, async () => {
+  const pool = createPool({ databaseUrl: process.env.TEST_DATABASE_URL });
+  const store = createStore(pool);
+  try {
+    await pool.query('DROP SCHEMA public CASCADE');
+    await pool.query('CREATE SCHEMA public');
+    await migrate(pool);
+    const names = (await pool.query('SELECT version FROM art_schema_migrations ORDER BY version')).rows.map((r) => r.version);
+    assert.deepEqual(names.filter((n) => n.startsWith('00')), ['001_init.sql', '002_kb.sql', '003_session_scope.sql', '004_staff_admin.sql', '005_settings.sql', '006_audit_events.sql', '007_templates.sql']);
+    const counter = await store.getTemplateRow('counter');
+    assert.equal(counter.visibility, '*');
+    const a = await store.createStaff({ email: 'a@example.invalid', name: 'أ', role: 'admin', departments: '*' }, null);
+    const b = await store.createStaff({ email: 'b@example.invalid', name: 'ب', role: 'admin', departments: '*' }, { id: a.id, email: 'a@example.invalid' });
+    assert.equal((await store.updateStaff(b.id, { email: 'b@example.invalid', name: 'ب', role: 'staff', departments: ['sec-hr'], isActive: true }, { id: a.id, email: 'a@example.invalid' })).ok, true);
+    const last = await store.updateStaff(a.id, { email: 'a@example.invalid', name: 'أ', role: 'staff', departments: ['sec-hr'], isActive: true }, { id: a.id, email: 'a@example.invalid' });
+    assert.equal(last.error, 'last_admin');
+    const stop = await store.deleteStaff(a.id, { id: a.id, email: 'a@example.invalid' });
+    assert.equal(stop.error, 'last_admin');
+    const emp = await store.createStaff({ email: 'e@example.invalid', name: 'م', role: 'staff', departments: ['sec-it'] }, { id: a.id, email: 'a@example.invalid' });
+    assert.equal((await store.deleteStaff(emp.id, { id: a.id, email: 'a@example.invalid' })).archived, true);
+    const row = await store.findStaff(emp.id);
+    assert.equal(row.isActive, false);
+    const audits = await pool.query(`SELECT action FROM art_audit_events WHERE target = $1 ORDER BY id`, [emp.id]);
+    assert.ok(audits.rows.some((r) => r.action === 'staff.deactivate'));
+    const up = await store.createUploadTemplate({
+      id: 'up-0123456789abcdef', title: 'مرفق', visibility: ['sec-it'], mime: 'image/png', byteSize: png.length, content: png,
+      actor: { id: a.id, email: 'a@example.invalid' }
+    });
+    assert.equal(up.ok, true);
+    const bin = await store.getTemplateFile(up.versionId);
+    assert.equal(bin.content.length, png.length);
+    await store.addTemplateVersion({ templateId: up.id, title: 'مرفق ٢', visibility: ['sec-it'], actor: { id: a.id, email: 'a@example.invalid' } });
+    const back = await store.rollbackTemplate(up.id, up.versionId, { id: a.id, email: 'a@example.invalid' });
+    assert.equal(back.ok, true);
+    assert.equal((await store.getTemplateFile(back.versionId)).content.length, png.length);
+    const nver = await pool.query('SELECT count(*)::int AS n FROM art_template_versions WHERE template_id = $1', [up.id]);
+    assert.ok(nver.rows[0].n >= 3);
+    assert.equal((await store.archiveTemplate(up.id, { id: a.id, email: 'a@example.invalid' })).archived, true);
+    const left = await pool.query('SELECT count(*)::int AS n FROM art_template_versions WHERE template_id = $1 AND content IS NOT NULL', [up.id]);
+    assert.ok(left.rows[0].n >= 2);
+    const visible = (await store.listTemplateRows()).find((t) => t.id === up.id);
+    assert.ok(visible.archivedAt);
+  } finally { await pool.end(); }
+});

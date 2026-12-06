@@ -57,9 +57,35 @@ export async function ping(pool) {
 
 const ms = (d) => (d instanceof Date ? d.getTime() : Number(d));
 
+function templateRow(r) {
+  if (!r) return null;
+  return {
+    id: r.id, kind: r.kind, title: r.title, visibility: r.visibility,
+    versionId: r.current_version_id == null ? null : Number(r.current_version_id),
+    archivedAt: r.archived_at ? ms(r.archived_at) : null,
+    hasFile: !!r.has_file
+  };
+}
+
 function staffRow(r) {
   if (!r) return null;
   return { id: r.id, email: r.email, name: r.name, role: r.role, departments: r.departments, isActive: r.is_active };
+}
+
+function sameJson(a, b) {
+  const norm = (v) => {
+    if (v === '*' || v === 'all' || v === 'admin') return '*';
+    if (Array.isArray(v)) return [...v].map(String).sort();
+    return v;
+  };
+  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+}
+
+async function writeAudit(q, actor, action, target, detail) {
+  await q.query(
+    `INSERT INTO art_audit_events (actor_id, actor_email, action, target, detail)
+     VALUES ($1, $2, $3, $4, $5::jsonb)`,
+    [actor && actor.id ? actor.id : null, actor && actor.email ? actor.email : null, action, target || null, JSON.stringify(detail || {})]);
 }
 
 export function createStore(pool) {
@@ -153,32 +179,48 @@ export function createStore(pool) {
       const r = await pool.query('SELECT id, email, name, role, departments, is_active, updated_at FROM art_staff ORDER BY name LIMIT 5000');
       return r.rows.map((x) => ({ ...staffRow(x), updatedAt: ms(x.updated_at) }));
     },
-    async createStaff({ email, name, role, departments }) {
-      const r = await pool.query(
-        `INSERT INTO art_staff (email, name, role, departments) VALUES ($1, $2, $3, $4::jsonb)
-         ON CONFLICT (email) DO NOTHING RETURNING id`, [email, name, role, JSON.stringify(departments)]);
-      return r.rowCount ? { ok: true, id: r.rows[0].id } : { ok: false, error: 'duplicate' };
+    async appendAudit(event) { await writeAudit(pool, event.actor, event.action, event.target, event.detail); },
+    async createStaff({ email, name, role, departments }, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const r = await client.query(
+          `INSERT INTO art_staff (email, name, role, departments) VALUES ($1, $2, $3, $4::jsonb)
+           ON CONFLICT (email) DO NOTHING RETURNING id`, [email, name, role, JSON.stringify(departments)]);
+        if (!r.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'duplicate' }; }
+        await writeAudit(client, actor, 'staff.create', r.rows[0].id, { role, departments });
+        await client.query('COMMIT');
+        return { ok: true, id: r.rows[0].id };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
     },
-    async updateStaff(id, { email, name, role, departments, isActive }) {
+    async updateStaff(id, { email, name, role, departments, isActive }, actor = null) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
         const cur = await client.query('SELECT email, role, departments, is_active FROM art_staff WHERE id = $1 FOR UPDATE', [id]);
         if (!cur.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
-        if (email !== cur.rows[0].email) {
+        const c0 = cur.rows[0];
+        if (c0.role === 'admin' && c0.is_active && (role !== 'admin' || !isActive)) {
+          const n = await client.query(`SELECT count(*)::int AS n FROM art_staff WHERE role = 'admin' AND is_active AND id <> $1`, [id]);
+          if (n.rows[0].n === 0) { await client.query('ROLLBACK'); return { ok: false, error: 'last_admin' }; }
+        }
+        if (email !== c0.email) {
           const dup = await client.query('SELECT 1 FROM art_staff WHERE email = $1 AND id <> $2', [email, id]);
           if (dup.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'duplicate' }; }
-          // بريد جديد = حساب مايكروسوفت جديد غالبًا: يُفك الربط القديم ليرتبط الجديد عند أول دخول
           await client.query('DELETE FROM art_identity_links WHERE staff_id = $1', [id]);
         }
         await client.query(
           `UPDATE art_staff SET email = $2, name = $3, role = $4, departments = $5::jsonb, is_active = $6, updated_at = now() WHERE id = $1`,
           [id, email, name, role, JSON.stringify(departments), isActive]);
-        // تغيير البريد أو الصلاحيات ينهي الجلسات المفتوحة حتى يُطبَّق فورًا (تغيير الاسم وحده لا)
-        const c0 = cur.rows[0];
-        if (email !== c0.email || role !== c0.role || isActive !== c0.is_active || JSON.stringify(departments) !== JSON.stringify(c0.departments)) {
+        if (email !== c0.email || role !== c0.role || isActive !== c0.is_active || !sameJson(departments, c0.departments)) {
           await client.query('UPDATE art_sessions SET revoked_at = now() WHERE staff_id = $1 AND revoked_at IS NULL', [id]);
         }
+        if (role !== c0.role) await writeAudit(client, actor, 'staff.role', id, { from: c0.role, to: role });
+        if (!sameJson(departments, c0.departments)) await writeAudit(client, actor, 'staff.departments', id, { from: c0.departments, to: departments });
+        if (isActive !== c0.is_active) await writeAudit(client, actor, isActive ? 'staff.activate' : 'staff.deactivate', id, { from: c0.is_active, to: isActive });
         await client.query('COMMIT');
         return { ok: true };
       } catch (e) {
@@ -186,11 +228,30 @@ export function createStore(pool) {
         throw e;
       } finally { client.release(); }
     },
-    async deleteStaff(id) {
-      const r = await pool.query('DELETE FROM art_staff WHERE id = $1', [id]);
-      return r.rowCount ? { ok: true } : { ok: false, error: 'not_found' };
+    async deleteStaff(id, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT role, is_active FROM art_staff WHERE id = $1 FOR UPDATE', [id]);
+        if (!cur.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const c0 = cur.rows[0];
+        if (c0.role === 'admin' && c0.is_active) {
+          const n = await client.query(`SELECT count(*)::int AS n FROM art_staff WHERE role = 'admin' AND is_active AND id <> $1`, [id]);
+          if (n.rows[0].n === 0) { await client.query('ROLLBACK'); return { ok: false, error: 'last_admin' }; }
+        }
+        if (c0.is_active) {
+          await client.query('UPDATE art_staff SET is_active = false, updated_at = now() WHERE id = $1', [id]);
+          await client.query('UPDATE art_sessions SET revoked_at = now() WHERE staff_id = $1 AND revoked_at IS NULL', [id]);
+          await writeAudit(client, actor, 'staff.deactivate', id, { via: 'archive' });
+        }
+        await client.query('COMMIT');
+        return { ok: true, archived: true };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
     },
-    async approveRequest(id, { name, role, departments }) {
+    async approveRequest(id, { name, role, departments }, actor = null) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
@@ -207,6 +268,7 @@ export function createStore(pool) {
         const staffId = ins.rows[0].id;
         await client.query('INSERT INTO art_identity_links (issuer, subject, staff_id) VALUES ($1, $2, $3)', [issuer, subject, staffId]);
         await client.query(`UPDATE art_access_requests SET closed_at = now(), decision = 'APPROVED', staff_id = $2 WHERE id = $1`, [id, staffId]);
+        await writeAudit(client, actor, 'staff.create', staffId, { role, departments, via: 'approve' });
         await client.query('COMMIT');
         return { ok: true, id: staffId };
       } catch (e) {
@@ -226,6 +288,137 @@ export function createStore(pool) {
       await pool.query(
         `INSERT INTO art_settings (key, data) VALUES ($1, $2::jsonb)
          ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`, [key, JSON.stringify(data)]);
+    },
+    async ensureBuiltinTemplates(rows) {
+      for (const t of rows) {
+        await pool.query(
+          `INSERT INTO art_templates (id, kind, title, visibility) VALUES ($1, 'builtin', $2, $3::jsonb)
+           ON CONFLICT (id) DO NOTHING`, [t.id, t.title, JSON.stringify(t.visibility)]);
+      }
+      await pool.query(
+        `INSERT INTO art_template_versions (template_id, title, visibility)
+         SELECT t.id, t.title, t.visibility FROM art_templates t WHERE t.current_version_id IS NULL`);
+      await pool.query(
+        `UPDATE art_templates t SET current_version_id = v.id
+         FROM art_template_versions v
+         WHERE t.current_version_id IS NULL AND v.template_id = t.id
+           AND v.id = (SELECT max(id) FROM art_template_versions WHERE template_id = t.id)`);
+    },
+    async listTemplateRows() {
+      const r = await pool.query(
+        `SELECT t.id, t.kind, t.title, t.visibility, t.current_version_id, t.archived_at,
+                (v.content IS NOT NULL) AS has_file
+         FROM art_templates t
+         LEFT JOIN art_template_versions v ON v.id = t.current_version_id
+         ORDER BY t.title LIMIT 500`);
+      return r.rows.map(templateRow);
+    },
+    async getTemplateRow(id) {
+      const r = await pool.query(
+        `SELECT t.id, t.kind, t.title, t.visibility, t.current_version_id, t.archived_at,
+                (v.content IS NOT NULL) AS has_file
+         FROM art_templates t
+         LEFT JOIN art_template_versions v ON v.id = t.current_version_id
+         WHERE t.id = $1`, [id]);
+      return templateRow(r.rows[0]);
+    },
+    async listTemplateVersions(id) {
+      const r = await pool.query(
+        `SELECT id, title, visibility, byte_size, created_at FROM art_template_versions
+         WHERE template_id = $1 ORDER BY id DESC LIMIT 30`, [id]);
+      return r.rows.map((x) => ({ id: Number(x.id), title: x.title, visibility: x.visibility, byteSize: x.byte_size, createdAt: ms(x.created_at) }));
+    },
+    async getTemplateFile(versionId) {
+      const r = await pool.query('SELECT mime, content FROM art_template_versions WHERE id = $1 AND content IS NOT NULL', [versionId]);
+      return r.rowCount ? { mime: r.rows[0].mime, content: r.rows[0].content } : null;
+    },
+    async addTemplateVersion({ templateId, title, visibility, mime = null, byteSize = null, content = null, actor = null }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT archived_at FROM art_templates WHERE id = $1 FOR UPDATE', [templateId]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const ins = await client.query(
+          `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, created_by)
+           VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7) RETURNING id`,
+          [templateId, title, JSON.stringify(visibility), mime, byteSize, content, actor && actor.id ? actor.id : null]);
+        const versionId = Number(ins.rows[0].id);
+        await client.query(
+          `UPDATE art_templates SET title = $2, visibility = $3::jsonb, current_version_id = $4, updated_at = now() WHERE id = $1`,
+          [templateId, title, JSON.stringify(visibility), versionId]);
+        await writeAudit(client, actor, 'template.version', templateId, { versionId, title, visibility });
+        await client.query('COMMIT');
+        return { ok: true, id: templateId, versionId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async createUploadTemplate({ id, title, visibility, mime, byteSize, content, actor = null }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `INSERT INTO art_templates (id, kind, title, visibility) VALUES ($1, 'upload', $2, $3::jsonb)`,
+          [id, title, JSON.stringify(visibility)]);
+        const ins = await client.query(
+          `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, created_by)
+           VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7) RETURNING id`,
+          [id, title, JSON.stringify(visibility), mime, byteSize, content, actor && actor.id ? actor.id : null]);
+        const versionId = Number(ins.rows[0].id);
+        await client.query('UPDATE art_templates SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, versionId]);
+        await writeAudit(client, actor, 'template.upload', id, { versionId, title, visibility, mime, byteSize });
+        await client.query('COMMIT');
+        return { ok: true, id, versionId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async rollbackTemplate(id, versionId, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT archived_at FROM art_templates WHERE id = $1 FOR UPDATE', [id]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const src = await client.query(
+          `SELECT title, visibility, mime, byte_size, content FROM art_template_versions WHERE id = $1 AND template_id = $2`,
+          [versionId, id]);
+        if (!src.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const s = src.rows[0];
+        const ins = await client.query(
+          `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, created_by)
+           VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7) RETURNING id`,
+          [id, s.title, JSON.stringify(s.visibility), s.mime, s.byte_size, s.content, actor && actor.id ? actor.id : null]);
+        const next = Number(ins.rows[0].id);
+        await client.query(
+          `UPDATE art_templates SET title = $2, visibility = $3::jsonb, current_version_id = $4, updated_at = now() WHERE id = $1`,
+          [id, s.title, JSON.stringify(s.visibility), next]);
+        await writeAudit(client, actor, 'template.rollback', id, { from: versionId, versionId: next });
+        await client.query('COMMIT');
+        return { ok: true, id, versionId: next };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async archiveTemplate(id, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query(`SELECT kind, archived_at FROM art_templates WHERE id = $1 FOR UPDATE`, [id]);
+        if (!cur.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        if (cur.rows[0].kind === 'builtin') { await client.query('ROLLBACK'); return { ok: false, error: 'builtin' }; }
+        if (!cur.rows[0].archived_at) {
+          await client.query('UPDATE art_templates SET archived_at = now(), updated_at = now() WHERE id = $1', [id]);
+          await writeAudit(client, actor, 'template.archive', id, {});
+        }
+        await client.query('COMMIT');
+        return { ok: true, archived: true };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
     },
     async findSession(tokenHash, now) {
       const r = await pool.query(

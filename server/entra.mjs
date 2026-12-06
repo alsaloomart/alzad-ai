@@ -216,7 +216,6 @@ export async function beginAuthorization(deps, { origin, secFetchSite, csrfCooki
 export async function completeCallback(deps, search) {
   const deny = { outcome: 'deny', location: '/auth/start?e=1' };
   const pending = { outcome: 'pending', location: '/auth/pending' };
-  // القسم المختار لا يطابق قسم الموظف في الدليل (أو الحساب غير مسجل): لا جلسة.
   const wrongDept = { outcome: 'wrong_department', location: '/auth/start?e=dept' };
   const q = parseEntraCallbackQuery(search);
   if (!q.ok) return deny;
@@ -262,8 +261,8 @@ export async function completeCallback(deps, search) {
     const expiresAt = deps.nowMs + ttl * 1000;
     const seal = sealString(deps.config.sealSecret, token.accessToken);
     const tokenHash = sha256Hex(sessionToken);
-    // الربط السابق بـ oid ومُصدِر المستأجر، ثم صف الدليل. الدخول مسموح فقط إذا طابق القسم المختار
-    // قسم الموظف في الدليل (المشرف وقسم الإعلام من أي قسم). غير المسجل يُسجَّل له طلب انضمام بلا جلسة.
+    // الربط السابق بـ oid ومُصدِر المستأجر، ثم صف الدليل. الدخول لصف الدليل مسموح فقط إذا طابق القسم
+    // المختار قسمه (المدير ودور media من أي قسم). من بلا صف يأخذ جلسة عامة ويُرفع له طلب انضمام.
     const link = await deps.store.findLink(identity.iss, identity.sub);
     let staffId = link ? link.staffId : null;
     if (!staffId && identity.email) {
@@ -285,13 +284,17 @@ export async function completeCallback(deps, search) {
         return pending;
       }
     } else {
-      // غير مسجل في الدليل: يُحفظ طلب انضمام (الإيميل والاسم والقسم المختار) ليعتمده مدير المنصة. لا جلسة.
+      // بلا صف: جلسة الأدوات العامة فقط (بلا قسم)، وطلب انضمام بالقسم الذي اختاره ليعتمده المدير.
       if (!identity.upn) return deny;
       await deps.store.insertRequest({
         issuer: identity.iss, subject: identity.sub, email: identity.upn,
         name: identity.name || identity.upn, scopeId: claimed.scopeId
       });
-      return pending;
+      await deps.store.createScopedSession({
+        issuer: identity.iss, subject: identity.sub, scopeId: 'general',
+        guestEmail: identity.upn, guestName: identity.name || identity.upn,
+        tokenHash, accessSeal: seal, accessExpiresAt: expiresAt, expiresAt
+      });
     }
     return { outcome: 'session', sessionToken, maxAgeSec: ttl, location: '/' };
   } catch (e) {
@@ -312,9 +315,9 @@ export async function authorizeLiveSession(deps, rawCookie) {
       if (!staff || !staff.isActive) return null;
       return staff;
     }
-    if (!isSessionScope(row.scopeId) || typeof row.guestEmail !== 'string') return null;
-    // القسم المختار في شاشة الدخول لا يمنح أي صلاحية: يختاره الموظف بنفسه ولا يُتحقق منه.
-    // صلاحيات الإدارات والأقسام تأتي من صف art_staff فقط، وبدونه يرى الموظف المحتوى العام وحده.
+    if (typeof row.guestEmail !== 'string' || !row.guestEmail) return null;
+    if (row.scopeId !== 'general' && !isSessionScope(row.scopeId)) return null;
+    // القسم المختار لا يمنح صلاحية. بلا صف في الدليل تبقى الأقسام فارغة ويرى الأدوات العامة فقط.
     return { id: null, email: row.guestEmail, name: row.guestName || row.guestEmail, role: 'staff', departments: [], isActive: true };
   } catch { return null; }
 }

@@ -49,7 +49,7 @@ function memoryStore() {
   const uid = () => 'dddddddd-0000-4000-8000-' + String(++seq).padStart(12, '0');
   const staff = [{ id: STAFF_ID, email: 'media.staff@example.invalid', name: 'موظف إعلام', role: 'media', departments: ['sec-media'], isActive: true }];
   return {
-    sessions, pending, staff, attempts, requests, links,
+    sessions, pending, staff, attempts, requests, links, audit: [],
     async insertCsrf({ tokenHash, expiresAt }) { csrf.set(tokenHash, expiresAt); },
     async claimCsrf(h, now) { const exp = csrf.get(h); if (!exp || exp <= now) return false; csrf.delete(h); return true; },
     async insertAttempt(a) { attempts.set(a.stateHash, a); },
@@ -98,20 +98,31 @@ function memoryStore() {
       if (staff.some((s) => s.email === v.email)) return { ok: false, error: 'duplicate' };
       const id = uid(); staff.push({ id, ...v, isActive: true }); return { ok: true, id };
     },
-    async updateStaff(id, v) {
+    async updateStaff(id, v, actor) {
       const s = staff.find((x) => x.id === id);
       if (!s) return { ok: false, error: 'not_found' };
       if (staff.some((x) => x.id !== id && x.email === v.email)) return { ok: false, error: 'duplicate' };
+      const others = staff.filter((x) => x.id !== id && x.role === 'admin' && x.isActive);
+      if (s.role === 'admin' && s.isActive && (v.role !== 'admin' || v.isActive === false) && !others.length) return { ok: false, error: 'last_admin' };
+      const prev = { role: s.role, departments: JSON.stringify(s.departments), isActive: s.isActive };
       if (v.email !== s.email) for (const [k, sid] of links) if (sid === id) links.delete(k);
-      Object.assign(s, v); return { ok: true };
-    },
-    async deleteStaff(id) {
-      const i = staff.findIndex((x) => x.id === id);
-      if (i < 0) return { ok: false, error: 'not_found' };
-      staff.splice(i, 1);
-      for (const [k, sid] of links) if (sid === id) links.delete(k);
-      for (const row of sessions.values()) if (row.staffId === id) row.revoked = true;
+      Object.assign(s, v);
+      if (v.role !== prev.role) this.audit.push({ action: 'staff.role', target: id, actor });
+      if (JSON.stringify(s.departments) !== prev.departments) this.audit.push({ action: 'staff.departments', target: id, actor });
+      if (s.isActive !== prev.isActive) this.audit.push({ action: s.isActive ? 'staff.activate' : 'staff.deactivate', target: id, actor });
       return { ok: true };
+    },
+    async deleteStaff(id, actor) {
+      const s = staff.find((x) => x.id === id);
+      if (!s) return { ok: false, error: 'not_found' };
+      const others = staff.filter((x) => x.id !== id && x.role === 'admin' && x.isActive);
+      if (s.role === 'admin' && s.isActive && !others.length) return { ok: false, error: 'last_admin' };
+      if (s.isActive) {
+        s.isActive = false;
+        for (const row of sessions.values()) if (row.staffId === id) row.revoked = true;
+        this.audit.push({ action: 'staff.deactivate', target: id, actor });
+      }
+      return { ok: true, archived: true };
     },
     async approveRequest(id, v) {
       const r = requests.find((x) => x.id === id && !x.closed);
@@ -363,12 +374,13 @@ test('دورة دخول إنترَا: جلسة موظف ومعرفة كاملة 
     assert.ok(!(await t.kb(sess)).includes(MARKER));
 
     const cb2 = await t.login(() => { t.next.email = 'stranger@example.invalid'; t.next.oid = 'dddddddd-eeee-4fff-8aaa-000000000002'; });
-    // حساب غير مسجل في الدليل: طلب انضمام بانتظار الاعتماد، ولا تُنشأ جلسة
-    assert.equal(cb2.headers.get('location'), '/auth/pending');
+    // حساب غير مسجل: جلسة عامة وطلب انضمام، بلا أقسام
+    assert.equal(cb2.headers.get('location'), '/');
     assert.equal(t.store.requests.length, 1);
     assert.equal(t.store.requests[0].email, 'stranger@example.invalid');
     assert.equal(t.store.requests[0].scopeId, 'sec-hr');
-    assert.ok(!cb2.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
+    const stranger = cb2.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
+    assert.deepEqual((await t.me(stranger)).user.departments, []);
     assert.equal(t.store.pending.length, 0);
 
     const cb3 = await t.login();
@@ -463,10 +475,12 @@ test('المطابقة من اسم المستخدم الأساسي ثم oid وا
       t.next.mailClaim = 'media.staff@example.invalid';
       t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000003';
     });
-    // ادعاء البريد لا يُقرأ: الحساب يُعامل كغير مسجل (طلب انضمام باسم المستخدم الحقيقي)، ولا يرث صلاحيات موظف الإعلام
-    assert.equal(attack.headers.get('location'), '/auth/pending');
+    // ادعاء البريد لا يُقرأ: جلسة عامة وطلب باسم المستخدم الحقيقي، بلا صلاحيات موظف الإعلام
+    assert.equal(attack.headers.get('location'), '/');
     assert.equal(t.store.requests[0].email, 'outsider@example.invalid');
-    assert.ok(!attack.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
+    const outsider = attack.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
+    assert.deepEqual((await t.me(outsider)).user.departments, []);
+    assert.equal((await t.me(outsider)).user.role, 'staff');
 
     const first = await t.login();
     assert.equal(first.headers.get('location'), '/');
@@ -557,7 +571,7 @@ test('العبث بالقسم بعد التحويل يُرفض ويبقى نطا
   } finally { await t.close(); }
 });
 
-test('الدخول فقط إذا طابق القسم المختار قسم الموظف في الدليل، والإعلام يدخل من أي قسم', async () => {
+test('الدخول يطابق قسم الدليل، وبلا صف جلسة عامة وطلب انضمام، ودور media فقط يرى الكل', async () => {
   const kb = {
     version: 't',
     entries: [
@@ -583,11 +597,15 @@ test('الدخول فقط إذا طابق القسم المختار قسم ال�
       { id: 'cccccccc-dddd-4eee-8fff-000000000012', email: 'media2@example.invalid', name: 'إعلام', role: 'staff', departments: ['sec-media'], isActive: true }
     );
 
-    // غير مسجل في الدليل واختار الموارد البشرية: لا جلسة، فقط طلب انضمام ينتظر المدير
+    // غير مسجل: جلسة عامة بلا قسم، وطلب انضمام بالقسم الذي اختاره
     t.pick.department = 'dept-performance'; t.pick.section = 'sec-hr';
     const guest = await t.login(() => { t.next.email = 'guest.hr@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-00000000000a'; });
-    assert.equal(guest.headers.get('location'), '/auth/pending');
-    assert.ok(noSession(guest));
+    assert.equal(guest.headers.get('location'), '/');
+    const guestCookie = cookieOf(guest);
+    assert.deepEqual((await t.me(guestCookie)).user.departments, []);
+    const gb = await t.kb(guestCookie);
+    assert.ok(gb.includes('عام-ظاهر') && !gb.includes('أداة-موارد-9f3a') && !gb.includes('نموذج-موارد-9f3a'));
+    assert.equal(t.store.requests[0].scopeId, 'sec-hr');
 
     // مسجل في المجتمعية واختار الموارد البشرية: مرفوض
     const wrong = await t.login(() => { t.next.email = 'community@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000013'; });
@@ -604,13 +622,15 @@ test('الدخول فقط إذا طابق القسم المختار قسم ال�
     const rb = await t.kb(cookieOf(right));
     assert.ok(rb.includes('عام-ظاهر') && !rb.includes('أداة-موارد-9f3a') && !rb.includes('نموذج-موارد-9f3a'));
 
-    // غير مسجل واختار الإعلام: لا جلسة (لا صلاحية كاملة بمجرد الاختيار)، ويُحدَّث طلبه المفتوح نفسه
+    // غير مسجل واختار الإعلام: تبقى الجلسة عامة، ويُحدَّث طلبه، ولا يأخذ صلاحية الإعلام
     t.pick.department = 'dept-comm'; t.pick.section = 'sec-media';
     const fake = await t.login(() => { t.next.email = 'guest.hr@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-00000000000a'; });
-    assert.equal(fake.headers.get('location'), '/auth/pending');
+    assert.equal(fake.headers.get('location'), '/');
     assert.equal(t.store.requests.filter((r) => !r.closed).length, 1);
     assert.equal(t.store.requests[0].scopeId, 'sec-media');
-    assert.ok(noSession(fake));
+    assert.deepEqual((await t.me(cookieOf(fake))).user.departments, []);
+    const fb = await t.kb(cookieOf(fake));
+    assert.ok(fb.includes('عام-ظاهر') && !fb.includes('أداة-إعلام-9f3a') && !fb.includes('خطة-سرية-9f3a'));
 
     // موظف الموارد المسجل حين يختار الإعلام: مرفوض
     const hrAsMedia = await t.login(() => { t.next.email = 'hr.staff@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000011'; });
@@ -626,16 +646,22 @@ test('الدخول فقط إذا طابق القسم المختار قسم ال�
     assert.ok(hb.includes('أداة-موارد-9f3a') && hb.includes('نموذج-موارد-9f3a') && !hb.includes('أداة-إعلام-9f3a') && !hb.includes('خطة-سرية-9f3a'));
     assert.equal((await fetch(t.base + '/api/chat', { method: 'POST', headers: { cookie: hs } })).status, 404);
 
-    // موظف الإعلام المسجل يدخل حتى لو اختار الموارد، ويرى كل شيء
+    // عضو قسم الإعلام بدور staff لا يدخل من قسم آخر ولا يرى المعرفة الكاملة
+    const mdWrong = await t.login(() => { t.next.email = 'media2@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000012'; });
+    assert.equal(mdWrong.headers.get('location'), '/auth/start?e=dept');
+    t.pick.department = 'dept-comm'; t.pick.section = 'sec-media';
     const md = await t.login(() => { t.next.email = 'media2@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000012'; });
     assert.equal(md.headers.get('location'), '/');
     const mb = await t.kb(cookieOf(md));
-    assert.ok(mb.includes('أداة-موارد-9f3a') && mb.includes('أداة-إعلام-9f3a') && mb.includes('خطة-سرية-9f3a'));
+    assert.ok(mb.includes('أداة-إعلام-9f3a') && !mb.includes('أداة-موارد-9f3a') && !mb.includes('خطة-سرية-9f3a'));
 
-    // دور media في الدليل كذلك
+    // دور media في الدليل يدخل من أي قسم ويرى المعرفة الكاملة
+    t.pick.department = 'dept-performance'; t.pick.section = 'sec-hr';
     const boss = await t.login();
     assert.equal(boss.headers.get('location'), '/');
     assert.equal((await t.me(cookieOf(boss))).user.role, 'media');
+    const bb = await t.kb(cookieOf(boss));
+    assert.ok(bb.includes('أداة-موارد-9f3a') && bb.includes('خطة-سرية-9f3a'));
   } finally { await t.close(); }
 });
 
@@ -707,7 +733,8 @@ test('إدارة الموظفين: لمدير المنصة فقط، واعتما
     // موظف غير مسجل يدخل ويختار الموارد البشرية: طلب انضمام
     t.pick.department = 'dept-performance'; t.pick.section = 'sec-hr';
     const newbie = () => t.login(() => { t.next.email = 'New.Hire@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-0000000000f1'; });
-    assert.equal((await newbie()).headers.get('location'), '/auth/pending');
+    assert.equal((await newbie()).headers.get('location'), '/');
+    assert.deepEqual((await t.me(cookieOf(await newbie()))).user.departments, []);
 
     t.pick.department = 'dept-comm'; t.pick.section = 'sec-media';
     const admin = cookieOf(await t.login(() => { t.next.email = 'boss@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-0000000000a1'; }));
@@ -775,9 +802,12 @@ test('إدارة الموظفين: لمدير المنصة فقط، واعتما
     assert.ok(text.includes(`"'=HYPERLINK(""x"")"`));
     assert.equal((await api(media, '/api/admin/staff.csv')).status, 403);
 
-    // حذف موظف
+    // إيقاف الموظف يبقيه في الدليل ويسجّل التدقيق
     assert.equal((await api(admin, `/api/admin/staff/${finId}/delete`, { method: 'POST', body: {} })).status, 200);
-    assert.ok(!t.store.staff.some((s) => s.id === finId));
+    const stopped = t.store.staff.find((s) => s.id === finId);
+    assert.equal(stopped.isActive, false);
+    assert.ok(t.store.audit.some((e) => e.action === 'staff.deactivate' && e.target === finId));
+    assert.ok(t.store.audit.some((e) => e.action === 'staff.departments' && e.target === finId));
   } finally { await t.close(); }
 });
 
