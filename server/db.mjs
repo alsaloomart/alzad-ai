@@ -63,8 +63,18 @@ function templateRow(r) {
     id: r.id, kind: r.kind, title: r.title, visibility: r.visibility,
     versionId: r.current_version_id == null ? null : Number(r.current_version_id),
     archivedAt: r.archived_at ? ms(r.archived_at) : null,
-    hasFile: !!r.has_file
+    hasFile: !!r.has_file, status: r.status || 'published',
+    fields: Array.isArray(r.fields) ? r.fields : [],
+    width: r.width == null ? null : Number(r.width),
+    height: r.height == null ? null : Number(r.height)
   };
+}
+
+/** يقفل صفوف المدراء النشطين بترتيب ثابت ثم يعدّ غير الهدف. O(a) حيث a عدد المدراء. */
+async function countOtherActiveAdmins(client, id) {
+  const r = await client.query(
+    `SELECT id FROM art_staff WHERE role = 'admin' AND is_active ORDER BY id FOR UPDATE`);
+  return r.rows.filter((row) => row.id !== id).length;
 }
 
 function staffRow(r) {
@@ -200,12 +210,12 @@ export function createStore(pool) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        const others = await countOtherActiveAdmins(client, id);
         const cur = await client.query('SELECT email, role, departments, is_active FROM art_staff WHERE id = $1 FOR UPDATE', [id]);
         if (!cur.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
         const c0 = cur.rows[0];
-        if (c0.role === 'admin' && c0.is_active && (role !== 'admin' || !isActive)) {
-          const n = await client.query(`SELECT count(*)::int AS n FROM art_staff WHERE role = 'admin' AND is_active AND id <> $1`, [id]);
-          if (n.rows[0].n === 0) { await client.query('ROLLBACK'); return { ok: false, error: 'last_admin' }; }
+        if (c0.role === 'admin' && c0.is_active && (role !== 'admin' || !isActive) && others === 0) {
+          await client.query('ROLLBACK'); return { ok: false, error: 'last_admin' };
         }
         if (email !== c0.email) {
           const dup = await client.query('SELECT 1 FROM art_staff WHERE email = $1 AND id <> $2', [email, id]);
@@ -232,12 +242,12 @@ export function createStore(pool) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        const others = await countOtherActiveAdmins(client, id);
         const cur = await client.query('SELECT role, is_active FROM art_staff WHERE id = $1 FOR UPDATE', [id]);
         if (!cur.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
         const c0 = cur.rows[0];
-        if (c0.role === 'admin' && c0.is_active) {
-          const n = await client.query(`SELECT count(*)::int AS n FROM art_staff WHERE role = 'admin' AND is_active AND id <> $1`, [id]);
-          if (n.rows[0].n === 0) { await client.query('ROLLBACK'); return { ok: false, error: 'last_admin' }; }
+        if (c0.role === 'admin' && c0.is_active && others === 0) {
+          await client.query('ROLLBACK'); return { ok: false, error: 'last_admin' };
         }
         if (c0.is_active) {
           await client.query('UPDATE art_staff SET is_active = false, updated_at = now() WHERE id = $1', [id]);
@@ -276,9 +286,28 @@ export function createStore(pool) {
         throw e;
       } finally { client.release(); }
     },
-    async rejectRequest(id) {
-      const r = await pool.query(`UPDATE art_access_requests SET closed_at = now(), decision = 'REJECTED' WHERE id = $1 AND closed_at IS NULL`, [id]);
-      return r.rowCount ? { ok: true } : { ok: false, error: 'not_found' };
+    async rejectRequest(id, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const q = await client.query('SELECT email FROM art_access_requests WHERE id = $1 AND closed_at IS NULL FOR UPDATE', [id]);
+        if (!q.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        await client.query(`UPDATE art_access_requests SET closed_at = now(), decision = 'REJECTED' WHERE id = $1`, [id]);
+        await writeAudit(client, actor, 'request.reject', id, { email: q.rows[0].email });
+        await client.query('COMMIT');
+        return { ok: true };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async listAudit(limit = 100) {
+      const n = Math.min(200, Math.max(1, Number(limit) || 100));
+      const r = await pool.query(
+        `SELECT id, actor_email, action, target, detail, created_at FROM art_audit_events ORDER BY id DESC LIMIT $1`, [n]);
+      return r.rows.map((x) => ({
+        id: Number(x.id), actorEmail: x.actor_email, action: x.action, target: x.target, detail: x.detail, createdAt: ms(x.created_at)
+      }));
     },
     async getSetting(key) {
       const r = await pool.query('SELECT data FROM art_settings WHERE key = $1', [key]);
@@ -306,8 +335,8 @@ export function createStore(pool) {
     },
     async listTemplateRows() {
       const r = await pool.query(
-        `SELECT t.id, t.kind, t.title, t.visibility, t.current_version_id, t.archived_at,
-                (v.content IS NOT NULL) AS has_file
+        `SELECT t.id, t.kind, t.title, t.visibility, t.status, t.current_version_id, t.archived_at,
+                (v.content IS NOT NULL) AS has_file, v.fields, v.width, v.height
          FROM art_templates t
          LEFT JOIN art_template_versions v ON v.id = t.current_version_id
          ORDER BY t.title LIMIT 500`);
@@ -315,8 +344,8 @@ export function createStore(pool) {
     },
     async getTemplateRow(id) {
       const r = await pool.query(
-        `SELECT t.id, t.kind, t.title, t.visibility, t.current_version_id, t.archived_at,
-                (v.content IS NOT NULL) AS has_file
+        `SELECT t.id, t.kind, t.title, t.visibility, t.status, t.current_version_id, t.archived_at,
+                (v.content IS NOT NULL) AS has_file, v.fields, v.width, v.height
          FROM art_templates t
          LEFT JOIN art_template_versions v ON v.id = t.current_version_id
          WHERE t.id = $1`, [id]);
@@ -332,17 +361,37 @@ export function createStore(pool) {
       const r = await pool.query('SELECT mime, content FROM art_template_versions WHERE id = $1 AND content IS NOT NULL', [versionId]);
       return r.rowCount ? { mime: r.rows[0].mime, content: r.rows[0].content } : null;
     },
-    async addTemplateVersion({ templateId, title, visibility, mime = null, byteSize = null, content = null, actor = null }) {
+    async addTemplateVersion({ templateId, title, visibility, mime = null, byteSize = null, content = null, fields, width = null, height = null, actor = null }) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
         const cur = await client.query('SELECT archived_at FROM art_templates WHERE id = $1 FOR UPDATE', [templateId]);
         if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const fieldsJson = fields === undefined ? null : JSON.stringify(fields);
         const ins = await client.query(
-          `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, created_by)
-           VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7) RETURNING id`,
-          [templateId, title, JSON.stringify(visibility), mime, byteSize, content, actor && actor.id ? actor.id : null]);
-        const versionId = Number(ins.rows[0].id);
+          `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, fields, width, height, created_by)
+           SELECT $1, $2, $3::jsonb,
+                  CASE WHEN $6::bytea IS NULL THEN v.mime ELSE $4 END,
+                  CASE WHEN $6::bytea IS NULL THEN v.byte_size ELSE $5 END,
+                  COALESCE($6::bytea, v.content),
+                  COALESCE($7::jsonb, v.fields),
+                  CASE WHEN $6::bytea IS NULL THEN v.width ELSE $8::integer END,
+                  CASE WHEN $6::bytea IS NULL THEN v.height ELSE $9::integer END,
+                  $10
+           FROM art_templates t
+           JOIN art_template_versions v ON v.id = t.current_version_id
+           WHERE t.id = $1
+           RETURNING id`,
+          [templateId, title, JSON.stringify(visibility), mime, byteSize, content, fieldsJson, width, height, actor && actor.id ? actor.id : null]);
+        let versionId;
+        if (ins.rowCount) versionId = Number(ins.rows[0].id);
+        else {
+          const fresh = await client.query(
+            `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, fields, width, height, created_by)
+             VALUES ($1, $2, $3::jsonb, $4, $5, $6, COALESCE($7::jsonb, '[]'::jsonb), $8, $9, $10) RETURNING id`,
+            [templateId, title, JSON.stringify(visibility), mime, byteSize, content, fieldsJson, width, height, actor && actor.id ? actor.id : null]);
+          versionId = Number(fresh.rows[0].id);
+        }
         await client.query(
           `UPDATE art_templates SET title = $2, visibility = $3::jsonb, current_version_id = $4, updated_at = now() WHERE id = $1`,
           [templateId, title, JSON.stringify(visibility), versionId]);
@@ -354,17 +403,17 @@ export function createStore(pool) {
         throw e;
       } finally { client.release(); }
     },
-    async createUploadTemplate({ id, title, visibility, mime, byteSize, content, actor = null }) {
+    async createUploadTemplate({ id, title, visibility, mime, byteSize, content, fields = [], width = null, height = null, actor = null }) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
         await client.query(
-          `INSERT INTO art_templates (id, kind, title, visibility) VALUES ($1, 'upload', $2, $3::jsonb)`,
+          `INSERT INTO art_templates (id, kind, title, visibility, status) VALUES ($1, 'upload', $2, $3::jsonb, 'draft')`,
           [id, title, JSON.stringify(visibility)]);
         const ins = await client.query(
-          `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, created_by)
-           VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7) RETURNING id`,
-          [id, title, JSON.stringify(visibility), mime, byteSize, content, actor && actor.id ? actor.id : null]);
+          `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, fields, width, height, created_by)
+           VALUES ($1, $2, $3::jsonb, $4, $5, $6, COALESCE($7::jsonb, '[]'::jsonb), $8, $9, $10) RETURNING id`,
+          [id, title, JSON.stringify(visibility), mime, byteSize, content, JSON.stringify(fields || []), width ?? null, height ?? null, actor && actor.id ? actor.id : null]);
         const versionId = Number(ins.rows[0].id);
         await client.query('UPDATE art_templates SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, versionId]);
         await writeAudit(client, actor, 'template.upload', id, { versionId, title, visibility, mime, byteSize });
@@ -382,14 +431,14 @@ export function createStore(pool) {
         const cur = await client.query('SELECT archived_at FROM art_templates WHERE id = $1 FOR UPDATE', [id]);
         if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
         const src = await client.query(
-          `SELECT title, visibility, mime, byte_size, content FROM art_template_versions WHERE id = $1 AND template_id = $2`,
+          `SELECT title, visibility, mime, byte_size, content, fields, width, height FROM art_template_versions WHERE id = $1 AND template_id = $2`,
           [versionId, id]);
         if (!src.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
         const s = src.rows[0];
         const ins = await client.query(
-          `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, created_by)
-           VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7) RETURNING id`,
-          [id, s.title, JSON.stringify(s.visibility), s.mime, s.byte_size, s.content, actor && actor.id ? actor.id : null]);
+          `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, fields, width, height, created_by)
+           VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7::jsonb, $8, $9, $10) RETURNING id`,
+          [id, s.title, JSON.stringify(s.visibility), s.mime, s.byte_size, s.content, JSON.stringify(s.fields || []), s.width, s.height, actor && actor.id ? actor.id : null]);
         const next = Number(ins.rows[0].id);
         await client.query(
           `UPDATE art_templates SET title = $2, visibility = $3::jsonb, current_version_id = $4, updated_at = now() WHERE id = $1`,
@@ -397,6 +446,23 @@ export function createStore(pool) {
         await writeAudit(client, actor, 'template.rollback', id, { from: versionId, versionId: next });
         await client.query('COMMIT');
         return { ok: true, id, versionId: next };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async setTemplateStatus(id, status, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT status, archived_at FROM art_templates WHERE id = $1 FOR UPDATE', [id]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        if (cur.rows[0].status !== status) {
+          await client.query('UPDATE art_templates SET status = $2, updated_at = now() WHERE id = $1', [id, status]);
+          await writeAudit(client, actor, status === 'published' ? 'template.publish' : 'template.draft', id, { from: cur.rows[0].status, to: status });
+        }
+        await client.query('COMMIT');
+        return { ok: true, status };
       } catch (e) {
         try { await client.query('ROLLBACK'); } catch {}
         throw e;

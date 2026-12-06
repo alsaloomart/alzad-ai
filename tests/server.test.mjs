@@ -88,7 +88,7 @@ test('وضع الزائر بلا قاعدة: الصحة والترويسات و�
       assert.equal((await fetch(base + p, { method: p === '/api/chat' ? 'POST' : 'GET' })).status, 404, p);
     }
     assertPublicOnly(await (await fetch(base + '/knowledge-base.json')).json(), 'visitor kb');
-    assert.deepEqual(await (await fetch(base + '/api/auth/me')).json(), { authenticated: false, muwahidEnabled: false });
+    assert.deepEqual(await (await fetch(base + '/api/auth/me')).json(), { authenticated: false, muwahidEnabled: false, capabilities: { manageTemplates: false } });
     const v = await fetch(base + '/assets/js/zad-search.js', { headers: { Range: 'bytes=0-9' } });
     assert.equal(v.status, 206);
   } finally { srv.close(); }

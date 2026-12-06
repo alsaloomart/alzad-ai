@@ -10,6 +10,7 @@ import * as E from './entra.mjs';
 import { compressAll } from './kb.mjs';
 import { handleAdmin, readVisibility } from './admin.mjs';
 import { handleTemplates } from './templates.mjs';
+import { hasMediaGrant } from './authz.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
 
 const TYPES = {
@@ -252,6 +253,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       const body = { authenticated: !!staff, muwahidEnabled: !!muwahid };
       if (entra) body.entraEnabled = true;
       if (staff) body.user = { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments };
+      body.capabilities = { manageTemplates: hasMediaGrant(staff) };
       return json(res, 200, body);
     }
 
@@ -284,7 +286,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
         && req.headers['x-requested-with'] === 'zad';
       await handleAdmin(p, method, {
-        store, staff, sameOrigin,
+        store, staff, sameOrigin, query: url.searchParams,
         readJson: async () => { const raw = await readBody(req, 16384); return raw ? JSON.parse(raw) : {}; },
         json: (status, obj) => json(res, status, obj),
         send: (status, body, type, extra) => send(res, status, body, type, extra)

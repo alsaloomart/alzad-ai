@@ -1,12 +1,14 @@
 /**
  * سجل القوالب. سرد الظهور O(n·d)، وحفظ إصدار O(1)، والرفع O(s) حيث s ≤ 5MB.
- * الإصدارات تُضاف. الأرشفة لا تحذف البايتات. القوالب المدمجة تبدأ بظهورها الحالي.
+ * إعادة الترميز O(p) حيث p البكسلات. الإصدارات تُضاف. الأرشفة لا تحذف البايتات.
+ * القوالب المدمجة تبدأ بظهورها الحالي. المسودة لا يراها إلا المدير ودور media.
  */
 import { randomBytes } from 'node:crypto';
 import { ORG, contentScopes, staffSeesAll } from './departments.mjs';
 import { hasMediaGrant } from './authz.mjs';
+import { sniffImage, prepareImage, MAX_IMAGE } from './images.mjs';
 
-export const MAX_IMAGE = 5 * 1024 * 1024;
+export { sniffImage, prepareImage, MAX_IMAGE, MAX_EDGE, imageSize } from './images.mjs';
 
 /** الظهور الحالي في الواجهة: قسم واحد أو أكثر، أو '*' لكل الموظفين. عدّاد الأرقام للجميع. */
 export const BUILTINS = [
@@ -33,12 +35,34 @@ export const BUILTINS = [
 
 const BUILTIN_IDS = new Set(BUILTINS.map((t) => t.id));
 
-export function sniffImage(buf) {
-  if (!Buffer.isBuffer(buf) || buf.length < 12 || buf.length > MAX_IMAGE) return null;
-  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
-  return null;
+export function cleanFields(v) {
+  if (v == null) return [];
+  if (!Array.isArray(v) || v.length > 20) return null;
+  const out = [];
+  for (const f of v) {
+    if (!f || typeof f !== 'object') return null;
+    const label = String(f.label ?? '').trim().replace(/\s+/g, ' ');
+    const x = Number(f.x), y = Number(f.y);
+    const size = Number(f.size);
+    if (!label || label.length > 80 || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) return null;
+    out.push({ label, x, y, size: Number.isFinite(size) ? Math.min(72, Math.max(10, Math.round(size))) : 18 });
+  }
+  return out;
+}
+
+/** محرك العرض: الصورة المرفوعة تُرسم مع حقولها، والقالب المدمج يبقى صفحته الحالية. O(f). */
+export function renderModel(tpl) {
+  if (!tpl) return null;
+  if (tpl.kind === 'upload' && tpl.hasFile) {
+    return {
+      engine: 'image',
+      src: '/api/templates/' + tpl.id + '/file',
+      width: tpl.width || null,
+      height: tpl.height || null,
+      fields: Array.isArray(tpl.fields) ? tpl.fields : []
+    };
+  }
+  return { engine: 'builtin', id: tpl.id };
 }
 
 export function cleanTemplateVisibility(v) {
@@ -55,9 +79,10 @@ export function cleanTitle(v) {
   return t;
 }
 
-/** هل يرى هذا الموظف القالب. المدير ودور media يريان غير المؤرشف. O(d). */
+/** هل يرى هذا الموظف القالب. المدير ودور media يريان المسودة وغير المؤرشف. O(d). */
 export function templateVisible(tpl, staff) {
   if (!tpl || tpl.archivedAt) return false;
+  if (tpl.status === 'draft' && !hasMediaGrant(staff)) return false;
   if (hasMediaGrant(staff)) return true;
   const v = tpl.visibility;
   if (v === '*') return true;
@@ -79,7 +104,9 @@ function sameVis(a, b) {
 function publicRow(t) {
   return {
     id: t.id, title: t.title, kind: t.kind, visibility: t.visibility,
-    versionId: t.versionId, hasFile: !!t.hasFile
+    versionId: t.versionId, hasFile: !!t.hasFile, status: t.status || 'published',
+    fields: Array.isArray(t.fields) ? t.fields : [], width: t.width || null, height: t.height || null,
+    render: renderModel(t)
   };
 }
 
@@ -101,6 +128,17 @@ export async function syncVisibility(store, map, actor) {
       templateId: b.id, title: row.title, visibility: vis, actor
     });
   }
+}
+
+async function readPrepared(deps, json) {
+  let buf;
+  try { buf = await deps.readRaw(MAX_IMAGE); } catch { json(413, { error: 'too_large' }); return null; }
+  const sniffed = sniffImage(buf);
+  const declared = String(deps.contentType || '').split(';')[0].trim().toLowerCase();
+  if (!sniffed || (declared && declared !== sniffed)) { json(400, { error: 'bad_type' }); return null; }
+  const made = await prepareImage(buf);
+  if (made.error) { json(made.error === 'too_large' ? 413 : 400, { error: made.error }); return null; }
+  return made;
 }
 
 export async function handleTemplates(p, method, deps) {
@@ -142,11 +180,8 @@ export async function handleTemplates(p, method, deps) {
   if (!deps.sameOrigin) { json(403, { error: 'forbidden' }); return true; }
 
   if (p === '/api/templates') {
-    let buf;
-    try { buf = await deps.readRaw(MAX_IMAGE); } catch { json(413, { error: 'too_large' }); return true; }
-    const mime = sniffImage(buf);
-    const declared = String(deps.contentType || '').split(';')[0].trim().toLowerCase();
-    if (!mime || (declared && declared !== mime)) { json(400, { error: 'bad_type' }); return true; }
+    const made = await readPrepared(deps, json);
+    if (!made) return true;
     const q = deps.query;
     const title = cleanTitle((q && q.get('title')) || deps.header('x-zad-title'));
     let visRaw = (q && q.get('visibility')) || deps.header('x-zad-visibility');
@@ -155,7 +190,10 @@ export async function handleTemplates(p, method, deps) {
     const visibility = cleanTemplateVisibility(parsed);
     if (!title || !visibility) { json(400, { error: title ? 'bad_visibility' : 'bad_title' }); return true; }
     const id = 'up-' + randomBytes(8).toString('hex');
-    const r = await store.createUploadTemplate({ id, title, visibility, mime, byteSize: buf.length, content: buf, actor });
+    const r = await store.createUploadTemplate({
+      id, title, visibility, mime: made.mime, byteSize: made.content.length, content: made.content,
+      width: made.width, height: made.height, fields: [], actor
+    });
     json(r.ok ? 200 : 409, r);
     return true;
   }
@@ -179,6 +217,33 @@ export async function handleTemplates(p, method, deps) {
     return true;
   }
 
+  const filePost = /^\/api\/templates\/([a-z0-9-]+)\/file$/.exec(p);
+  if (filePost) {
+    if (BUILTIN_IDS.has(filePost[1])) { json(409, { error: 'builtin' }); return true; }
+    const row = await store.getTemplateRow(filePost[1]);
+    if (!row || row.archivedAt) { json(404, { error: 'not_found' }); return true; }
+    const made = await readPrepared(deps, json);
+    if (!made) return true;
+    const r = await store.addTemplateVersion({
+      templateId: row.id, title: row.title, visibility: row.visibility,
+      mime: made.mime, byteSize: made.content.length, content: made.content,
+      width: made.width, height: made.height, fields: row.fields, actor
+    });
+    json(r.ok ? 200 : 409, r);
+    return true;
+  }
+
+  const pub = /^\/api\/templates\/([a-z0-9-]+)\/publish$/.exec(p);
+  if (pub) {
+    let body;
+    try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return true; }
+    const status = body && (body.status === 'draft' || body.status === 'published') ? body.status : null;
+    if (!status) { json(400, { error: 'bad_status' }); return true; }
+    const r = await store.setTemplateStatus(pub[1], status, actor);
+    json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
+    return true;
+  }
+
   if (one) {
     let body;
     try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return true; }
@@ -186,8 +251,9 @@ export async function handleTemplates(p, method, deps) {
     if (!row || row.archivedAt) { json(404, { error: 'not_found' }); return true; }
     const title = body.title === undefined ? row.title : cleanTitle(body.title);
     const visibility = body.visibility === undefined ? row.visibility : cleanTemplateVisibility(body.visibility);
-    if (!title || !visibility) { json(400, { error: title ? 'bad_visibility' : 'bad_title' }); return true; }
-    const r = await store.addTemplateVersion({ templateId: row.id, title, visibility, actor });
+    const fields = body.fields === undefined ? undefined : cleanFields(body.fields);
+    if (!title || !visibility || fields === null) { json(400, { error: !title ? 'bad_title' : !visibility ? 'bad_visibility' : 'bad_fields' }); return true; }
+    const r = await store.addTemplateVersion({ templateId: row.id, title, visibility, fields, actor });
     if (r.ok && BUILTIN_IDS.has(row.id) && !sameVis(visibility, row.visibility) && typeof store.getSetting === 'function') {
       const cur = (await store.getSetting('visibility')) || {};
       const builtin = BUILTINS.find((b) => b.id === row.id);

@@ -112,6 +112,12 @@ export async function handleAdmin(p, method, deps) {
     });
     return true;
   }
+  if (method === 'GET' && p === '/api/admin/audit') {
+    const limit = deps.query ? Number(deps.query.get('limit')) : 100;
+    const events = typeof store.listAudit === 'function' ? await store.listAudit(limit) : [];
+    json(200, { events });
+    return true;
+  }
   if (method === 'GET' && p === '/api/admin/staff.csv') {
     const list = await store.listStaff();
     send(200, staffCsv(list), 'text/csv; charset=utf-8', {
@@ -174,7 +180,7 @@ export async function handleAdmin(p, method, deps) {
   if (m) {
     const id = m[1];
     if (!UUID_RE.test(id)) { json(404, { error: 'not_found' }); return true; }
-    if (m[2] === 'reject') { reply(await store.rejectRequest(id)); return true; }
+    if (m[2] === 'reject') { reply(await store.rejectRequest(id, { id: staff.id, email: staff.email })); return true; }
     const req = (await store.listRequests()).find((r) => r.id === id);
     if (!req) { json(404, { error: 'not_found' }); return true; }
     const v = cleanStaffInput({
