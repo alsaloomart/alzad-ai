@@ -6948,7 +6948,7 @@ const AUTH_CONFIG = {
   /* أدوات تظهر فقط لمن صلاحياته تشمل القسم المالك لها (تظهر أيضًا ضمن قائمة القسم الجانبية) */
   /* أدوات تظهر فقط لمن صلاحياته تشمل قسم الإعلام */
   mediaTools: ['endcard','qr','counter'],
-  /* المشرف ودور الإعلام في دليل الموظفين يريان كل الإدارات. اختيار القسم عند الدخول لا يمنح ذلك. */
+  /* المشرف وقسم الإعلام في دليل الموظفين يرون كل الإدارات. اختيار القسم عند الدخول لا يمنح أي صلاحية: صلاحيات الأقسام من art_staff فقط. */
   fullAccessScopes: ['*'],
   /*
     departmentPermissions: شجرة الإدارات والأقسام.
@@ -7379,6 +7379,8 @@ const ZadAuth = (()=>{
     if (sess.role === 'admin' || sess.role === 'media') return true;
     const d = normDepts(sess.departments);
     if (d === '*') return true;
+    /* قسم الإعلام مفتوح الصلاحيات لأنه يضيف القوالب. الخادم لا يمنح أي قسم إلا من دليل الموظفين art_staff. */
+    if (Array.isArray(d) && d.includes('sec-media')) return true;
     return false;
   };
   const allowedScopes = (sess) => {

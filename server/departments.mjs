@@ -64,7 +64,8 @@ export function staffSeesAll(staff) {
   if (staff.role === 'admin' || staff.role === 'media') return true;
   const d = asList(staff.departments);
   if (d === '*') return true;
-  return Array.isArray(d) && d.some((id) => id === '*' || id === 'all');
+  // قسم الإعلام مفتوح الصلاحيات (يضيف القوالب لكل الأقسام). لا يصل إلى هنا إلا من صف art_staff.
+  return Array.isArray(d) && d.some((id) => id === '*' || id === 'all' || id === 'sec-media');
 }
 
 /** نطاقات المحتوى: العام + المعرّف المختار، وأبناء الإدارة إن كان الاختيار إدارة كاملة. */

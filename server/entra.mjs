@@ -260,7 +260,7 @@ export async function completeCallback(deps, search) {
     const expiresAt = deps.nowMs + ttl * 1000;
     const seal = sealString(deps.config.sealSecret, token.accessToken);
     const tokenHash = sha256Hex(sessionToken);
-    // الربط السابق بـ oid ومُصدِر المستأجر، ثم صف الدليل إن وُجد. غير ذلك: موظف بنطاق المحاولة فقط.
+    // الربط السابق بـ oid ومُصدِر المستأجر، ثم صف الدليل إن وُجد. غير ذلك: موظف بالمحتوى العام فقط (القسم المختار لا يمنح صلاحية).
     const link = await deps.store.findLink(identity.iss, identity.sub);
     let staffId = link ? link.staffId : null;
     if (!staffId && identity.email) {
@@ -308,6 +308,8 @@ export async function authorizeLiveSession(deps, rawCookie) {
       return staff;
     }
     if (!isSessionScope(row.scopeId) || typeof row.guestEmail !== 'string') return null;
-    return { id: null, email: row.guestEmail, name: row.guestName || row.guestEmail, role: 'staff', departments: [row.scopeId], isActive: true };
+    // القسم المختار في شاشة الدخول لا يمنح أي صلاحية: يختاره الموظف بنفسه ولا يُتحقق منه.
+    // صلاحيات الإدارات والأقسام تأتي من صف art_staff فقط، وبدونه يرى الموظف المحتوى العام وحده.
+    return { id: null, email: row.guestEmail, name: row.guestName || row.guestEmail, role: 'staff', departments: [], isActive: true };
   } catch { return null; }
 }
