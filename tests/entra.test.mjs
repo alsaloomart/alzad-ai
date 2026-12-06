@@ -316,12 +316,9 @@ test('دورة دخول إنترَا: جلسة موظف ومعرفة كاملة 
     assert.ok(!(await t.kb(sess)).includes(MARKER));
 
     const cb2 = await t.login(() => { t.next.email = 'stranger@example.invalid'; t.next.oid = 'dddddddd-eeee-4fff-8aaa-000000000002'; });
-    assert.equal(cb2.headers.get('location'), '/');
-    const sess2 = cb2.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
-    const me2 = await t.me(sess2);
-    assert.equal(me2.user.role, 'staff');
-    assert.deepEqual(me2.user.departments, []);
-    assert.ok(!(await t.kb(sess2)).includes(MARKER));
+    // حساب غير مسجل في الدليل: يُرفض برسالة «قسمك خطأ» ولا تُنشأ جلسة
+    assert.equal(cb2.headers.get('location'), '/auth/start?e=dept');
+    assert.ok(!cb2.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
     assert.equal(t.store.pending.length, 0);
 
     const cb3 = await t.login();
@@ -416,11 +413,9 @@ test('المطابقة من اسم المستخدم الأساسي ثم oid وا
       t.next.mailClaim = 'media.staff@example.invalid';
       t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000003';
     });
-    assert.equal(attack.headers.get('location'), '/');
-    const meAttack = await t.me(attack.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0]);
-    assert.equal(meAttack.user.role, 'staff');
-    assert.deepEqual(meAttack.user.departments, []);
-    assert.equal(meAttack.user.email, 'outsider@example.invalid');
+    // ادعاء البريد لا يُقرأ: الحساب يُعامل كغير مسجل فيُرفض، ولا يرث صلاحيات موظف الإعلام
+    assert.equal(attack.headers.get('location'), '/auth/start?e=dept');
+    assert.ok(!attack.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
 
     const first = await t.login();
     assert.equal(first.headers.get('location'), '/');
@@ -494,8 +489,9 @@ test('قسم مجهول أو قسم لا يتبع الإدارة يُرفض ول
 test('العبث بالقسم بعد التحويل يُرفض ويبقى نطاق المحاولة', async () => {
   const t = await boot();
   try {
+    t.store.staff.push({ id: 'cccccccc-dddd-4eee-8fff-000000000009', email: 'hr.only@example.invalid', name: 'موارد', role: 'staff', departments: ['sec-hr'], isActive: true });
     t.resetNext();
-    t.next.email = 'guest.hr@example.invalid';
+    t.next.email = 'hr.only@example.invalid';
     t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000009';
     const state = await t.begin();
     const n = t.calls.n;
@@ -506,11 +502,11 @@ test('العبث بالقسم بعد التحويل يُرفض ويبقى نطا
     assert.equal(ok.headers.get('location'), '/');
     const me = await t.me(ok.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0]);
     assert.equal(me.user.role, 'staff');
-    assert.deepEqual(me.user.departments, []);
+    assert.deepEqual(me.user.departments, ['sec-hr']);
   } finally { await t.close(); }
 });
 
-test('اختيار القسم بلا صف في الدليل لا يمنح صلاحية، وصف الدليل وحده يحدد الصلاحيات', async () => {
+test('الدخول فقط إذا طابق القسم المختار قسم الموظف في الدليل، والإعلام يدخل من أي قسم', async () => {
   const kb = {
     version: 't',
     entries: [
@@ -526,68 +522,67 @@ test('اختيار القسم بلا صف في الدليل لا يمنح صلا
     letterTemplates: { items: ['خطاب-سري-9f3a'] }
   };
   const t = await boot({ kb });
+  const cookieOf = (r) => r.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
+  const noSession = (r) => !r.headers.getSetCookie().some((c) => c.startsWith('art_session='));
   try {
     assert.ok(!(await t.kb()).includes('أداة-موارد-9f3a'));
-    const guest = await t.login(() => {
-      t.next.email = 'guest.hr@example.invalid';
-      t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-00000000000a';
-    });
-    const gs = guest.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
-    const body = await t.kb(gs);
-    // اختار «قسم الموارد البشرية» وليس مسجلًا في art_staff: المحتوى العام فقط
-    assert.deepEqual((await t.me(gs)).user.departments, []);
-    assert.ok(body.includes('عام-ظاهر'));
-    assert.ok(!body.includes('أداة-موارد-9f3a') && !body.includes('نموذج-موارد-9f3a'));
-    assert.ok(!body.includes('أداة-إعلام-9f3a') && !body.includes('نموذج-إعلام-9f3a'));
-    assert.ok(!body.includes('خطة-سرية-9f3a') && !body.includes('خطاب-سري-9f3a'));
-    assert.equal((await fetch(t.base + '/api/chat', { method: 'POST', headers: { cookie: gs } })).status, 404);
+    t.store.staff.push(
+      { id: 'cccccccc-dddd-4eee-8fff-000000000011', email: 'hr.staff@example.invalid', name: 'موظف موارد', role: 'staff', departments: ['sec-hr'], isActive: true },
+      { id: 'cccccccc-dddd-4eee-8fff-000000000013', email: 'community@example.invalid', name: 'موظف المجتمعية', role: 'staff', departments: ['sec-community'], isActive: true },
+      { id: 'cccccccc-dddd-4eee-8fff-000000000012', email: 'media2@example.invalid', name: 'إعلام', role: 'staff', departments: ['sec-media'], isActive: true }
+    );
 
-    const boss = await t.login();
-    const bs = boss.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
-    const me = await t.me(bs);
-    assert.equal(me.user.role, 'media');
-    assert.deepEqual(me.user.departments, ['sec-media']);
-    const full = await t.kb(bs);
-    assert.ok(full.includes('أداة-إعلام-9f3a') && full.includes('أداة-موارد-9f3a') && full.includes('خطة-سرية-9f3a'));
+    // غير مسجل في الدليل واختار الموارد البشرية: مرفوض
+    t.pick.department = 'dept-performance'; t.pick.section = 'sec-hr';
+    const guest = await t.login(() => { t.next.email = 'guest.hr@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-00000000000a'; });
+    assert.equal(guest.headers.get('location'), '/auth/start?e=dept');
+    assert.ok(noSession(guest));
 
-    const off = await fetch(t.base + '/auth/switch', { method: 'POST', headers: { cookie: gs, 'x-requested-with': 'zad' } });
-    assert.equal(off.status, 200);
-    assert.equal((await t.me(gs)).authenticated, false);
-    t.pick.department = 'dept-comm';
-    t.pick.section = 'sec-media';
-    const again = await t.login(() => {
-      t.next.email = 'guest.hr@example.invalid';
-      t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-00000000000a';
-    });
-    const as = again.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
-    const me2 = await t.me(as);
-    // اختيار «قسم الإعلام» بلا صف في الدليل لا يفتح الصلاحيات الكاملة
-    assert.deepEqual(me2.user.departments, []);
-    const body2 = await t.kb(as);
-    assert.ok(!body2.includes('أداة-إعلام-9f3a') && !body2.includes('أداة-موارد-9f3a') && !body2.includes('خطة-سرية-9f3a'));
+    // مسجل في المجتمعية واختار الموارد البشرية: مرفوض
+    const wrong = await t.login(() => { t.next.email = 'community@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000013'; });
+    assert.equal(wrong.headers.get('location'), '/auth/start?e=dept');
+    assert.ok(noSession(wrong));
+    // ورسالة واضحة في شاشة الدخول
+    const page = await (await fetch(t.base + '/auth/start?e=dept')).text();
+    assert.ok(page.includes('القسم الذي اخترته لا يطابق قسمك'));
 
-    // موظف مسجل في الدليل بقسم الموارد: يرى قسمه فقط مهما اختار في الشاشة
-    t.store.staff.push({ id: 'cccccccc-dddd-4eee-8fff-000000000011', email: 'hr.staff@example.invalid', name: 'موظف موارد', role: 'staff', departments: ['sec-hr'], isActive: true });
-    t.pick.department = 'dept-comm';
-    t.pick.section = 'sec-media';
-    const hr = await t.login(() => {
-      t.next.email = 'hr.staff@example.invalid';
-      t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000011';
-    });
-    const hs = hr.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
+    // المجتمعية نفسه حين يختار قسمه الصحيح: يدخل ويرى قسمه فقط
+    t.pick.department = 'dept-solidarity'; t.pick.section = 'sec-community';
+    const right = await t.login(() => { t.next.email = 'community@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000013'; });
+    assert.equal(right.headers.get('location'), '/');
+    const rb = await t.kb(cookieOf(right));
+    assert.ok(rb.includes('عام-ظاهر') && !rb.includes('أداة-موارد-9f3a') && !rb.includes('نموذج-موارد-9f3a'));
+
+    // غير مسجل واختار الإعلام: مرفوض (لا صلاحية كاملة بمجرد الاختيار)
+    t.pick.department = 'dept-comm'; t.pick.section = 'sec-media';
+    const fake = await t.login(() => { t.next.email = 'guest.hr@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-00000000000a'; });
+    assert.equal(fake.headers.get('location'), '/auth/start?e=dept');
+    assert.ok(noSession(fake));
+
+    // موظف الموارد المسجل حين يختار الإعلام: مرفوض
+    const hrAsMedia = await t.login(() => { t.next.email = 'hr.staff@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000011'; });
+    assert.equal(hrAsMedia.headers.get('location'), '/auth/start?e=dept');
+
+    // موظف الموارد المسجل حين يختار الموارد: يدخل ويرى قوالب قسمه فقط
+    t.pick.department = 'dept-performance'; t.pick.section = 'sec-hr';
+    const hr = await t.login(() => { t.next.email = 'hr.staff@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000011'; });
+    assert.equal(hr.headers.get('location'), '/');
+    const hs = cookieOf(hr);
     assert.deepEqual((await t.me(hs)).user.departments, ['sec-hr']);
-    const body3 = await t.kb(hs);
-    assert.ok(body3.includes('أداة-موارد-9f3a') && !body3.includes('أداة-إعلام-9f3a') && !body3.includes('خطة-سرية-9f3a'));
+    const hb = await t.kb(hs);
+    assert.ok(hb.includes('أداة-موارد-9f3a') && hb.includes('نموذج-موارد-9f3a') && !hb.includes('أداة-إعلام-9f3a') && !hb.includes('خطة-سرية-9f3a'));
+    assert.equal((await fetch(t.base + '/api/chat', { method: 'POST', headers: { cookie: hs } })).status, 404);
 
-    // موظف مسجل في الدليل بقسم الإعلام (بدور staff): صلاحيات كاملة
-    t.store.staff.push({ id: 'cccccccc-dddd-4eee-8fff-000000000012', email: 'media2@example.invalid', name: 'إعلام', role: 'staff', departments: ['sec-media'], isActive: true });
-    const md = await t.login(() => {
-      t.next.email = 'media2@example.invalid';
-      t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000012';
-    });
-    const ms = md.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
-    const body4 = await t.kb(ms);
-    assert.ok(body4.includes('أداة-موارد-9f3a') && body4.includes('أداة-إعلام-9f3a') && body4.includes('خطة-سرية-9f3a'));
+    // موظف الإعلام المسجل يدخل حتى لو اختار الموارد، ويرى كل شيء
+    const md = await t.login(() => { t.next.email = 'media2@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000012'; });
+    assert.equal(md.headers.get('location'), '/');
+    const mb = await t.kb(cookieOf(md));
+    assert.ok(mb.includes('أداة-موارد-9f3a') && mb.includes('أداة-إعلام-9f3a') && mb.includes('خطة-سرية-9f3a'));
+
+    // دور media في الدليل كذلك
+    const boss = await t.login();
+    assert.equal(boss.headers.get('location'), '/');
+    assert.equal((await t.me(cookieOf(boss))).user.role, 'media');
   } finally { await t.close(); }
 });
 

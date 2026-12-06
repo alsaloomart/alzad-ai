@@ -13,7 +13,7 @@ import {
   ATTEMPT_TTL_MS, codeChallengeS256, issueLoginForm, normalizeEmail, oidcHalfHash, pinnedFetch,
   randomToken, safeEqual, sealString, sha256Hex, unsealString, validateStartOrigin
 } from './muwahid.mjs';
-import { isSessionScope, resolveChoice } from './departments.mjs';
+import { isSessionScope, resolveChoice, staffMatchesChoice } from './departments.mjs';
 
 export { issueLoginForm };
 
@@ -216,6 +216,8 @@ export async function beginAuthorization(deps, { origin, secFetchSite, csrfCooki
 export async function completeCallback(deps, search) {
   const deny = { outcome: 'deny', location: '/auth/start?e=1' };
   const pending = { outcome: 'pending', location: '/auth/pending' };
+  // القسم المختار لا يطابق قسم الموظف في الدليل (أو الحساب غير مسجل): لا جلسة.
+  const wrongDept = { outcome: 'wrong_department', location: '/auth/start?e=dept' };
   const q = parseEntraCallbackQuery(search);
   if (!q.ok) return deny;
   if (typeof deps.stateCookie !== 'string' || !safeEqual(deps.stateCookie, q.state)) return deny;
@@ -260,7 +262,8 @@ export async function completeCallback(deps, search) {
     const expiresAt = deps.nowMs + ttl * 1000;
     const seal = sealString(deps.config.sealSecret, token.accessToken);
     const tokenHash = sha256Hex(sessionToken);
-    // الربط السابق بـ oid ومُصدِر المستأجر، ثم صف الدليل إن وُجد. غير ذلك: موظف بالمحتوى العام فقط (القسم المختار لا يمنح صلاحية).
+    // الربط السابق بـ oid ومُصدِر المستأجر، ثم صف الدليل. الدخول مسموح فقط إذا طابق القسم المختار
+    // قسم الموظف في الدليل (المشرف وقسم الإعلام من أي قسم). غير المسجل في الدليل لا يدخل.
     const link = await deps.store.findLink(identity.iss, identity.sub);
     let staffId = link ? link.staffId : null;
     if (!staffId && identity.email) {
@@ -271,6 +274,7 @@ export async function completeCallback(deps, search) {
     if (staffId) {
       const row = await deps.store.findStaff(staffId);
       if (!row || !row.isActive) return deny;
+      if (!staffMatchesChoice(row, claimed.scopeId)) return wrongDept;
       const res = await deps.store.linkAndCreateSession({
         issuer: identity.iss, subject: identity.sub, staffId, tokenHash,
         accessSeal: seal, accessExpiresAt: expiresAt, expiresAt
@@ -281,12 +285,7 @@ export async function completeCallback(deps, search) {
         return pending;
       }
     } else {
-      if (!identity.upn) return deny;
-      await deps.store.createScopedSession({
-        issuer: identity.iss, subject: identity.sub, scopeId: claimed.scopeId,
-        guestEmail: identity.upn, guestName: identity.name || identity.upn,
-        tokenHash, accessSeal: seal, accessExpiresAt: expiresAt, expiresAt
-      });
+      return wrongDept;
     }
     return { outcome: 'session', sessionToken, maxAgeSec: ttl, location: '/' };
   } catch (e) {

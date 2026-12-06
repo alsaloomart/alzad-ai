@@ -289,7 +289,10 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       if (entra) {
         if (p === '/auth/start' && method === 'GET') {
           const form = await E.issueLoginForm({ config: entra, store, nowMs: now() });
-          const err = url.searchParams.get('e') === '1' ? '<p class="err">تعذّر إكمال الدخول. حاول مرة أخرى.</p>' : '';
+          const ecode = url.searchParams.get('e');
+          const err = ecode === 'dept'
+            ? '<p class="err">القسم الذي اخترته لا يطابق قسمك المسجل في المنصة. اختر قسمك الصحيح، أو تواصل مع قسم الإعلام إذا كان تسجيلك يحتاج تصحيحًا.</p>'
+            : ecode === '1' ? '<p class="err">تعذّر إكمال الدخول. حاول مرة أخرى.</p>' : '';
           return html(res, 200, entraStartPage(form.token, err), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
         }
         if (p === '/auth/start' && method === 'POST') {

@@ -113,3 +113,15 @@ export function scopeKnowledge(kb, staff) {
     reportSource: kb.reportSource
   };
 }
+
+/**
+ * هل يطابق القسم المختار في شاشة الدخول قسم الموظف في دليل art_staff؟
+ * المشرف وقسم الإعلام يدخلان من أي قسم. غيرهم: القسم المختار يجب أن يكون من أقسامهم
+ * (أو تابعًا لإدارة مسجلين فيها كاملة). بلا صف في الدليل لا يطابق أي قسم.
+ */
+export function staffMatchesChoice(staff, scopeId) {
+  if (!staff || !isSessionScope(scopeId)) return false;
+  if (staffSeesAll(staff)) return true;
+  const scopes = contentScopes(staff.departments);
+  return scopes === '*' || scopes.has(scopeId);
+}
