@@ -122,6 +122,9 @@ function memoryStore() {
       r.closed = true; r.decision = 'APPROVED';
       return { ok: true, id: sid };
     },
+    settings: new Map(),
+    async getSetting(k) { return this.settings.has(k) ? JSON.parse(JSON.stringify(this.settings.get(k))) : null; },
+    async setSetting(k, v) { this.settings.set(k, JSON.parse(JSON.stringify(v))); },
     async rejectRequest(id) {
       const r = requests.find((x) => x.id === id && !x.closed);
       if (!r) return { ok: false, error: 'not_found' };
@@ -775,5 +778,31 @@ test('إدارة الموظفين: لمدير المنصة فقط، واعتما
     // حذف موظف
     assert.equal((await api(admin, `/api/admin/staff/${finId}/delete`, { method: 'POST', body: {} })).status, 200);
     assert.ok(!t.store.staff.some((s) => s.id === finId));
+  } finally { await t.close(); }
+});
+
+test('صلاحيات الظهور: يقرؤها الجميع ويعدّلها مدير المنصة فقط، مع التحقق من القوالب والأقسام', async () => {
+  const t = await boot();
+  const cookieOf = (r) => r.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
+  t.store.staff.push({ id: 'aaaaaaaa-0000-4000-8000-000000000002', email: 'boss2@example.invalid', name: 'مدير', role: 'admin', departments: '*', isActive: true });
+  const post = (sess, body, xrw = 'zad') => fetch(t.base + '/api/admin/visibility', {
+    method: 'POST', headers: { cookie: sess, origin: ORIGIN, 'content-type': 'application/json', ...(xrw ? { 'x-requested-with': xrw } : {}) }, body: JSON.stringify(body)
+  });
+  try {
+    assert.deepEqual(await (await fetch(t.base + '/api/visibility')).json(), { visibility: {} });
+    const media = cookieOf(await t.login());
+    assert.equal((await post(media, { visibility: { cert: '*' } })).status, 403);
+    t.pick.department = 'dept-comm'; t.pick.section = 'sec-media';
+    const admin = cookieOf(await t.login(() => { t.next.email = 'boss2@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-0000000000a2'; }));
+    assert.equal((await post(admin, { visibility: { cert: '*' } }, null)).status, 403);
+    assert.equal((await post(admin, { visibility: { 'not-a-tool': '*' } })).status, 400);
+    assert.equal((await post(admin, { visibility: { cert: ['sec-nope'] } })).status, 400);
+    assert.equal((await post(admin, { visibility: { cert: 'everyone' } })).status, 400);
+    const ok = await post(admin, { visibility: { cert: ['sec-hr', 'sec-care', 'sec-hr'], counter: '*' } });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await (await fetch(t.base + '/api/visibility')).json(), { visibility: { cert: ['sec-hr', 'sec-care'], counter: '*' } });
+    // إرجاع قالب إلى الافتراضي = حذفه من القائمة
+    assert.equal((await post(admin, { visibility: { counter: '*' } })).status, 200);
+    assert.deepEqual((await (await fetch(t.base + '/api/visibility')).json()).visibility, { counter: '*' });
   } finally { await t.close(); }
 });

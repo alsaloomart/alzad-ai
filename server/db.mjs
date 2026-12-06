@@ -218,6 +218,15 @@ export function createStore(pool) {
       const r = await pool.query(`UPDATE art_access_requests SET closed_at = now(), decision = 'REJECTED' WHERE id = $1 AND closed_at IS NULL`, [id]);
       return r.rowCount ? { ok: true } : { ok: false, error: 'not_found' };
     },
+    async getSetting(key) {
+      const r = await pool.query('SELECT data FROM art_settings WHERE key = $1', [key]);
+      return r.rowCount ? r.rows[0].data : null;
+    },
+    async setSetting(key, data) {
+      await pool.query(
+        `INSERT INTO art_settings (key, data) VALUES ($1, $2::jsonb)
+         ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`, [key, JSON.stringify(data)]);
+    },
     async findSession(tokenHash, now) {
       const r = await pool.query(
         `SELECT staff_id, issuer, subject, access_seal, access_expires_at, scope_id, guest_email, guest_name FROM art_sessions

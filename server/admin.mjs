@@ -10,6 +10,32 @@ const ROLE_AR = { admin: 'مدير المنصة', media: 'الإعلام', brand
 const EMAIL_RE = /^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/* القوالب والأدوات التي يحدد مدير المنصة من يراها. المعرّفات نفسها في الواجهة (data-v). */
+export const VIS_TOOLS = [
+  'cert', 'condo', 'welcome-back', 'newborn', 'prof-cert', 'endcard', 'qr',
+  'about', 'lguide', 'colors', 'font', 'logo', 'icons', 'lgm', 'motion', 'mlib', 'counter', 'pptx', 'prompt'
+];
+
+/** صلاحيات الظهور: { أداة: '*' (كل الموظفين) | [معرّفات أقسام/إدارات] }. الأداة الغائبة تبقى على الإعداد الافتراضي. */
+export function cleanVisibility(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const out = {};
+  for (const [tool, v] of Object.entries(input)) {
+    if (!VIS_TOOLS.includes(tool)) return null;
+    if (v === '*') { out[tool] = '*'; continue; }
+    if (!Array.isArray(v) || v.length > 30) return null;
+    const ids = [...new Set(v.map(String))];
+    if (ids.some((id) => !ORG[id])) return null;
+    out[tool] = ids;
+  }
+  return out;
+}
+
+export async function readVisibility(store) {
+  if (!store || typeof store.getSetting !== 'function') return {};
+  try { return cleanVisibility(await store.getSetting('visibility')) || {}; } catch { return {}; }
+}
+
 export const isAdmin = (staff) => !!(staff && staff.isActive !== false && staff.role === 'admin');
 
 /** يتحقق من بيانات موظف واردة من الواجهة ويعيدها مطبّعة، أو { error }. */
@@ -94,6 +120,16 @@ export async function handleAdmin(p, method, deps) {
   }
 
   if (method !== 'POST') { json(405, { error: 'method_not_allowed' }); return true; }
+  if (!deps.sameOrigin) { json(403, { error: 'forbidden' }); return true; }
+  if (p === '/api/admin/visibility') {
+    let b;
+    try { b = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return true; }
+    const v = cleanVisibility(b && b.visibility);
+    if (!v) { json(400, { error: 'bad_visibility' }); return true; }
+    await store.setSetting('visibility', v);
+    json(200, { ok: true, visibility: v });
+    return true;
+  }
   if (!deps.sameOrigin) { json(403, { error: 'forbidden' }); return true; }
   let body;
   try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return true; }

@@ -73,6 +73,15 @@
 .sadm-search{width:100%;margin:0 0 10px}
 .sadm-msg{min-height:20px;margin:0 0 10px;font-size:14px;color:#2e7d32}.sadm-msg.err{color:#b00020}
 .sadm-off td{color:#999}
+.sadm-vgrp{margin:14px 0 6px;font-size:14px;font-weight:700;color:#941A41}
+.sadm-vrow{display:grid;grid-template-columns:180px 170px 1fr;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid #F5F5F5}
+.sadm-vrow b{font-size:14px;color:#222;padding-top:7px}.sadm-vrow small{display:block;color:#888;font-weight:400;font-size:12px;margin-top:2px}
+.sadm-vrow select{font:inherit;font-size:14px;color:#444;border:1px solid #E2E2E2;border-radius:10px;padding:7px 9px;background:#fff}
+.sadm-chips{display:flex;flex-wrap:wrap;gap:6px}.sadm-chips[hidden]{display:none}
+.sadm-chip{display:inline-flex;align-items:center;gap:5px;background:#F2F2F2;border-radius:999px;padding:5px 11px;font-size:13px;color:#444;cursor:pointer}
+.sadm-chip input{accent-color:#941A41;margin:0}
+.sadm-chip.dept{font-weight:700}
+@media (max-width:760px){.sadm-vrow{grid-template-columns:1fr}}
 .sadm-empty{color:#999;text-align:center;padding:16px}
 @media (max-width:760px){.sadm-add{grid-template-columns:1fr}}
 </style></head><body>
@@ -2739,6 +2748,12 @@ body.menu-open .hdr{visibility:hidden}
     <h3>دليل الموظفين <span class="sadm-count" id="sadmStaffCount">0</span></h3>
     <input class="sadm-search" id="sadmSearch" type="search" placeholder="ابحث بالاسم أو الإيميل أو القسم">
     <div class="sadm-scroll"><table class="sadm-table"><thead><tr><th>الاسم</th><th>الإيميل</th><th>القسم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody id="sadmStaff"></tbody></table></div>
+  </div>
+  <div class="sadm-card" id="sadmVisCard">
+    <h3>صلاحيات الظهور</h3>
+    <p class="sadm-hint">حدد من يرى كل قالب أو أداة. «الافتراضي» يُبقي الإعداد الأصلي للمنصة. مدراء المنصة ومن له كل الأقسام يرون كل شيء دائمًا. الحفظ يُطبَّق على الجميع فورًا.</p>
+    <div id="sadmVis"></div>
+    <div class="sadm-acts" style="margin-top:12px"><button type="button" class="sadm-btn" id="sadmVisSave">حفظ صلاحيات الظهور</button></div>
   </div>
 </section>
 
@@ -6923,19 +6938,19 @@ const DEPTUI = (()=>{
     }
     if(o.kit==='media'){
       html += '<div class="dept-block"><h3>أدوات الهوية والإعلام</h3><div class="dept-jumps">'+
-        MEDIA.map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>';
+        MEDIA.filter(([h])=>!window.ZadAuth||ZadAuth.can(h)).map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>';
     }
     if(o.kit==='pr'){
       html += '<div class="dept-block"><h3>أدوات القسم</h3><div class="dept-jumps">'+
-        PR.map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>';
+        PR.filter(([h])=>!window.ZadAuth||ZadAuth.can(h)).map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>';
     }
     if(o.kit==='hr'){
       html += '<div class="dept-block"><h3>أدوات القسم</h3><div class="dept-jumps">'+
-        HR.map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>';
+        HR.filter(([h])=>!window.ZadAuth||ZadAuth.can(h)).map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>';
     }
     if(o.kit==='it'){
       html += '<div class="dept-block"><h3>أدوات التهيئة والذكاء الاصطناعي</h3><div class="dept-jumps">'+
-        IT.map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>'+
+        IT.filter(([h])=>!window.ZadAuth||ZadAuth.can(h)).map(([h,l])=>jump(h,l,'is-tool')).join('')+'</div></div>'+
         '<div class="dept-empty" style="margin-top:16px"><p>القسم التقني يتولى تهيئة البوابة والمساعد الذكي. بعد ربط منفذ الذكاء الاصطناعي يمكن تفعيل التوليد الحي من إعدادات المساعد.</p>'+
         '<p class="dept-note">الملفات والإعدادات المعتمدة للتهيئة: AUTH_CONFIG لتسجيل الدخول والصلاحيات، وZAD_CHAT_CONFIG لربط منفذ المساعد، وملف knowledge-base.json للبيانات المعتمدة التي يستند إليها المساعد.</p></div>';
     }
@@ -7410,6 +7425,17 @@ const ZadAuth = (()=>{
     if (n && Array.isArray(n.tools)) n.tools.forEach(t => { (TOOL_DEPTS[t] = TOOL_DEPTS[t] || []).push(id); });
   });
   Object.keys(TOOL_DEPTS).forEach(t => { if (TOOL_DEPTS[t].length < 2) delete TOOL_DEPTS[t]; });
+  /* صلاحيات الظهور التي يحددها مدير المنصة من صفحة الإدارة: { أداة: '*' | [أقسام] }. الغائب يبقى على الافتراضي. */
+  let VIS = {};
+  const visOf = v => Object.prototype.hasOwnProperty.call(VIS, v) ? VIS[v] : undefined;
+  /* الإعداد الافتراضي لكل أداة كما في AUTH_CONFIG ('*' = كل الموظفين) */
+  const toolDefault = v => {
+    if (TOOL_DEPTS[v]) return TOOL_DEPTS[v].slice();
+    if (MEDIA_TOOLS.includes(v)) return ['sec-media'];
+    if (DEPT_TOOLS[v]) return [DEPT_TOOLS[v]];
+    if (SHARED.includes(v)) return '*';
+    return null;
+  };
   const sectionsOf = role => {
     if (role === 'visitor') return PUBLIC.slice();
     const p = (AUTH_CONFIG.sectionPermissions && AUTH_CONFIG.sectionPermissions[role])
@@ -7485,8 +7511,10 @@ const ZadAuth = (()=>{
     if (!v) return true;
     /* إدارة الموظفين لمدير المنصة فقط (والخادم يتحقق من الدور في كل طلب) */
     if (v === 'staff-admin') return !sess.visitor && sess.role === 'admin';
-    if (sess.visitor) return PUBLIC.includes(v);
+    const ov = visOf(v);
+    if (sess.visitor) return PUBLIC.includes(v) && (ov === undefined || ov === '*');
     if (isDeptView(v)) return canDept(v, sess);
+    if (ov !== undefined) return hasFullAccess(sess) || ov === '*' || (Array.isArray(ov) && ov.some(id => canDept(id, sess)));
     if (TOOL_DEPTS[v]) return TOOL_DEPTS[v].some(id => canDept(id, sess));
     if (MEDIA_TOOLS.includes(v)) return canDept('sec-media', sess);
     if (DEPT_TOOLS[v]) return canDept(DEPT_TOOLS[v], sess);
@@ -7512,6 +7540,11 @@ const ZadAuth = (()=>{
     const allow = new Set(sectionsOf(session.role));
     document.querySelectorAll('.menu a[data-v]').forEach(a => {
       if (a.dataset.v === 'staff-admin') { a.hidden = session.role !== 'admin'; return; }
+      if (visOf(a.dataset.v === 'social' ? 'logo' : a.dataset.v) !== undefined) {
+        const tv = a.dataset.v === 'social' ? 'logo' : a.dataset.v;
+        a.hidden = !can('#' + tv) || (!!a.dataset.sec && !canDept(a.dataset.sec) && !hasFullAccess());
+        return;
+      }
       if (a.classList.contains('mhub')) { a.hidden = false; return; }
       const v = a.dataset.v === 'social' ? 'logo' : a.dataset.v;
       if (isDeptView(v)) a.hidden = !canDept(v);
@@ -7522,9 +7555,19 @@ const ZadAuth = (()=>{
     });
     const mediaMenu = document.getElementById('mediaMenu');
     if (mediaMenu) mediaMenu.hidden = !canDept('sec-media');
+    /* أداة متاحة للموظف بصلاحيات الظهور لكن كل روابطها تحت أقسام أخرى: يظهر أول رابط لها */
+    Object.keys(VIS).forEach((tv) => {
+      const links = [...document.querySelectorAll('.menu a[data-v="' + tv + '"]')];
+      if (links.length && can('#' + tv) && links.every(l => l.hidden)) links[0].hidden = false;
+    });
     const adminMenu = document.getElementById('staffAdminMenu');
     if (adminMenu) adminMenu.hidden = session.role !== 'admin';
     [['prMenu','sec-pr'],['hrMenu','sec-hr']].forEach(([id, sec]) => { const el = document.getElementById(id); if (el) el.hidden = !canDept(sec); });
+    /* قائمة قسم فرعية تحوي أداة فتحها مدير المنصة لهذا الموظف: تظهر بأدواته المسموحة فقط */
+    ['mediaMenu','prMenu','hrMenu'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && el.hidden && [...el.querySelectorAll('a.mtool[data-v]')].some((a) => !a.hidden)) el.hidden = false;
+    });
     document.querySelectorAll('.msec-with-tools').forEach((w) => {
       const links = [...w.querySelectorAll('a[data-v]')];
       const det = w.querySelector('details');
@@ -7703,8 +7746,10 @@ const ZadAuth = (()=>{
     });
     reroute();
     /* الجلسة من الخادم فقط. على GitHub Pages لا يوجد خادم، فيبقى وضع الزائر. */
-    fetch(AUTH_CONFIG.meUrl, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
+    const visReady = fetch('/api/visibility', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.visibility && typeof d.visibility === 'object') VIS = d.visibility; }).catch(() => {});
+    Promise.all([fetch(AUTH_CONFIG.meUrl, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null)), visReady]).then(([data]) => data)
       .then((data) => {
         if (!data || typeof data !== 'object') return;
         server = { reachable: true, muwahidEnabled: !!data.muwahidEnabled, entraEnabled: !!data.entraEnabled };
@@ -7734,7 +7779,8 @@ const ZadAuth = (()=>{
     return can(location.hash);
   };
 
-  return { boot, allowRoute, afterRoute(){ applyMenu(); }, can, canDept, hasFullAccess, allowedScopes, sectionsOf, homeSection, isLanding, isStaff, get session(){ return session; }, config: AUTH_CONFIG };
+  const setVisibility = (v) => { VIS = v && typeof v === 'object' ? v : {}; applyMenu(); };
+  return { boot, allowRoute, afterRoute(){ applyMenu(); }, can, canDept, toolDefault, setVisibility, get visibility(){ return VIS; }, hasFullAccess, allowedScopes, sectionsOf, homeSection, isLanding, isStaff, get session(){ return session; }, config: AUTH_CONFIG };
 })();
 
 /* ===== ZadChat: المساعد الذكي لجمعية الزاد ===== */
@@ -11251,7 +11297,8 @@ window.ZadStaffAdmin = (() => {
   const nameOfScope = (id) => {
     if (id === '*') return 'كل الإدارات والأقسام';
     for (const d of data.departments || []) { if (d.id === id) return d.name; const c = d.children.find((x) => x.id === id); if (c) return c.name; }
-    return id;
+    const t = window.ZadAuth && ZadAuth.config && ZadAuth.config.departmentPermissions && ZadAuth.config.departmentPermissions[id];
+    return t && t.ar ? t.ar : id;
   };
 
   const renderRequests = () => {
@@ -11282,10 +11329,48 @@ window.ZadStaffAdmin = (() => {
       tr.querySelector('.f-active').value = s.isActive ? '1' : '0';
     });
   };
+  /* ===== صلاحيات الظهور ===== */
+  const VIS_GROUPS = [
+    ['قوالب وأدوات الأقسام', [['cert', 'شهادة شكر وتقدير'], ['condo', 'تعزية'], ['welcome-back', 'عودًا حميدًا للموظف'], ['newborn', 'تهنئة مولود'], ['prof-cert', 'الحصول على شهادة مهنية'], ['endcard', 'كليشة الختام'], ['qr', 'حركة الباركود']]],
+    ['دليل الهوية والأدوات العامة', [['about', 'عن الجمعية ونبرة الكتابة'], ['lguide', 'استخدام الشعار'], ['colors', 'الألوان'], ['font', 'خط جمعية الزاد'], ['logo', 'الشعار والسوشل ميديا'], ['icons', 'أيقونات الزاد'], ['lgm', 'حركات الشعار'], ['motion', 'موشن الزاد'], ['mlib', 'مكتبة الحركات'], ['counter', 'عدّاد الأرقام'], ['pptx', 'قوالب عروض بوربوينت'], ['prompt', 'البرومبت']]]
+  ];
+  const describe = (v) => v === '*' ? 'كل الموظفين' : Array.isArray(v) && v.length ? v.map(nameOfScope).join('، ') : 'لا أحد';
+  const renderVis = () => {
+    const box = $id('sadmVis'); const cur = (window.ZadAuth && ZadAuth.visibility) || {};
+    const chips = (tool) => (data.departments || []).map((d) => '<label class="sadm-chip dept"><input type="checkbox" value="' + esc(d.id) + '">' + esc(d.name) + (d.children.length ? ' (كاملة)' : '') + '</label>' +
+      d.children.map((c) => '<label class="sadm-chip"><input type="checkbox" value="' + esc(c.id) + '">' + esc(c.name) + '</label>').join('')).join('');
+    box.innerHTML = VIS_GROUPS.map(([g, items]) => '<div class="sadm-vgrp">' + esc(g) + '</div>' + items.map(([id, label]) => {
+      const def = window.ZadAuth ? ZadAuth.toolDefault(id) : null;
+      return '<div class="sadm-vrow" data-tool="' + esc(id) + '"><b>' + esc(label) + '<small>الافتراضي: ' + esc(describe(def)) + '</small></b>' +
+        '<select class="v-mode"><option value="default">الافتراضي</option><option value="all">كل الموظفين</option><option value="some">أقسام محددة</option></select>' +
+        '<div class="sadm-chips" hidden>' + chips(id) + '</div></div>';
+    }).join('')).join('');
+    box.querySelectorAll('.sadm-vrow').forEach((row) => {
+      const v = cur[row.dataset.tool]; const mode = row.querySelector('.v-mode'); const ch = row.querySelector('.sadm-chips');
+      mode.value = v === undefined ? 'default' : v === '*' ? 'all' : 'some';
+      if (Array.isArray(v)) ch.querySelectorAll('input').forEach((i) => { i.checked = v.includes(i.value); });
+      if (mode.value === 'some' && !Array.isArray(v)) { const d = ZadAuth.toolDefault(row.dataset.tool); if (Array.isArray(d)) ch.querySelectorAll('input').forEach((i) => { i.checked = d.includes(i.value); }); }
+      ch.hidden = mode.value !== 'some';
+    });
+  };
+  const collectVis = () => {
+    const out = {}; let bad = '';
+    $id('sadmVis').querySelectorAll('.sadm-vrow').forEach((row) => {
+      const mode = row.querySelector('.v-mode').value; const tool = row.dataset.tool;
+      if (mode === 'all') out[tool] = '*';
+      if (mode === 'some') {
+        const ids = [...row.querySelectorAll('.sadm-chips input:checked')].map((i) => i.value);
+        if (!ids.length) bad = row.querySelector('b').firstChild.textContent;
+        out[tool] = ids;
+      }
+    });
+    return { out, bad };
+  };
+
   const render = () => {
     const add = $id('sadmAdd');
     add.scope.innerHTML = scopeOptions(); add.role.innerHTML = roleOptions(); add.role.value = 'staff';
-    renderRequests(); renderStaff();
+    renderRequests(); renderStaff(); renderVis();
   };
   const load = async () => {
     msg('جارٍ التحميل…');
@@ -11299,6 +11384,17 @@ window.ZadStaffAdmin = (() => {
   const bind = () => {
     if (bound) return; bound = true;
     $id('sadmSearch').addEventListener('input', () => data && renderStaff());
+    $id('sadmVis').addEventListener('change', (e) => {
+      const m = e.target.closest('.v-mode'); if (!m) return;
+      const row = m.closest('.sadm-vrow'); const ch = row.querySelector('.sadm-chips');
+      if (m.value === 'some' && !ch.querySelector('input:checked')) { const d = ZadAuth.toolDefault(row.dataset.tool); if (Array.isArray(d)) ch.querySelectorAll('input').forEach((i) => { i.checked = d.includes(i.value); }); }
+      ch.hidden = m.value !== 'some';
+    });
+    $id('sadmVisSave').addEventListener('click', () => {
+      const { out, bad } = collectVis();
+      if (bad) { msg('اختر قسمًا واحدًا على الأقل لـ«' + bad + '»، أو اختر «الافتراضي».', true); return; }
+      act(async () => { const r = await call('/api/admin/visibility', { visibility: out }); if (window.ZadAuth) ZadAuth.setVisibility(r.visibility); }, 'تم حفظ صلاحيات الظهور، وتُطبَّق على الجميع.');
+    });
     $id('sadmAdd').addEventListener('submit', (e) => {
       e.preventDefault(); const f = e.currentTarget;
       const role = f.role.value, scope = f.scope.value;

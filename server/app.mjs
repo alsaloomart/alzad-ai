@@ -8,7 +8,7 @@ import path from 'node:path';
 import * as M from './muwahid.mjs';
 import * as E from './entra.mjs';
 import { compressAll } from './kb.mjs';
-import { handleAdmin } from './admin.mjs';
+import { handleAdmin, readVisibility } from './admin.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
 
 const TYPES = {
@@ -250,6 +250,11 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       if (entra) body.entraEnabled = true;
       if (staff) body.user = { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments };
       return json(res, 200, body);
+    }
+
+    /* صلاحيات ظهور القوالب والأدوات: عامة للقراءة (لا أسرار فيها)، والتعديل لمدير المنصة فقط */
+    if (p === '/api/visibility' && method === 'GET') {
+      return json(res, 200, { visibility: await readVisibility(store) });
     }
 
     if (p.startsWith('/api/admin/')) {
