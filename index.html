@@ -50,6 +50,31 @@
 :root.zdark .val-ic,:root.zdark .info-ic{background:rgba(230,176,34,.14);color:#E6B022}
 :root.zdark .info-txt dt{color:#E6B022}
 :root.zdark .info-txt dd{color:#EAEAEA}
+
+.sadm{padding-bottom:48px}
+.sadm-head{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin:8px 0 16px}
+.sadm-head h2{margin:0 0 6px;color:#941A41;font-size:24px}.sadm-head p{margin:0;color:#555;font-size:14px;line-height:1.7}
+.sadm-card{background:#fff;border:1px solid #EFEFEF;border-radius:18px;padding:18px;margin-bottom:16px}
+.sadm-card h3{margin:0 0 6px;font-size:17px;color:#222;display:flex;align-items:center;gap:8px}
+.sadm-hint{margin:0 0 12px;color:#6d6b6c;font-size:13px}
+.sadm-count{background:#F2F2F2;color:#941A41;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700}
+.sadm-btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;padding:9px 16px;background:linear-gradient(270deg,#951A41 45%,#C3663C 100%);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.sadm-btn.alt{background:#F2F2F2;color:#941A41}.sadm-btn.danger{background:#F2F2F2;color:#b00020}
+.sadm-btn:disabled{opacity:.5;cursor:default}
+.sadm-scroll{overflow-x:auto}
+.sadm-table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+.sadm-table th{text-align:right;color:#6d6b6c;font-weight:700;font-size:13px;padding:8px;border-bottom:1px solid #EFEFEF}
+.sadm-table td{padding:8px;border-bottom:1px solid #F5F5F5;vertical-align:middle;color:#444}
+.sadm-table td.em{direction:ltr;text-align:right;font-size:13px}
+.sadm-table input,.sadm-table select,.sadm-add input,.sadm-add select,.sadm-search{font:inherit;font-size:14px;color:#444;border:1px solid #E2E2E2;border-radius:10px;padding:7px 9px;background:#fff;max-width:100%;box-sizing:border-box}
+.sadm-table input{width:100%}
+.sadm-acts{display:flex;gap:6px;justify-content:flex-end}
+.sadm-add{display:grid;grid-template-columns:1.2fr 1.4fr 1.4fr 1fr auto;gap:8px}
+.sadm-search{width:100%;margin:0 0 10px}
+.sadm-msg{min-height:20px;margin:0 0 10px;font-size:14px;color:#2e7d32}.sadm-msg.err{color:#b00020}
+.sadm-off td{color:#999}
+.sadm-empty{color:#999;text-align:center;padding:16px}
+@media (max-width:760px){.sadm-add{grid-template-columns:1fr}}
 </style></head><body>
 <meta name="theme-color" content="#951A41">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2629,6 +2654,7 @@ body.menu-open .hdr{visibility:hidden}
   <nav class="mpane" aria-label="أقسام البوابة">
     <div class="mhead"><b>وكيل جمعية الزاد للذكاء الاصطناعي</b><button class="x" id="menuClose" type="button" aria-label="إغلاق القائمة">×</button></div>
     <div class="mgrp mdash-card"><a href="#dashboard" data-v="dashboard" class="mdash"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="1.8"/><path d="M14.2 16.2h5.4M16.9 13.5v5.4"/></svg><span>لوحــــــــــــــــــــة القـــــــــــيـــــــــــادة</span></a></div>
+    <div class="mgrp" id="staffAdminMenu" hidden><a href="#staff-admin" data-v="staff-admin"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 11h5M18.5 8.5v5"/></svg><span>إدارة الموظفين</span></a></div>
     <div class="mgrp mchat-card"><a href="#chat" data-v="chat" class="mchat"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/><path d="M19.2 3.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg><span>المســـــــــــاعــــــــــــــد الذكـــــــــــي</span></a></div>
     <div class="mgrp mprompt-card"><a href="#prompt" data-v="prompt" class="mprompt"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg><span>برومبت لتهيئة وكيل ذكاء اصطناعي</span></a></div>
     <div class="mgrp"><a href="#guide-hub" data-v="guide-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><circle cx="13" cy="9.5" r="2.2"/><path d="M10 14.5h6"/></svg><span>دليل الهوية</span></a><a href="#about" data-v="about"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg><span>عن الجمعية ونبرة الكتابة</span></a><a href="#lguide" data-v="lguide"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h8v8H8z"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>استخدام الشعار وأماكن وضعه</span></a><a href="#colors" data-v="colors"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 13.8a6 6 0 1 0 12 0c0-3.2-2-6.3-6-11.1z"/></svg><span>الألوان وخلفيات التدرّج</span></a><a href="#font" data-v="font"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8.5 19h7"/></svg><span>خط جمعية الزاد</span></a><a href="#logo" data-v="logo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg><span>الشعار والسوشل ميديا</span></a><a href="#icons" data-v="icons"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>أيقونات الزاد</span></a><a href="#lgm" data-v="lgm"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/></svg><span>حركات الشعار</span></a><a href="#motion" data-v="motion"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span>موشن الزاد</span></a><a href="#mlib" data-v="mlib"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/></svg><span>مكتبة الحركات</span></a><a href="#counter" data-v="counter"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V9M10 17V5M16 17v-6M21 17v-3"/></svg><span>عدّاد الأرقام</span></a></div>
@@ -2682,6 +2708,37 @@ body.menu-open .hdr{visibility:hidden}
       <div class="dash-detail-list" id="dashDetailList"></div>
       <button type="button" class="dash-pdf" id="dashExportPdf"><span class="dash-icbtn" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="M9.5 14.5L12 17l2.5-2.5"/></svg></span><span>تحميل التقرير PDF</span></button>
     </section>
+  </div>
+</section>
+
+<section class="view wrap sadm" id="v-staff-admin" hidden>
+  <header class="sadm-head">
+    <div>
+      <h2>إدارة الموظفين</h2>
+      <p>اعتماد طلبات الانضمام، وإضافة الموظفين وتعديل أقسامهم وحذفهم. متاحة لمدير المنصة فقط.</p>
+    </div>
+    <a class="sadm-btn" id="sadmExport" href="/api/admin/staff.csv" download>تصدير إكسل</a>
+  </header>
+  <p class="sadm-msg" id="sadmMsg" role="status" aria-live="polite"></p>
+  <div class="sadm-card">
+    <h3>طلبات الانضمام <span class="sadm-count" id="sadmReqCount">0</span></h3>
+    <p class="sadm-hint">موظف دخل بحساب العمل وليس مسجلًا بعد. راجع القسم الذي اختاره، وعدّله إن لزم، ثم اعتمد.</p>
+    <div class="sadm-scroll"><table class="sadm-table"><thead><tr><th>الاسم</th><th>الإيميل</th><th>القسم</th><th>الصلاحية</th><th></th></tr></thead><tbody id="sadmReqs"></tbody></table></div>
+  </div>
+  <div class="sadm-card">
+    <h3>إضافة موظف</h3>
+    <form class="sadm-add" id="sadmAdd">
+      <input name="name" placeholder="الاسم" required maxlength="120">
+      <input name="email" type="email" placeholder="الإيميل" required dir="ltr">
+      <select name="scope" required></select>
+      <select name="role"></select>
+      <button type="submit" class="sadm-btn">إضافة</button>
+    </form>
+  </div>
+  <div class="sadm-card">
+    <h3>دليل الموظفين <span class="sadm-count" id="sadmStaffCount">0</span></h3>
+    <input class="sadm-search" id="sadmSearch" type="search" placeholder="ابحث بالاسم أو الإيميل أو القسم">
+    <div class="sadm-scroll"><table class="sadm-table"><thead><tr><th>الاسم</th><th>الإيميل</th><th>القسم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody id="sadmStaff"></tbody></table></div>
   </div>
 </section>
 
@@ -6889,8 +6946,8 @@ const DEPTUI = (()=>{
   return { is, render, crumbOf, ORG };
 })();
 window.DEPTUI=DEPTUI;
-const VT={'guide-hub':['دليل الهوية','أقسام دليل الهوية البصرية'],'templates-hub':['قوالب التصميم','قوالب التصميم المعتمدة'],'depts-hub':['إدارات وأقسام الجمعية','الإدارات'],dashboard:['لوحة القيادة','لوحة القيادة والتقارير'],chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['قسم العلاقات والشراكات','تعزية'],pptx:['هوية الزاد','قوالب التصميم › قوالب عروض بوربوينت'],cert:['قسم الموارد البشرية','شهادة شكر وتقدير'],newborn:['قسم الموارد البشرية','تهنئة مولود'],'prof-cert':['أدوات قسم الإعلام','الحصول على شهادة مهنية'],'sec-hr':['إدارة الأداء والنمو','قسم الموارد البشرية'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات قسم الإعلام','موشن الزاد'],mlib:['أدوات قسم الإعلام','مكتبة الحركات'],counter:['دليل هوية الزاد','عدّاد الأرقام'],lgm:['أدوات قسم الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات قسم الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات قسم الإعلام','كليشة الختام'],'welcome-back':['أدوات قسم الإعلام','عودًا حميدًا للموظف'],icons:['الأيقونات','أيقونات الزاد'],'dept-care':['إدارات وأقسام الجمعية','إدارة الرعاية والتمكين'],'sec-care':['إدارة الرعاية والتمكين','قسم الرعاية'],'sec-empower':['إدارة الرعاية والتمكين','قسم التمكين'],'dept-comm':['إدارات وأقسام الجمعية','إدارة الاتصال المؤسسي'],'sec-media':['إدارة الاتصال المؤسسي','قسم الإعلام'],'sec-pr':['إدارة الاتصال المؤسسي','قسم العلاقات والشراكات'],'sec-fundraising':['إدارة الاتصال المؤسسي','قسم تنمية الموارد المالية'],'dept-solidarity':['إدارات وأقسام الجمعية','إدارة التكافل المجتمعي'],'sec-community':['إدارة التكافل المجتمعي','القسم المجتمعي'],'sec-volunteer':['إدارة التكافل المجتمعي','قسم التطوع'],'dept-performance':['إدارات وأقسام الجمعية','إدارة الأداء والنمو'],'sec-pmo':['إدارة الأداء والنمو','مكتب المشاريع'],'dept-growth':['إدارات وأقسام الجمعية','إدارة إسناد ونمو'],'dept-admin':['إدارات وأقسام الجمعية','إدارة الشؤون الإدارية'],'sec-it':['إدارة الشؤون الإدارية','القسم التقني'],'dept-finance':['إدارات وأقسام الجمعية','إدارة الشؤون المالية'],'dept-thameen':['إدارات وأقسام الجمعية','إدارة ثمين']};
-const views={'guide-hub':$('#v-dept'),'templates-hub':$('#v-dept'),'depts-hub':$('#v-dept'),dashboard:$('#v-dashboard'),chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo'),'welcome-back':$('#v-welcome-back'),newborn:$('#v-newborn'),'prof-cert':$('#v-prof-cert'),pptx:$('#v-pptx'),'dept-care':$('#v-dept'),'sec-care':$('#v-dept'),'sec-empower':$('#v-dept'),'dept-growth':$('#v-dept'),'dept-comm':$('#v-dept'),'sec-media':$('#v-dept'),'sec-pr':$('#v-dept'),'sec-fundraising':$('#v-dept'),'dept-solidarity':$('#v-dept'),'sec-community':$('#v-dept'),'sec-volunteer':$('#v-dept'),'dept-performance':$('#v-dept'),'sec-pmo':$('#v-dept'),'dept-admin':$('#v-dept'),'sec-it':$('#v-dept'),'sec-hr':$('#v-dept'),'dept-finance':$('#v-dept'),'dept-thameen':$('#v-dept')};
+const VT={'staff-admin':['مدير المنصة','إدارة الموظفين'],'guide-hub':['دليل الهوية','أقسام دليل الهوية البصرية'],'templates-hub':['قوالب التصميم','قوالب التصميم المعتمدة'],'depts-hub':['إدارات وأقسام الجمعية','الإدارات'],dashboard:['لوحة القيادة','لوحة القيادة والتقارير'],chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['قسم العلاقات والشراكات','تعزية'],pptx:['هوية الزاد','قوالب التصميم › قوالب عروض بوربوينت'],cert:['قسم الموارد البشرية','شهادة شكر وتقدير'],newborn:['قسم الموارد البشرية','تهنئة مولود'],'prof-cert':['أدوات قسم الإعلام','الحصول على شهادة مهنية'],'sec-hr':['إدارة الأداء والنمو','قسم الموارد البشرية'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات قسم الإعلام','موشن الزاد'],mlib:['أدوات قسم الإعلام','مكتبة الحركات'],counter:['دليل هوية الزاد','عدّاد الأرقام'],lgm:['أدوات قسم الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات قسم الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات قسم الإعلام','كليشة الختام'],'welcome-back':['أدوات قسم الإعلام','عودًا حميدًا للموظف'],icons:['الأيقونات','أيقونات الزاد'],'dept-care':['إدارات وأقسام الجمعية','إدارة الرعاية والتمكين'],'sec-care':['إدارة الرعاية والتمكين','قسم الرعاية'],'sec-empower':['إدارة الرعاية والتمكين','قسم التمكين'],'dept-comm':['إدارات وأقسام الجمعية','إدارة الاتصال المؤسسي'],'sec-media':['إدارة الاتصال المؤسسي','قسم الإعلام'],'sec-pr':['إدارة الاتصال المؤسسي','قسم العلاقات والشراكات'],'sec-fundraising':['إدارة الاتصال المؤسسي','قسم تنمية الموارد المالية'],'dept-solidarity':['إدارات وأقسام الجمعية','إدارة التكافل المجتمعي'],'sec-community':['إدارة التكافل المجتمعي','القسم المجتمعي'],'sec-volunteer':['إدارة التكافل المجتمعي','قسم التطوع'],'dept-performance':['إدارات وأقسام الجمعية','إدارة الأداء والنمو'],'sec-pmo':['إدارة الأداء والنمو','مكتب المشاريع'],'dept-growth':['إدارات وأقسام الجمعية','إدارة إسناد ونمو'],'dept-admin':['إدارات وأقسام الجمعية','إدارة الشؤون الإدارية'],'sec-it':['إدارة الشؤون الإدارية','القسم التقني'],'dept-finance':['إدارات وأقسام الجمعية','إدارة الشؤون المالية'],'dept-thameen':['إدارات وأقسام الجمعية','إدارة ثمين']};
+const views={'staff-admin':$('#v-staff-admin'),'guide-hub':$('#v-dept'),'templates-hub':$('#v-dept'),'depts-hub':$('#v-dept'),dashboard:$('#v-dashboard'),chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo'),'welcome-back':$('#v-welcome-back'),newborn:$('#v-newborn'),'prof-cert':$('#v-prof-cert'),pptx:$('#v-pptx'),'dept-care':$('#v-dept'),'sec-care':$('#v-dept'),'sec-empower':$('#v-dept'),'dept-growth':$('#v-dept'),'dept-comm':$('#v-dept'),'sec-media':$('#v-dept'),'sec-pr':$('#v-dept'),'sec-fundraising':$('#v-dept'),'dept-solidarity':$('#v-dept'),'sec-community':$('#v-dept'),'sec-volunteer':$('#v-dept'),'dept-performance':$('#v-dept'),'sec-pmo':$('#v-dept'),'dept-admin':$('#v-dept'),'sec-it':$('#v-dept'),'sec-hr':$('#v-dept'),'dept-finance':$('#v-dept'),'dept-thameen':$('#v-dept')};
 document.addEventListener('click',e=>{const a=e.target.closest('.menu a[data-v="prof-cert"][data-sec]');if(a){const prev=window.ZAD_PC_SRC;window.ZAD_PC_SRC=a.dataset.sec;if(location.hash==='#prof-cert'&&prev!==a.dataset.sec)setTimeout(route,0)}},true);
 document.addEventListener('click',e=>{const a=e.target.closest('.sonav a[data-sec]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.sec);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
 const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('m-')){mid=MLUI.fromHk(v.slice(2));v='mlib'}if(!v||v==='home'||v==='top'||!views[v]){const dest='#'+((window.ZadAuth&&ZadAuth.homeSection)?ZadAuth.homeSection():'chat');if(location.hash!==dest){location.hash=dest;return}v=dest.slice(1)}document.body.classList.remove('home');$('#crumb').hidden=false;Object.values(views).forEach(el=>el.hidden=true);const k=v;views[k].hidden=false;if(k==='sec-hr'||k==='cert'||k==='newborn')window.ZAD_PC_SRC='sec-hr';else if(['sec-media','endcard','qr'].includes(k))window.ZAD_PC_SRC='sec-media';if(k==='prof-cert'){let src=window.ZAD_PC_SRC||'sec-media';const A=window.ZadAuth;if(A&&A.canDept&&!A.canDept(src)){const alt=['sec-media','sec-hr'].find(s=>A.canDept(s));if(alt)src=alt}window.ZAD_PC_SRC=src;VT['prof-cert']=src==='sec-hr'?['قسم الموارد البشرية','الحصول على شهادة مهنية']:['أدوات قسم الإعلام','الحصول على شهادة مهنية']}if(k==='sec-hr'||k==='cert'||k==='newborn')window.ZAD_WB_SRC='sec-hr';else if(k==='sec-pr'||k==='condo')window.ZAD_WB_SRC='sec-pr';else if(['sec-media','endcard','qr'].includes(k))window.ZAD_WB_SRC='sec-media';if(k==='welcome-back'){let src=window.ZAD_WB_SRC||'sec-media';const A=window.ZadAuth;if(A&&A.canDept&&!A.canDept(src)){const alt=['sec-media','sec-pr','sec-hr'].find(s=>A.canDept(s));if(alt)src=alt}window.ZAD_WB_SRC=src;VT['welcome-back']=src==='sec-hr'?['قسم الموارد البشرية','عودًا حميدًا للموظف']:src==='sec-pr'?['قسم العلاقات والشراكات','عودًا حميدًا للموظف']:['أدوات قسم الإعلام','عودًا حميدًا للموظف']}if(window.DEPTUI&&DEPTUI.is(k))DEPTUI.render(k);
@@ -6913,6 +6970,7 @@ const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('m-')){mi
   if(k==='colors')COLP.init();
   if(k==='about')ABOUT.init();
   if(k==='counter')requestAnimationFrame(()=>{cnStarted=true;cnRender()});
+  if(k==='staff-admin'&&window.ZadStaffAdmin)ZadStaffAdmin.show();
   if(k==='motion'){requestAnimationFrame(()=>{tabSet(Math.max(0,tabs.findIndex(t=>t.getAttribute('aria-selected')==='true')));drawMag()})}if(k==='chat'){requestAnimationFrame(()=>{if(window.ZadChat&&ZadChat.onShow)ZadChat.onShow()})}};
 /* ===== AUTH_CONFIG: الصلاحيات في الواجهة =====
    الدخول نفسه على الخادم فقط (إنترَا عند التفعيل، أو موحّد إن بقي هو المزوّد: /auth/start ثم /auth/callback، جلسة HttpOnly).
@@ -7425,6 +7483,8 @@ const ZadAuth = (()=>{
     if (!sess) return false;
     const v = viewOf(hash);
     if (!v) return true;
+    /* إدارة الموظفين لمدير المنصة فقط (والخادم يتحقق من الدور في كل طلب) */
+    if (v === 'staff-admin') return !sess.visitor && sess.role === 'admin';
     if (sess.visitor) return PUBLIC.includes(v);
     if (isDeptView(v)) return canDept(v, sess);
     if (TOOL_DEPTS[v]) return TOOL_DEPTS[v].some(id => canDept(id, sess));
@@ -7451,6 +7511,7 @@ const ZadAuth = (()=>{
     if (!session) return;
     const allow = new Set(sectionsOf(session.role));
     document.querySelectorAll('.menu a[data-v]').forEach(a => {
+      if (a.dataset.v === 'staff-admin') { a.hidden = session.role !== 'admin'; return; }
       if (a.classList.contains('mhub')) { a.hidden = false; return; }
       const v = a.dataset.v === 'social' ? 'logo' : a.dataset.v;
       if (isDeptView(v)) a.hidden = !canDept(v);
@@ -7461,6 +7522,8 @@ const ZadAuth = (()=>{
     });
     const mediaMenu = document.getElementById('mediaMenu');
     if (mediaMenu) mediaMenu.hidden = !canDept('sec-media');
+    const adminMenu = document.getElementById('staffAdminMenu');
+    if (adminMenu) adminMenu.hidden = session.role !== 'admin';
     [['prMenu','sec-pr'],['hrMenu','sec-hr']].forEach(([id, sec]) => { const el = document.getElementById(id); if (el) el.hidden = !canDept(sec); });
     document.querySelectorAll('.msec-with-tools').forEach((w) => {
       const links = [...w.querySelectorAll('a[data-v]')];
@@ -11151,6 +11214,127 @@ window.ZadChat = (() => {
   return { init, reloadKnowledge, onShow, reset: resetChat, submit, fabVisible, localTurn, parseStructured, planMatch, pToks, rank: (q) => ranked(q).map((h) => ({ id: h.e.id, s: h.s })), get messages() { return messages; }, get convo() { return convo; }, get knowledge() { return kb; } };
 })();
 
+/* ===== ZadStaffAdmin: صفحة إدارة الموظفين (مدير المنصة فقط، والخادم يتحقق من الدور) ===== */
+window.ZadStaffAdmin = (() => {
+  let data = null, busy = false, bound = false;
+  const $id = (i) => document.getElementById(i);
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ERR = {
+    duplicate: 'هذا الإيميل مسجل لموظف آخر.', bad_email: 'الإيميل غير صحيح.', bad_name: 'اكتب اسم الموظف.',
+    bad_departments: 'اختر القسم.', bad_role: 'الصلاحية غير صحيحة.', self: 'لا يمكنك سحب صلاحية المدير من حسابك أو إيقافه أو حذفه.',
+    not_found: 'العنصر لم يعد موجودًا. حدّث الصفحة.', already_linked: 'هذا الحساب مربوط بموظف آخر.', no_email: 'الطلب بلا إيميل.',
+    forbidden: 'هذه الصفحة لمدير المنصة فقط.', unauthenticated: 'انتهت الجلسة. ادخل مرة أخرى.'
+  };
+  const msg = (t, err) => { const m = $id('sadmMsg'); if (!m) return; m.textContent = t || ''; m.classList.toggle('err', !!err); };
+  const call = async (path, body) => {
+    const opt = { credentials: 'same-origin', headers: { 'x-requested-with': 'zad' } };
+    if (body !== undefined) { opt.method = 'POST'; opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    const r = await fetch(path, opt);
+    let j = {}; try { j = await r.json(); } catch {}
+    if (!r.ok) throw new Error(ERR[j.error] || 'تعذّر تنفيذ الطلب. حاول مرة أخرى.');
+    return j;
+  };
+  /* خيارات القسم: كل الإدارات، ثم لكل إدارة «الإدارة كاملة» وأقسامها */
+  const scopeOptions = (sel) => {
+    let h = '<option value="">اختر القسم</option><option value="*">كل الإدارات والأقسام</option>';
+    (data.departments || []).forEach((d) => {
+      h += '<optgroup label="' + esc(d.name) + '"><option value="' + esc(d.id) + '">' + esc(d.name) + (d.children.length ? ' (الإدارة كاملة)' : '') + '</option>';
+      d.children.forEach((c) => { h += '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; });
+      h += '</optgroup>';
+    });
+    if (sel === '__keep') h = '<option value="__keep">أكثر من قسم (بلا تغيير)</option>' + h;
+    return h;
+  };
+  const roleOptions = () => (data.roles || []).map((r) => '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>').join('');
+  const scopeOf = (s) => (s.departments === '*' ? '*' : Array.isArray(s.departments) && s.departments.length === 1 ? s.departments[0] : Array.isArray(s.departments) && s.departments.length > 1 ? '__keep' : '');
+  const toDepartments = (scope, role, current) => (role === 'admin' || scope === '*') ? '*' : scope === '__keep' ? current : scope ? [scope] : [];
+  const nameOfScope = (id) => {
+    if (id === '*') return 'كل الإدارات والأقسام';
+    for (const d of data.departments || []) { if (d.id === id) return d.name; const c = d.children.find((x) => x.id === id); if (c) return c.name; }
+    return id;
+  };
+
+  const renderRequests = () => {
+    const tb = $id('sadmReqs'); $id('sadmReqCount').textContent = String(data.requests.length);
+    if (!data.requests.length) { tb.innerHTML = '<tr><td colspan="5" class="sadm-empty">لا توجد طلبات جديدة.</td></tr>'; return; }
+    tb.innerHTML = data.requests.map((r) => '<tr data-id="' + esc(r.id) + '"><td><input class="f-name" value="' + esc(r.name || '') + '" maxlength="120"></td><td class="em">' + esc(r.email || '') +
+      '</td><td><select class="f-scope">' + scopeOptions() + '</select></td><td><select class="f-role">' + roleOptions() + '</select></td>' +
+      '<td><div class="sadm-acts"><button class="sadm-btn" data-act="approve">اعتماد</button><button class="sadm-btn danger" data-act="reject">رفض</button></div></td></tr>').join('');
+    data.requests.forEach((r) => {
+      const tr = tb.querySelector('tr[data-id="' + r.id + '"]');
+      tr.querySelector('.f-scope').value = r.scopeId || '';
+      tr.querySelector('.f-role').value = 'staff';
+    });
+  };
+  const renderStaff = () => {
+    const tb = $id('sadmStaff'); const q = ($id('sadmSearch').value || '').trim().toLowerCase();
+    const rows = data.staff.filter((s) => !q || [s.name, s.email, ...(Array.isArray(s.departments) ? s.departments.map(nameOfScope) : [nameOfScope('*')])].join(' ').toLowerCase().includes(q));
+    $id('sadmStaffCount').textContent = String(data.staff.length);
+    if (!rows.length) { tb.innerHTML = '<tr><td colspan="6" class="sadm-empty">' + (data.staff.length ? 'لا نتائج.' : 'لا يوجد موظفون مسجلون بعد.') + '</td></tr>'; return; }
+    tb.innerHTML = rows.map((s) => '<tr data-id="' + esc(s.id) + '"' + (s.isActive ? '' : ' class="sadm-off"') + '><td><input class="f-name" value="' + esc(s.name) + '" maxlength="120"></td>' +
+      '<td><input class="f-email" value="' + esc(s.email) + '" dir="ltr"></td><td><select class="f-scope">' + scopeOptions(scopeOf(s)) + '</select></td><td><select class="f-role">' + roleOptions() + '</select></td>' +
+      '<td><select class="f-active"><option value="1">نشط</option><option value="0">موقوف</option></select></td>' +
+      '<td><div class="sadm-acts"><button class="sadm-btn" data-act="save">حفظ</button><button class="sadm-btn danger" data-act="delete"' + (s.id === data.me ? ' disabled title="لا يمكنك حذف حسابك"' : '') + '>حذف</button></div></td></tr>').join('');
+    rows.forEach((s) => {
+      const tr = tb.querySelector('tr[data-id="' + s.id + '"]');
+      tr.querySelector('.f-scope').value = scopeOf(s);
+      tr.querySelector('.f-role').value = s.role;
+      tr.querySelector('.f-active').value = s.isActive ? '1' : '0';
+    });
+  };
+  const render = () => {
+    const add = $id('sadmAdd');
+    add.scope.innerHTML = scopeOptions(); add.role.innerHTML = roleOptions(); add.role.value = 'staff';
+    renderRequests(); renderStaff();
+  };
+  const load = async () => {
+    msg('جارٍ التحميل…');
+    try { data = await call('/api/admin/staff'); render(); msg(''); }
+    catch (e) { msg(e.message, true); }
+  };
+  const act = async (fn, okText) => {
+    if (busy) return; busy = true;
+    try { await fn(); await load(); msg(okText); } catch (e) { msg(e.message, true); } finally { busy = false; }
+  };
+  const bind = () => {
+    if (bound) return; bound = true;
+    $id('sadmSearch').addEventListener('input', () => data && renderStaff());
+    $id('sadmAdd').addEventListener('submit', (e) => {
+      e.preventDefault(); const f = e.currentTarget;
+      const role = f.role.value, scope = f.scope.value;
+      if (!scope && role !== 'admin') { msg('اختر القسم.', true); return; }
+      act(async () => { await call('/api/admin/staff', { name: f.name.value, email: f.email.value, role, departments: toDepartments(scope, role) }); f.reset(); }, 'تمت إضافة الموظف.');
+    });
+    $id('sadmReqs').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-act]'); if (!b) return;
+      const tr = b.closest('tr'); const id = tr.dataset.id;
+      if (b.dataset.act === 'reject') {
+        if (!confirm('رفض طلب الانضمام؟')) return;
+        act(() => call('/api/admin/requests/' + id + '/reject', {}), 'تم رفض الطلب.');
+        return;
+      }
+      const role = tr.querySelector('.f-role').value, scope = tr.querySelector('.f-scope').value;
+      if (!scope && role !== 'admin') { msg('اختر القسم قبل الاعتماد.', true); return; }
+      act(() => call('/api/admin/requests/' + id + '/approve', { name: tr.querySelector('.f-name').value, role, departments: toDepartments(scope, role) }), 'تم اعتماد الموظف. يدخل الآن بقسمه.');
+    });
+    $id('sadmStaff').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-act]'); if (!b) return;
+      const tr = b.closest('tr'); const id = tr.dataset.id; const cur = data.staff.find((s) => s.id === id);
+      if (b.dataset.act === 'delete') {
+        if (!confirm('حذف ' + (cur ? cur.name : 'الموظف') + ' من دليل الموظفين؟ لن يستطيع الدخول بعدها.')) return;
+        act(() => call('/api/admin/staff/' + id + '/delete', {}), 'تم حذف الموظف.');
+        return;
+      }
+      const role = tr.querySelector('.f-role').value, scope = tr.querySelector('.f-scope').value;
+      if (!scope && role !== 'admin') { msg('اختر القسم.', true); return; }
+      act(() => call('/api/admin/staff/' + id, {
+        name: tr.querySelector('.f-name').value, email: tr.querySelector('.f-email').value, role,
+        departments: toDepartments(scope, role, cur && cur.departments), isActive: tr.querySelector('.f-active').value === '1'
+      }), 'تم حفظ التعديل.');
+    });
+  };
+  return { show() { bind(); load(); } };
+})();
 window.ZadAuth=ZadAuth;window.addEventListener('hashchange',()=>{if(!ZadAuth.allowRoute())return;route();ZadAuth.afterRoute()});ZadChat.init();ZadAuth.boot(route);
 $('#onbCopy').onclick=async e=>{const b=e.currentTarget,t=$('#onbRaw').textContent.replace(/<\\\//g,'</');const ok=await copyText(t);
   if(!ok){const r=document.createRange();r.selectNodeContents($('#onbDoc'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}

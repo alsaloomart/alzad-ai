@@ -8,6 +8,7 @@ import path from 'node:path';
 import * as M from './muwahid.mjs';
 import * as E from './entra.mjs';
 import { compressAll } from './kb.mjs';
+import { handleAdmin } from './admin.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
 
 const TYPES = {
@@ -251,6 +252,20 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       return json(res, 200, body);
     }
 
+    if (p.startsWith('/api/admin/')) {
+      const staff = await currentStaff(req, { fresh: true });
+      const origin = req.headers.origin || '';
+      const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
+        && req.headers['x-requested-with'] === 'zad';
+      await handleAdmin(p, method, {
+        store, staff, sameOrigin,
+        readJson: async () => { const raw = await readBody(req, 16384); return raw ? JSON.parse(raw) : {}; },
+        json: (status, obj) => json(res, status, obj),
+        send: (status, body, type, extra) => send(res, status, body, type, extra)
+      });
+      return;
+    }
+
     if (p.startsWith('/auth/')) {
       if (!authLimit(clientIp(req), now())) return html(res, 429, page('محاولات كثيرة', '<h1>محاولات كثيرة</h1><p>حاول بعد قليل.</p>'));
 
@@ -283,7 +298,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       }
 
       if (p === '/auth/pending' && method === 'GET') {
-        return html(res, 200, page('طلب وصول', '<h1>تم استلام طلبك</h1><p>هويتك موثّقة، لكن حسابك غير مربوط بدليل موظفي المنصة بعد. سيظهر طلبك للمسؤول لاعتماده.</p><a class="btn alt" href="/">متابعة كزائر</a>'));
+        return html(res, 200, page('طلب انضمام', '<h1>تم استلام طلبك</h1><p>حسابك موثّق، وطلب انضمامك إلى القسم الذي اخترته وصل إلى مدير المنصة لاعتماده. بعد الاعتماد ادخل مرة أخرى وتظهر لك أدوات قسمك.</p><a class="btn alt" href="/">متابعة كزائر</a>'));
       }
 
       if (entra) {

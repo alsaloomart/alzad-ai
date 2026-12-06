@@ -44,10 +44,12 @@ function baseEnv(over = {}) {
 }
 
 function memoryStore() {
-  const csrf = new Map(), attempts = new Map(), links = new Map(), sessions = new Map(), pending = [];
+  const csrf = new Map(), attempts = new Map(), links = new Map(), sessions = new Map(), pending = [], requests = [];
+  let seq = 0;
+  const uid = () => 'dddddddd-0000-4000-8000-' + String(++seq).padStart(12, '0');
   const staff = [{ id: STAFF_ID, email: 'media.staff@example.invalid', name: 'موظف إعلام', role: 'media', departments: ['sec-media'], isActive: true }];
   return {
-    sessions, pending, staff, attempts,
+    sessions, pending, staff, attempts, requests, links,
     async insertCsrf({ tokenHash, expiresAt }) { csrf.set(tokenHash, expiresAt); },
     async claimCsrf(h, now) { const exp = csrf.get(h); if (!exp || exp <= now) return false; csrf.delete(h); return true; },
     async insertAttempt(a) { attempts.set(a.stateHash, a); },
@@ -83,6 +85,48 @@ function memoryStore() {
       return 'ok';
     },
     async insertPending(iss, sub, email) { pending.push({ iss, sub, email }); },
+    async insertRequest(r) {
+      const open = requests.find((x) => !x.closed && x.issuer === r.issuer && x.subject === r.subject);
+      if (open) Object.assign(open, { email: r.email, name: r.name, scopeId: r.scopeId });
+      else requests.push({ id: uid(), closed: false, ...r });
+    },
+    async listRequests() {
+      return requests.filter((x) => !x.closed).map((x) => ({ id: x.id, email: x.email, name: x.name, scopeId: x.scopeId, createdAt: 0, updatedAt: 0 }));
+    },
+    async listStaff() { return staff.map((s) => ({ ...s })); },
+    async createStaff(v) {
+      if (staff.some((s) => s.email === v.email)) return { ok: false, error: 'duplicate' };
+      const id = uid(); staff.push({ id, ...v, isActive: true }); return { ok: true, id };
+    },
+    async updateStaff(id, v) {
+      const s = staff.find((x) => x.id === id);
+      if (!s) return { ok: false, error: 'not_found' };
+      if (staff.some((x) => x.id !== id && x.email === v.email)) return { ok: false, error: 'duplicate' };
+      if (v.email !== s.email) for (const [k, sid] of links) if (sid === id) links.delete(k);
+      Object.assign(s, v); return { ok: true };
+    },
+    async deleteStaff(id) {
+      const i = staff.findIndex((x) => x.id === id);
+      if (i < 0) return { ok: false, error: 'not_found' };
+      staff.splice(i, 1);
+      for (const [k, sid] of links) if (sid === id) links.delete(k);
+      for (const row of sessions.values()) if (row.staffId === id) row.revoked = true;
+      return { ok: true };
+    },
+    async approveRequest(id, v) {
+      const r = requests.find((x) => x.id === id && !x.closed);
+      if (!r) return { ok: false, error: 'not_found' };
+      if (staff.some((s) => s.email === v.email)) return { ok: false, error: 'duplicate' };
+      const sid = uid(); staff.push({ id: sid, ...v, isActive: true });
+      links.set(r.issuer + '\0' + r.subject, sid);
+      r.closed = true; r.decision = 'APPROVED';
+      return { ok: true, id: sid };
+    },
+    async rejectRequest(id) {
+      const r = requests.find((x) => x.id === id && !x.closed);
+      if (!r) return { ok: false, error: 'not_found' };
+      r.closed = true; r.decision = 'REJECTED'; return { ok: true };
+    },
     async findSession(tokenHash, now) {
       const row = sessions.get(tokenHash);
       if (!row || row.revoked || row.expiresAt <= now) return null;
@@ -316,8 +360,11 @@ test('دورة دخول إنترَا: جلسة موظف ومعرفة كاملة 
     assert.ok(!(await t.kb(sess)).includes(MARKER));
 
     const cb2 = await t.login(() => { t.next.email = 'stranger@example.invalid'; t.next.oid = 'dddddddd-eeee-4fff-8aaa-000000000002'; });
-    // حساب غير مسجل في الدليل: يُرفض برسالة «قسمك خطأ» ولا تُنشأ جلسة
-    assert.equal(cb2.headers.get('location'), '/auth/start?e=dept');
+    // حساب غير مسجل في الدليل: طلب انضمام بانتظار الاعتماد، ولا تُنشأ جلسة
+    assert.equal(cb2.headers.get('location'), '/auth/pending');
+    assert.equal(t.store.requests.length, 1);
+    assert.equal(t.store.requests[0].email, 'stranger@example.invalid');
+    assert.equal(t.store.requests[0].scopeId, 'sec-hr');
     assert.ok(!cb2.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
     assert.equal(t.store.pending.length, 0);
 
@@ -413,8 +460,9 @@ test('المطابقة من اسم المستخدم الأساسي ثم oid وا
       t.next.mailClaim = 'media.staff@example.invalid';
       t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-000000000003';
     });
-    // ادعاء البريد لا يُقرأ: الحساب يُعامل كغير مسجل فيُرفض، ولا يرث صلاحيات موظف الإعلام
-    assert.equal(attack.headers.get('location'), '/auth/start?e=dept');
+    // ادعاء البريد لا يُقرأ: الحساب يُعامل كغير مسجل (طلب انضمام باسم المستخدم الحقيقي)، ولا يرث صلاحيات موظف الإعلام
+    assert.equal(attack.headers.get('location'), '/auth/pending');
+    assert.equal(t.store.requests[0].email, 'outsider@example.invalid');
     assert.ok(!attack.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
 
     const first = await t.login();
@@ -532,10 +580,10 @@ test('الدخول فقط إذا طابق القسم المختار قسم ال�
       { id: 'cccccccc-dddd-4eee-8fff-000000000012', email: 'media2@example.invalid', name: 'إعلام', role: 'staff', departments: ['sec-media'], isActive: true }
     );
 
-    // غير مسجل في الدليل واختار الموارد البشرية: مرفوض
+    // غير مسجل في الدليل واختار الموارد البشرية: لا جلسة، فقط طلب انضمام ينتظر المدير
     t.pick.department = 'dept-performance'; t.pick.section = 'sec-hr';
     const guest = await t.login(() => { t.next.email = 'guest.hr@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-00000000000a'; });
-    assert.equal(guest.headers.get('location'), '/auth/start?e=dept');
+    assert.equal(guest.headers.get('location'), '/auth/pending');
     assert.ok(noSession(guest));
 
     // مسجل في المجتمعية واختار الموارد البشرية: مرفوض
@@ -553,10 +601,12 @@ test('الدخول فقط إذا طابق القسم المختار قسم ال�
     const rb = await t.kb(cookieOf(right));
     assert.ok(rb.includes('عام-ظاهر') && !rb.includes('أداة-موارد-9f3a') && !rb.includes('نموذج-موارد-9f3a'));
 
-    // غير مسجل واختار الإعلام: مرفوض (لا صلاحية كاملة بمجرد الاختيار)
+    // غير مسجل واختار الإعلام: لا جلسة (لا صلاحية كاملة بمجرد الاختيار)، ويُحدَّث طلبه المفتوح نفسه
     t.pick.department = 'dept-comm'; t.pick.section = 'sec-media';
     const fake = await t.login(() => { t.next.email = 'guest.hr@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-00000000000a'; });
-    assert.equal(fake.headers.get('location'), '/auth/start?e=dept');
+    assert.equal(fake.headers.get('location'), '/auth/pending');
+    assert.equal(t.store.requests.filter((r) => !r.closed).length, 1);
+    assert.equal(t.store.requests[0].scopeId, 'sec-media');
     assert.ok(noSession(fake));
 
     // موظف الموارد المسجل حين يختار الإعلام: مرفوض
@@ -629,5 +679,101 @@ test('رمز منتهٍ يُرفض بلا جلسة', async () => {
     assert.ok(!cb.headers.getSetCookie().some((c) => c.startsWith('art_session=')));
     assert.equal(t.store.sessions.size, 0);
     assert.equal((await t.me()).authenticated, false);
+  } finally { await t.close(); }
+});
+
+test('إدارة الموظفين: لمدير المنصة فقط، واعتماد طلب الانضمام يفتح القسم، والإضافة والتعديل والحذف والتصدير', async () => {
+  const t = await boot();
+  const cookieOf = (r) => r.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0];
+  const ADMIN_ID = 'aaaaaaaa-0000-4000-8000-000000000001';
+  t.store.staff.push({ id: ADMIN_ID, email: 'boss@example.invalid', name: 'مدير المنصة', role: 'admin', departments: '*', isActive: true });
+  const api = (sess, p, { method = 'GET', body, origin = ORIGIN, xrw = 'zad' } = {}) => {
+    const headers = { cookie: sess };
+    if (origin) headers.origin = origin;
+    if (xrw) headers['x-requested-with'] = xrw;
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    return fetch(t.base + p, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  };
+  try {
+    // زائر بلا جلسة
+    assert.equal((await fetch(t.base + '/api/admin/staff')).status, 401);
+    // موظف الإعلام يرى كل الأقسام لكنه لا يدير الموظفين
+    const media = cookieOf(await t.login());
+    assert.equal((await api(media, '/api/admin/staff')).status, 403);
+
+    // موظف غير مسجل يدخل ويختار الموارد البشرية: طلب انضمام
+    t.pick.department = 'dept-performance'; t.pick.section = 'sec-hr';
+    const newbie = () => t.login(() => { t.next.email = 'New.Hire@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-0000000000f1'; });
+    assert.equal((await newbie()).headers.get('location'), '/auth/pending');
+
+    t.pick.department = 'dept-comm'; t.pick.section = 'sec-media';
+    const admin = cookieOf(await t.login(() => { t.next.email = 'boss@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-0000000000a1'; }));
+    const list = await (await api(admin, '/api/admin/staff')).json();
+    assert.equal(list.me, ADMIN_ID);
+    assert.equal(list.requests.length, 1);
+    const reqId = list.requests[0].id;
+    assert.equal(list.requests[0].email, 'new.hire@example.invalid');
+    assert.equal(list.requests[0].scopeName, 'قسم الموارد البشرية');
+
+    // التعديلات تشترط نفس الأصل وترويسة zad
+    assert.equal((await api(admin, `/api/admin/requests/${reqId}/approve`, { method: 'POST', body: {}, xrw: null })).status, 403);
+    assert.equal((await api(admin, `/api/admin/requests/${reqId}/approve`, { method: 'POST', body: {}, origin: 'https://evil.example' })).status, 403);
+    // غير المدير لا يعتمد
+    assert.equal((await api(media, `/api/admin/requests/${reqId}/approve`, { method: 'POST', body: {} })).status, 403);
+
+    // الاعتماد بالقسم المختار نفسه
+    const ok = await api(admin, `/api/admin/requests/${reqId}/approve`, { method: 'POST', body: {} });
+    assert.equal(ok.status, 200);
+    const hired = t.store.staff.find((s) => s.email === 'new.hire@example.invalid');
+    assert.deepEqual(hired.departments, ['sec-hr']);
+    assert.equal(hired.role, 'staff');
+    // يدخل الآن باختيار الموارد البشرية
+    t.pick.department = 'dept-performance'; t.pick.section = 'sec-hr';
+    const nh = await newbie();
+    assert.equal(nh.headers.get('location'), '/');
+    assert.deepEqual((await t.me(cookieOf(nh))).user.departments, ['sec-hr']);
+    assert.equal((await api(admin, `/api/admin/requests/${reqId}/approve`, { method: 'POST', body: {} })).status, 404);
+
+    // رفض طلب
+    t.pick.department = 'dept-solidarity'; t.pick.section = 'sec-community';
+    await t.login(() => { t.next.email = 'someone@example.invalid'; t.next.oid = 'eeeeeeee-ffff-4aaa-8bbb-0000000000f2'; });
+    const r2 = (await (await api(admin, '/api/admin/staff')).json()).requests[0];
+    assert.equal((await api(admin, `/api/admin/requests/${r2.id}/reject`, { method: 'POST', body: {} })).status, 200);
+    assert.equal((await (await api(admin, '/api/admin/staff')).json()).requests.length, 0);
+
+    // إضافة يدوية وتحقق
+    assert.equal((await api(admin, '/api/admin/staff', { method: 'POST', body: { email: 'not-an-email', name: 'x', departments: ['sec-hr'] } })).status, 400);
+    assert.equal((await api(admin, '/api/admin/staff', { method: 'POST', body: { email: 'a@example.invalid', name: 'x', departments: ['sec-nope'] } })).status, 400);
+    const add = await api(admin, '/api/admin/staff', { method: 'POST', body: { email: ' Fin.Staff@Example.Invalid ', name: 'موظف المالية', departments: ['dept-finance'] } });
+    assert.equal(add.status, 200);
+    const finId = (await add.json()).id;
+    assert.equal((await api(admin, '/api/admin/staff', { method: 'POST', body: { email: 'fin.staff@example.invalid', name: 'مكرر', departments: ['dept-finance'] } })).status, 409);
+
+    // تعديل: نقل إلى قسم آخر وتغيير البريد
+    const upd = await api(admin, `/api/admin/staff/${finId}`, { method: 'POST', body: { email: 'fin2@example.invalid', departments: ['sec-it'] } });
+    assert.equal(upd.status, 200);
+    const fin = t.store.staff.find((s) => s.id === finId);
+    assert.equal(fin.email, 'fin2@example.invalid');
+    assert.deepEqual(fin.departments, ['sec-it']);
+    assert.equal(fin.name, 'موظف المالية');
+
+    // لا يسحب المدير صلاحيته من نفسه ولا يحذف نفسه
+    assert.equal((await api(admin, `/api/admin/staff/${ADMIN_ID}`, { method: 'POST', body: { role: 'staff', departments: ['sec-hr'] } })).status, 409);
+    assert.equal((await api(admin, `/api/admin/staff/${ADMIN_ID}`, { method: 'POST', body: { isActive: false } })).status, 409);
+    assert.equal((await api(admin, `/api/admin/staff/${ADMIN_ID}/delete`, { method: 'POST', body: {} })).status, 409);
+
+    // تصدير إكسل (CSV) مع تحييد الصيغ
+    await api(admin, '/api/admin/staff', { method: 'POST', body: { email: 'f@example.invalid', name: '=HYPERLINK("x")', departments: ['sec-pr'] } });
+    const csv = await api(admin, '/api/admin/staff.csv');
+    assert.equal(csv.status, 200);
+    assert.match(csv.headers.get('content-type'), /text\/csv/);
+    const text = await csv.text();
+    assert.ok(text.includes('fin2@example.invalid') && text.includes('القسم التقني'));
+    assert.ok(text.includes(`"'=HYPERLINK(""x"")"`));
+    assert.equal((await api(media, '/api/admin/staff.csv')).status, 403);
+
+    // حذف موظف
+    assert.equal((await api(admin, `/api/admin/staff/${finId}/delete`, { method: 'POST', body: {} })).status, 200);
+    assert.ok(!t.store.staff.some((s) => s.id === finId));
   } finally { await t.close(); }
 });

@@ -263,7 +263,7 @@ export async function completeCallback(deps, search) {
     const seal = sealString(deps.config.sealSecret, token.accessToken);
     const tokenHash = sha256Hex(sessionToken);
     // الربط السابق بـ oid ومُصدِر المستأجر، ثم صف الدليل. الدخول مسموح فقط إذا طابق القسم المختار
-    // قسم الموظف في الدليل (المشرف وقسم الإعلام من أي قسم). غير المسجل في الدليل لا يدخل.
+    // قسم الموظف في الدليل (المشرف وقسم الإعلام من أي قسم). غير المسجل يُسجَّل له طلب انضمام بلا جلسة.
     const link = await deps.store.findLink(identity.iss, identity.sub);
     let staffId = link ? link.staffId : null;
     if (!staffId && identity.email) {
@@ -285,7 +285,13 @@ export async function completeCallback(deps, search) {
         return pending;
       }
     } else {
-      return wrongDept;
+      // غير مسجل في الدليل: يُحفظ طلب انضمام (الإيميل والاسم والقسم المختار) ليعتمده مدير المنصة. لا جلسة.
+      if (!identity.upn) return deny;
+      await deps.store.insertRequest({
+        issuer: identity.iss, subject: identity.sub, email: identity.upn,
+        name: identity.name || identity.upn, scopeId: claimed.scopeId
+      });
+      return pending;
     }
     return { outcome: 'session', sessionToken, maxAgeSec: ttl, location: '/' };
   } catch (e) {

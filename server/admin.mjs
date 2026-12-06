@@ -1,0 +1,150 @@
+/**
+ * إدارة الموظفين من داخل المنصة: لمدير المنصة فقط (دور admin في art_staff).
+ * يعرض طلبات الانضمام ودليل الموظفين، ويعتمد/يرفض/يضيف/يعدّل/يحذف، ويصدّر الدليل ملف CSV يفتحه إكسل.
+ * كل طلب يُفحص فيه دور الجلسة من القاعدة، والتعديلات تشترط نفس الأصل وترويسة x-requested-with: zad.
+ */
+import { ORG, departmentsForForm } from './departments.mjs';
+
+export const ROLES = ['admin', 'media', 'brand', 'relations', 'ai', 'staff'];
+const ROLE_AR = { admin: 'مدير المنصة', media: 'الإعلام', brand: 'الهوية', relations: 'العلاقات', ai: 'الذكاء الاصطناعي', staff: 'موظف' };
+const EMAIL_RE = /^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isAdmin = (staff) => !!(staff && staff.isActive !== false && staff.role === 'admin');
+
+/** يتحقق من بيانات موظف واردة من الواجهة ويعيدها مطبّعة، أو { error }. */
+export function cleanStaffInput(body, { partial = false, current = null } = {}) {
+  const b = body && typeof body === 'object' ? body : {};
+  const pick = (k) => (b[k] === undefined && current ? current[k] : b[k]);
+  const email = String(pick('email') ?? '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return { error: 'bad_email' };
+  const name = String(pick('name') ?? '').trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 120) return { error: 'bad_name' };
+  const role = String(pick('role') ?? 'staff');
+  if (!ROLES.includes(role)) return { error: 'bad_role' };
+  let departments = pick('departments');
+  if (departments === '*' || role === 'admin') departments = '*';
+  else {
+    if (!Array.isArray(departments)) return { error: 'bad_departments' };
+    departments = [...new Set(departments.map(String))];
+    if (departments.length > 20 || departments.some((id) => !ORG[id])) return { error: 'bad_departments' };
+    if (!departments.length && role === 'staff') return { error: 'bad_departments' };
+  }
+  let isActive = pick('isActive');
+  isActive = isActive === undefined ? true : isActive === true;
+  if (partial && b.isActive !== undefined && typeof b.isActive !== 'boolean') return { error: 'bad_active' };
+  return { email, name, role, departments, isActive };
+}
+
+const scopeName = (id) => (id === '*' ? 'كل الإدارات والأقسام' : (ORG[id] && ORG[id].name) || id || '');
+const deptOf = (id) => {
+  const n = ORG[id];
+  if (!n) return '';
+  return n.type === 'sec' && n.parent ? ORG[n.parent].name : n.name;
+};
+
+/** الدليل بصيغة CSV (UTF-8 مع BOM حتى يفتحه إكسل بالعربية). يُحيَّد ما يبدأ بـ = + - @ لمنع حقن الصيغ. */
+export function staffCsv(staff) {
+  const cell = (v) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const rows = [['الاسم', 'الإيميل', 'الإدارة', 'القسم', 'الصلاحية', 'الحالة']];
+  for (const s of staff) {
+    const list = s.departments === '*' ? ['*'] : (Array.isArray(s.departments) && s.departments.length ? s.departments : ['']);
+    for (const id of list) {
+      const n = ORG[id];
+      const dept = id === '*' ? 'كل الإدارات' : deptOf(id);
+      const sec = id === '*' ? '' : n && n.type === 'sec' ? n.name : 'الإدارة كاملة';
+      rows.push([s.name, s.email, dept, sec, ROLE_AR[s.role] || s.role, s.isActive ? 'نشط' : 'موقوف']);
+    }
+  }
+  return '﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}
+
+/**
+ * يعالج مسارات /api/admin/*. يعيد true إن عالج الطلب.
+ * deps: { store, staff (الجلسة الحالية أو null), sameOrigin, readJson, json, send }
+ */
+export async function handleAdmin(p, method, deps) {
+  const { store, staff, json, send } = deps;
+  if (!p.startsWith('/api/admin/')) return false;
+  if (!store || !staff) { json(401, { error: 'unauthenticated' }); return true; }
+  if (!isAdmin(staff)) { json(403, { error: 'forbidden' }); return true; }
+
+  if (method === 'GET' && p === '/api/admin/staff') {
+    const [list, requests] = await Promise.all([store.listStaff(), store.listRequests()]);
+    json(200, {
+      me: staff.id,
+      staff: list,
+      requests: requests.map((r) => ({ ...r, scopeName: scopeName(r.scopeId), deptName: deptOf(r.scopeId) })),
+      departments: departmentsForForm(),
+      roles: ROLES.map((id) => ({ id, name: ROLE_AR[id] }))
+    });
+    return true;
+  }
+  if (method === 'GET' && p === '/api/admin/staff.csv') {
+    const list = await store.listStaff();
+    send(200, staffCsv(list), 'text/csv; charset=utf-8', {
+      'Cache-Control': 'no-store',
+      'Content-Disposition': "attachment; filename=\"alzad-staff.csv\"; filename*=UTF-8''%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D9%85%D9%88%D8%B8%D9%81%D9%8A%D9%86.csv"
+    });
+    return true;
+  }
+
+  if (method !== 'POST') { json(405, { error: 'method_not_allowed' }); return true; }
+  if (!deps.sameOrigin) { json(403, { error: 'forbidden' }); return true; }
+  let body;
+  try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return true; }
+
+  const reply = (r) => json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
+
+  if (p === '/api/admin/staff') {
+    const v = cleanStaffInput(body);
+    if (v.error) { json(400, v); return true; }
+    reply(await store.createStaff(v));
+    return true;
+  }
+
+  let m = /^\/api\/admin\/staff\/([^/]+)(\/delete)?$/.exec(p);
+  if (m) {
+    const id = m[1];
+    if (!UUID_RE.test(id)) { json(404, { error: 'not_found' }); return true; }
+    const self = id === staff.id;
+    if (m[2]) {
+      if (self) { json(409, { error: 'self' }); return true; }
+      reply(await store.deleteStaff(id));
+      return true;
+    }
+    const cur = (await store.listStaff()).find((s) => s.id === id);
+    if (!cur) { json(404, { error: 'not_found' }); return true; }
+    const v = cleanStaffInput(body, { partial: true, current: cur });
+    if (v.error) { json(400, v); return true; }
+    // لا يسحب المدير صلاحيته من نفسه ولا يوقف نفسه (حتى لا تبقى المنصة بلا مدير)
+    if (self && (v.role !== 'admin' || !v.isActive)) { json(409, { error: 'self' }); return true; }
+    reply(await store.updateStaff(id, v));
+    return true;
+  }
+
+  m = /^\/api\/admin\/requests\/([^/]+)\/(approve|reject)$/.exec(p);
+  if (m) {
+    const id = m[1];
+    if (!UUID_RE.test(id)) { json(404, { error: 'not_found' }); return true; }
+    if (m[2] === 'reject') { reply(await store.rejectRequest(id)); return true; }
+    const req = (await store.listRequests()).find((r) => r.id === id);
+    if (!req) { json(404, { error: 'not_found' }); return true; }
+    const v = cleanStaffInput({
+      email: req.email || '',
+      name: body.name !== undefined ? body.name : (req.name || req.email || ''),
+      role: body.role !== undefined ? body.role : 'staff',
+      departments: body.departments !== undefined ? body.departments : (req.scopeId ? [req.scopeId] : [])
+    });
+    if (v.error) { json(400, v); return true; }
+    reply(await store.approveRequest(id, v));
+    return true;
+  }
+
+  json(404, { error: 'not_found' });
+  return true;
+}

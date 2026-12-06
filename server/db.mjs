@@ -135,6 +135,89 @@ export function createStore(pool) {
          ON CONFLICT (issuer, subject) WHERE closed_at IS NULL DO NOTHING`,
         [issuer, subject, email || null]);
     },
+    /* طلب انضمام: حساب موثّق بلا صف في الدليل. طلب مفتوح واحد لكل هوية، ويُحدَّث بآخر اختيار. */
+    async insertRequest({ issuer, subject, email, name, scopeId }) {
+      await pool.query(
+        `INSERT INTO art_access_requests (issuer, subject, email, name, scope_id) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (issuer, subject) WHERE closed_at IS NULL
+         DO UPDATE SET email = EXCLUDED.email, name = EXCLUDED.name, scope_id = EXCLUDED.scope_id, updated_at = now()`,
+        [issuer, subject, email || null, name || null, scopeId || null]);
+    },
+    async listRequests() {
+      const r = await pool.query(
+        `SELECT id, email, name, scope_id, created_at, updated_at FROM art_access_requests
+         WHERE closed_at IS NULL ORDER BY updated_at DESC LIMIT 500`);
+      return r.rows.map((x) => ({ id: x.id, email: x.email, name: x.name, scopeId: x.scope_id, createdAt: ms(x.created_at), updatedAt: ms(x.updated_at) }));
+    },
+    async listStaff() {
+      const r = await pool.query('SELECT id, email, name, role, departments, is_active, updated_at FROM art_staff ORDER BY name LIMIT 5000');
+      return r.rows.map((x) => ({ ...staffRow(x), updatedAt: ms(x.updated_at) }));
+    },
+    async createStaff({ email, name, role, departments }) {
+      const r = await pool.query(
+        `INSERT INTO art_staff (email, name, role, departments) VALUES ($1, $2, $3, $4::jsonb)
+         ON CONFLICT (email) DO NOTHING RETURNING id`, [email, name, role, JSON.stringify(departments)]);
+      return r.rowCount ? { ok: true, id: r.rows[0].id } : { ok: false, error: 'duplicate' };
+    },
+    async updateStaff(id, { email, name, role, departments, isActive }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT email, role, departments, is_active FROM art_staff WHERE id = $1 FOR UPDATE', [id]);
+        if (!cur.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        if (email !== cur.rows[0].email) {
+          const dup = await client.query('SELECT 1 FROM art_staff WHERE email = $1 AND id <> $2', [email, id]);
+          if (dup.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'duplicate' }; }
+          // بريد جديد = حساب مايكروسوفت جديد غالبًا: يُفك الربط القديم ليرتبط الجديد عند أول دخول
+          await client.query('DELETE FROM art_identity_links WHERE staff_id = $1', [id]);
+        }
+        await client.query(
+          `UPDATE art_staff SET email = $2, name = $3, role = $4, departments = $5::jsonb, is_active = $6, updated_at = now() WHERE id = $1`,
+          [id, email, name, role, JSON.stringify(departments), isActive]);
+        // تغيير البريد أو الصلاحيات ينهي الجلسات المفتوحة حتى يُطبَّق فورًا (تغيير الاسم وحده لا)
+        const c0 = cur.rows[0];
+        if (email !== c0.email || role !== c0.role || isActive !== c0.is_active || JSON.stringify(departments) !== JSON.stringify(c0.departments)) {
+          await client.query('UPDATE art_sessions SET revoked_at = now() WHERE staff_id = $1 AND revoked_at IS NULL', [id]);
+        }
+        await client.query('COMMIT');
+        return { ok: true };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async deleteStaff(id) {
+      const r = await pool.query('DELETE FROM art_staff WHERE id = $1', [id]);
+      return r.rowCount ? { ok: true } : { ok: false, error: 'not_found' };
+    },
+    async approveRequest(id, { name, role, departments }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const q = await client.query('SELECT issuer, subject, email FROM art_access_requests WHERE id = $1 AND closed_at IS NULL FOR UPDATE', [id]);
+        if (!q.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const { issuer, subject, email } = q.rows[0];
+        if (!email) { await client.query('ROLLBACK'); return { ok: false, error: 'no_email' }; }
+        const linked = await client.query('SELECT staff_id FROM art_identity_links WHERE issuer = $1 AND subject = $2', [issuer, subject]);
+        if (linked.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'already_linked' }; }
+        const ins = await client.query(
+          `INSERT INTO art_staff (email, name, role, departments) VALUES ($1, $2, $3, $4::jsonb)
+           ON CONFLICT (email) DO NOTHING RETURNING id`, [email, name, role, JSON.stringify(departments)]);
+        if (!ins.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'duplicate' }; }
+        const staffId = ins.rows[0].id;
+        await client.query('INSERT INTO art_identity_links (issuer, subject, staff_id) VALUES ($1, $2, $3)', [issuer, subject, staffId]);
+        await client.query(`UPDATE art_access_requests SET closed_at = now(), decision = 'APPROVED', staff_id = $2 WHERE id = $1`, [id, staffId]);
+        await client.query('COMMIT');
+        return { ok: true, id: staffId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async rejectRequest(id) {
+      const r = await pool.query(`UPDATE art_access_requests SET closed_at = now(), decision = 'REJECTED' WHERE id = $1 AND closed_at IS NULL`, [id]);
+      return r.rowCount ? { ok: true } : { ok: false, error: 'not_found' };
+    },
     async findSession(tokenHash, now) {
       const r = await pool.query(
         `SELECT staff_id, issuer, subject, access_seal, access_expires_at, scope_id, guest_email, guest_name FROM art_sessions
