@@ -7,9 +7,9 @@ import { createPool, createStore, migrate } from '../server/db.mjs';
 function mem() {
   const templates = BUILTINS.map((t, i) => ({
     id: t.id, kind: 'builtin', title: t.title, visibility: t.visibility,
-    versionId: i + 1, archivedAt: null, hasFile: false
+    versionId: i + 1, archivedAt: null, hasFile: false, status: 'published', fields: [], width: null, height: null
   }));
-  const versions = templates.map((t) => ({ id: t.versionId, templateId: t.id, title: t.title, visibility: t.visibility, content: null, mime: null, byteSize: null }));
+  const versions = templates.map((t) => ({ id: t.versionId, templateId: t.id, title: t.title, visibility: t.visibility, content: null, mime: null, byteSize: null, fields: [], width: null, height: null }));
   let seq = 100;
   const audit = [];
   const store = {
@@ -22,21 +22,38 @@ function mem() {
       const v = versions.find((x) => x.id === versionId && x.content);
       return v ? { mime: v.mime, content: v.content } : null;
     },
-    async addTemplateVersion({ templateId, title, visibility, mime = null, byteSize = null, content = null, actor }) {
+    async addTemplateVersion({ templateId, title, visibility, mime = null, byteSize = null, content = null, fields, width = null, height = null, actor }) {
       const t = templates.find((x) => x.id === templateId);
       if (!t || t.archivedAt) return { ok: false, error: 'not_found' };
+      const prev = [...versions].reverse().find((v) => v.templateId === templateId);
+      const nextContent = content == null ? (prev && prev.content) : content;
+      const nextFields = fields === undefined ? ((prev && prev.fields) || []) : fields;
       const id = ++seq;
-      versions.push({ id, templateId, title, visibility, mime, byteSize, content });
-      Object.assign(t, { title, visibility, versionId: id, hasFile: !!content || t.hasFile });
+      versions.push({
+        id, templateId, title, visibility,
+        mime: content == null ? (prev && prev.mime) : mime,
+        byteSize: content == null ? (prev && prev.byteSize) : byteSize,
+        content: nextContent, fields: nextFields,
+        width: content == null ? (prev && prev.width) : width,
+        height: content == null ? (prev && prev.height) : height
+      });
+      Object.assign(t, { title, visibility, versionId: id, hasFile: !!nextContent, fields: nextFields, width: content == null ? t.width : width, height: content == null ? t.height : height });
       audit.push({ action: 'template.version', target: templateId, actor });
       return { ok: true, id: templateId, versionId: id };
     },
-    async createUploadTemplate({ id, title, visibility, mime, byteSize, content, actor }) {
+    async createUploadTemplate({ id, title, visibility, mime, byteSize, content, fields = [], width = null, height = null, actor }) {
       const versionId = ++seq;
-      templates.push({ id, kind: 'upload', title, visibility, versionId, archivedAt: null, hasFile: true });
-      versions.push({ id: versionId, templateId: id, title, visibility, mime, byteSize, content });
+      templates.push({ id, kind: 'upload', title, visibility, versionId, archivedAt: null, hasFile: true, status: 'draft', fields, width, height });
+      versions.push({ id: versionId, templateId: id, title, visibility, mime, byteSize, content, fields, width, height });
       audit.push({ action: 'template.upload', target: id, actor });
       return { ok: true, id, versionId };
+    },
+    async setTemplateStatus(id, status, actor) {
+      const t = templates.find((x) => x.id === id && !x.archivedAt);
+      if (!t) return { ok: false, error: 'not_found' };
+      t.status = status;
+      audit.push({ action: status === 'published' ? 'template.publish' : 'template.draft', target: id, actor });
+      return { ok: true, status };
     },
     async rollbackTemplate(id, versionId, actor) {
       const src = versions.find((v) => v.id === versionId && v.templateId === id);
@@ -58,7 +75,7 @@ function mem() {
   return store;
 }
 
-const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(8)]);
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const media = { id: '11111111-2222-4333-8444-555555555555', email: 'media@example.invalid', role: 'media', isActive: true, departments: ['sec-hr'] };
 const deptStaff = { id: '22222222-2222-4333-8444-555555555555', email: 'hr@example.invalid', role: 'staff', isActive: true, departments: ['sec-media'] };
 
@@ -95,6 +112,12 @@ test('الرفع لدور media فقط، والصورة تُحفظ، والأر�
   const up = await call(store, '/api/templates', 'POST', { staff: media, raw: png, type: 'image/png', query: new URLSearchParams({ title: 'غلاف', visibility: '["sec-hr"]' }) });
   assert.equal(up.status, 200);
   const id = up.obj.id;
+  assert.equal(store.templates.find((t) => t.id === id).status, 'draft');
+  const draft = await call(store, `/api/templates/${id}/file`, 'GET', { staff: { role: 'staff', isActive: true, departments: ['sec-hr'] } });
+  assert.equal(draft.status, 404);
+  const own = await call(store, `/api/templates/${id}/file`, 'GET', { staff: media });
+  assert.equal(own.status, 200);
+  assert.equal((await call(store, `/api/templates/${id}/publish`, 'POST', { staff: media, json: { status: 'published' } })).status, 200);
   const file = await call(store, `/api/templates/${id}/file`, 'GET', { staff: { role: 'staff', isActive: true, departments: ['sec-hr'] } });
   assert.equal(file.status, 200);
   assert.equal(file.type, 'image/png');
@@ -122,7 +145,7 @@ test('قاعدة القوالب والتدقيق وآخر مدير', { skip: !pr
     await pool.query('CREATE SCHEMA public');
     await migrate(pool);
     const names = (await pool.query('SELECT version FROM art_schema_migrations ORDER BY version')).rows.map((r) => r.version);
-    assert.deepEqual(names.filter((n) => n.startsWith('00')), ['001_init.sql', '002_kb.sql', '003_session_scope.sql', '004_staff_admin.sql', '005_settings.sql', '006_audit_events.sql', '007_templates.sql']);
+    assert.deepEqual(names.filter((n) => n.startsWith('00')), ['001_init.sql', '002_kb.sql', '003_session_scope.sql', '004_staff_admin.sql', '005_settings.sql', '006_audit_events.sql', '007_templates.sql', '008_template_publish.sql']);
     const counter = await store.getTemplateRow('counter');
     assert.equal(counter.visibility, '*');
     const a = await store.createStaff({ email: 'a@example.invalid', name: 'أ', role: 'admin', departments: '*' }, null);

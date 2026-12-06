@@ -136,10 +136,17 @@ function memoryStore() {
     settings: new Map(),
     async getSetting(k) { return this.settings.has(k) ? JSON.parse(JSON.stringify(this.settings.get(k))) : null; },
     async setSetting(k, v) { this.settings.set(k, JSON.parse(JSON.stringify(v))); },
-    async rejectRequest(id) {
+    async rejectRequest(id, actor = null) {
       const r = requests.find((x) => x.id === id && !x.closed);
       if (!r) return { ok: false, error: 'not_found' };
-      r.closed = true; r.decision = 'REJECTED'; return { ok: true };
+      r.closed = true; r.decision = 'REJECTED';
+      this.audit.push({ action: 'request.reject', target: id, actor, detail: { email: r.email } });
+      return { ok: true };
+    },
+    async listAudit(limit = 100) {
+      return this.audit.slice(-Math.min(200, Number(limit) || 100)).reverse().map((e) => ({
+        action: e.action, target: e.target, actorEmail: e.actor && e.actor.email || null, detail: e.detail || {}
+      }));
     },
     async findSession(tokenHash, now) {
       const row = sessions.get(tokenHash);
@@ -299,7 +306,7 @@ test('العلم مطفأ: كل مسارات /auth/* تعيد 404 والصحة 2
         assert.equal(r.status, 404, m + ' ' + p);
         assert.equal(r.headers.get('set-cookie'), null);
       }
-      assert.deepEqual(await (await fetch(base + '/api/auth/me')).json(), { authenticated: false, muwahidEnabled: false });
+      assert.deepEqual(await (await fetch(base + '/api/auth/me')).json(), { authenticated: false, muwahidEnabled: false, capabilities: { manageTemplates: false } });
       assert.equal((await fetch(base + '/api/chat', { method: 'POST' })).status, 404);
     } finally { srv.close(); }
   }
@@ -343,7 +350,7 @@ test('دورة دخول إنترَا: جلسة موظف ومعرفة كاملة 
     assert.equal(h.entra, 'on');
     assert.equal(h.ai, 'postponed');
     assert.equal((await fetch(t.base + '/api/chat', { method: 'POST' })).status, 404);
-    assert.deepEqual(await t.me(), { authenticated: false, muwahidEnabled: false, entraEnabled: true });
+    assert.deepEqual(await t.me(), { authenticated: false, muwahidEnabled: false, entraEnabled: true, capabilities: { manageTemplates: false } });
 
     const cb = await t.login();
     assert.equal(cb.status, 303);
@@ -358,6 +365,7 @@ test('دورة دخول إنترَا: جلسة موظف ومعرفة كاملة 
     assert.equal(me.muwahidEnabled, false);
     assert.equal(me.user.email, 'media.staff@example.invalid');
     assert.equal(me.user.role, 'media');
+    assert.equal(me.capabilities.manageTemplates, true);
     assert.deepEqual(me.user.departments, ['sec-media']);
     assert.ok((await t.kb(sess)).includes(MARKER));
     assert.ok(!(await t.kb()).includes(MARKER));
@@ -567,6 +575,7 @@ test('العبث بالقسم بعد التحويل يُرفض ويبقى نطا
     assert.equal(ok.headers.get('location'), '/');
     const me = await t.me(ok.headers.getSetCookie().find((c) => c.startsWith('art_session=')).split(';')[0]);
     assert.equal(me.user.role, 'staff');
+    assert.equal(me.capabilities.manageTemplates, false);
     assert.deepEqual(me.user.departments, ['sec-hr']);
   } finally { await t.close(); }
 });
@@ -770,6 +779,10 @@ test('إدارة الموظفين: لمدير المنصة فقط، واعتما
     const r2 = (await (await api(admin, '/api/admin/staff')).json()).requests[0];
     assert.equal((await api(admin, `/api/admin/requests/${r2.id}/reject`, { method: 'POST', body: {} })).status, 200);
     assert.equal((await (await api(admin, '/api/admin/staff')).json()).requests.length, 0);
+    assert.ok(t.store.audit.some((e) => e.action === 'request.reject' && e.target === r2.id));
+    assert.equal((await api(media, '/api/admin/audit')).status, 403);
+    const audit = await (await api(admin, '/api/admin/audit')).json();
+    assert.ok(audit.events.some((e) => e.action === 'request.reject' && e.target === r2.id));
 
     // إضافة يدوية وتحقق
     assert.equal((await api(admin, '/api/admin/staff', { method: 'POST', body: { email: 'not-an-email', name: 'x', departments: ['sec-hr'] } })).status, 400);

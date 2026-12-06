@@ -2631,6 +2631,13 @@ body.home .hglass>*{animation:none}
 body.menu-open .hdr{visibility:hidden}
 #tplPencil{position:fixed;bottom:18px;left:18px;z-index:40;width:46px;height:46px;border:0;border-radius:50%;background:#941A41;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(148,26,65,.35)}
 #tplPencil[hidden]{display:none}
+.tpl-pen{margin-inline-start:4px;border:0;background:transparent;color:#941A41;cursor:pointer;font-size:14px;line-height:1}
+.tplstage{position:relative;display:inline-block;max-width:100%}
+.tplstage img{max-width:100%;height:auto;display:block}
+.tplfield{position:absolute;color:#17202a;font-weight:700;pointer-events:none;white-space:nowrap}
+#tplVis{border:0;margin:8px 0;padding:0}
+#tplVis label{display:block;margin:4px 0}
+.tf{display:flex;gap:6px;margin:4px 0}
 .tplbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
 .tplbox[hidden]{display:none}
 .tplcard{background:#fff;color:#222;width:min(560px,100%);max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
@@ -2680,7 +2687,7 @@ body.menu-open .hdr{visibility:hidden}
     <div class="mgrp mchat-card"><a href="#chat" data-v="chat" class="mchat"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/><path d="M19.2 3.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg><span>المســـــــــــاعــــــــــــــد الذكـــــــــــي</span></a></div>
     <div class="mgrp mprompt-card"><a href="#prompt" data-v="prompt" class="mprompt"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg><span>برومبت لتهيئة وكيل ذكاء اصطناعي</span></a></div>
     <div class="mgrp"><a href="#guide-hub" data-v="guide-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><circle cx="13" cy="9.5" r="2.2"/><path d="M10 14.5h6"/></svg><span>دليل الهوية</span></a><a href="#about" data-v="about"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg><span>عن الجمعية ونبرة الكتابة</span></a><a href="#lguide" data-v="lguide"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h8v8H8z"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>استخدام الشعار وأماكن وضعه</span></a><a href="#colors" data-v="colors"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 13.8a6 6 0 1 0 12 0c0-3.2-2-6.3-6-11.1z"/></svg><span>الألوان وخلفيات التدرّج</span></a><a href="#font" data-v="font"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8.5 19h7"/></svg><span>خط جمعية الزاد</span></a><a href="#logo" data-v="logo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg><span>الشعار والسوشل ميديا</span></a><a href="#icons" data-v="icons"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>أيقونات الزاد</span></a><a href="#lgm" data-v="lgm"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/></svg><span>حركات الشعار</span></a><a href="#motion" data-v="motion"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span>موشن الزاد</span></a><a href="#mlib" data-v="mlib"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/></svg><span>مكتبة الحركات</span></a><a href="#counter" data-v="counter"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V9M10 17V5M16 17v-6M21 17v-3"/></svg><span>عدّاد الأرقام</span></a></div>
-    <div class="mgrp"><a href="#templates-hub" data-v="templates-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.5h17M9.5 9.5v11"/></svg><span>قوالب التصميم</span></a><a href="#pptx" data-v="pptx"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M12 16.5V20M8 20h8M7.5 11.5l2.5-2.5 2.2 2.2 4.3-4.2"/></svg><span>قوالب عروض بوربوينت</span></a><span id="uploadTplLinks"></span></div>
+    <div class="mgrp"><a href="#templates-hub" data-v="templates-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.5h17M9.5 9.5v11"/></svg><span>قوالب التصميم</span></a><a href="#pptx" data-v="pptx"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M12 16.5V20M8 20h8M7.5 11.5l2.5-2.5 2.2 2.2 4.3-4.2"/></svg><span>قوالب عروض بوربوينت</span></a><span id="registryMenu"></span><span id="uploadTplLinks"></span></div>
     <div class="mgrp mdepts">
       <a href="#depts-hub" data-v="depts-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="4.5" rx="1.2"/><rect x="3" y="16" width="5.5" height="4.5" rx="1.2"/><rect x="15.5" y="16" width="5.5" height="4.5" rx="1.2"/><path d="M12 7.5V12M5.75 16v-2.2A1.8 1.8 0 0 1 7.55 12h8.9a1.8 1.8 0 0 1 1.8 1.8V16"/></svg><span>إدارات وأقسام الجمعية</span></a>
       <div class="mdept-block"><a href="#dept-performance" data-v="dept-performance" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h16"/><path d="M6 15l4-4 3 3 5-6"/><path d="M14.5 8H18v3.5"/></svg><span>إدارة الأداء والنمو</span></a><div class="msec-with-tools"><a href="#sec-hr" data-v="sec-hr" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3 2.6-4.6 5.5-4.6s5 1.6 5.5 4.6"/><circle cx="17.2" cy="9.2" r="2.2"/><path d="M16.2 14.6c2.6-.2 4.3 1.2 4.8 3.6"/></svg><span>قسم الموارد البشرية</span></a><details class="msub-media" id="hrMenu"><summary aria-label="أدوات قسم الموارد البشرية"></summary><a href="#cert" data-v="cert" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5L17 21l-1.5-7.8"/></svg><span>شهادة شكر وتقدير</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-hr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a><a href="#newborn" data-v="newborn" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12.5" r="8"/><path d="M9.4 15c.7.8 1.6 1.2 2.6 1.2s1.9-.4 2.6-1.2"/><path d="M12 4.5c-1.2 1.3-.6 2.8 1 3.1"/><path d="M9.3 11.4h.01M14.7 11.4h.01"/></svg><span>تهنئة مولود</span></a><a href="#prof-cert" data-v="prof-cert" data-sec="sec-hr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4.5L21 9l-9 4.5L3 9z"/><path d="M7 11.2V15c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3.8"/><path d="M21 9v5"/></svg><span>الحصول على شهادة مهنية</span></a></details></div><a href="#sec-pmo" data-v="sec-pmo" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2.5"/><path d="M9 4.5h6v2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2z"/><path d="M9 11.5h6M9 15h4"/></svg><span>مكتب المشاريع</span></a></div>
@@ -2733,8 +2740,8 @@ body.menu-open .hdr{visibility:hidden}
   </div>
 </section>
 
-<section class="view wrap" id="v-upload-tpl" hidden><img id="uploadTplImg" alt=""></section>
-<div class="tplbox" id="tplBox" hidden><div class="tplcard" role="dialog" aria-labelledby="tplTitle"><h3 id="tplTitle">القالب</h3><p class="sadm-hint" id="tplMsg"></p><label for="tplName">العنوان</label><input id="tplName" maxlength="120"><label for="tplVis">الظهور</label><select id="tplVis"><option value="*">كل الموظفين</option></select><div class="tplacts"><button type="button" class="sadm-btn" id="tplSave">حفظ إصدار</button><button type="button" class="sadm-btn alt" id="tplClose">إغلاق</button><button type="button" class="sadm-btn danger" id="tplArchive" hidden>أرشفة</button></div><label class="stup" id="tplUploadLabel"><input type="file" id="tplFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع صورة PNG أو JPG أو WebP (حتى 5MB)</span></label><ul class="tplvers" id="tplVers"></ul></div></div>
+<section class="view wrap" id="v-upload-tpl" hidden><div class="tplstage" id="uploadTplStage"><img id="uploadTplImg" alt=""><div id="uploadTplFields"></div></div></section>
+<div class="tplbox" id="tplBox" hidden><div class="tplcard" role="dialog" aria-labelledby="tplTitle"><h3 id="tplTitle">القالب</h3><p class="sadm-hint" id="tplStatus"></p><p class="sadm-hint" id="tplMsg"></p><label for="tplName">العنوان</label><input id="tplName" maxlength="120"><fieldset id="tplVis"><legend>الظهور</legend><label><input type="checkbox" id="tplVisAll" value="*"> كل الموظفين</label><div id="tplVisBoxes"></div></fieldset><div id="tplFields"></div><button type="button" class="sadm-btn alt" id="tplAddField">إضافة حقل</button><div class="tplacts"><button type="button" class="sadm-btn" id="tplSave">حفظ إصدار</button><button type="button" class="sadm-btn alt" id="tplPublish">نشر</button><button type="button" class="sadm-btn alt" id="tplDraft">مسودة</button><button type="button" class="sadm-btn alt" id="tplClose">إغلاق</button><button type="button" class="sadm-btn danger" id="tplArchive" hidden>أرشفة</button></div><label class="stup" id="tplUploadLabel"><input type="file" id="tplFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع صورة PNG أو JPG أو WebP (حتى 5MB)</span></label><label class="stup" id="tplNewLabel" hidden><input type="file" id="tplNewFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع نسخة صورة جديدة</span></label><ul class="tplvers" id="tplVers"></ul></div></div>
 <section class="view wrap sadm" id="v-staff-admin" hidden>
   <header class="sadm-head">
     <div>
@@ -3794,7 +3801,7 @@ body.menu-open .hdr{visibility:hidden}
 (()=>{
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const copyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){return false}};
+const copyText=async t=>{const text=String(t??'');const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='0';ta.style.left='0';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){ok=false}ta.remove();if(ok)return true;try{await navigator.clipboard.writeText(text);return true}catch(e){return false}};
 let B='#951A41',G='#E6B022';
 
 /* gallery chrome */
@@ -3862,7 +3869,7 @@ cards.forEach((c,i)=>{c.dataset.id=i;const m=c.querySelector('.meta'),note=c.que
   const pp=document.createElement('div');pp.className='pp';pp.hidden=true;
   const pre=document.createElement('pre');pre.textContent=full;
   const cpb=document.createElement('button');cpb.className='btn pri';cpb.textContent='انسخ البرومبت';
-  cpb.onclick=async()=>{const ok=await copyText(c.dataset.prompt);cpb.textContent=ok?'نُسخ ✓':'حدّد النص وانسخه';if(!ok){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r)}setTimeout(()=>cpb.textContent='انسخ البرومبت',1800)};
+  cpb.onclick=async()=>{const ok=await copyText(c.dataset.prompt);cpb.textContent=ok?'نُسخ ✓':'تعذّر النسخ';setTimeout(()=>cpb.textContent='انسخ البرومبت',1800)};
   const cr=document.createElement('div');cr.className='cliprow';cr.innerHTML='<span>تحميل المقطع دون خلفية:</span><button class="btn" data-f="gif" type="button">GIF شفاف</button><button class="btn" data-f="png" type="button">صور PNG متسلسلة</button><button class="btn" data-f="webm" type="button">فيديو WebM</button>';
   const cm=document.createElement('p');cm.className='clipmsg';cm.setAttribute('role','status');
   cr.querySelectorAll('.btn').forEach(b=>b.onclick=()=>CLIP.save(c,i,b,cm));
@@ -3892,7 +3899,7 @@ lk.onclick=()=>{const on=!lk.classList.contains('on');lk.classList.toggle('on',o
     s.style.cssText=`--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r}px;background:${i%2?G:B}`;lk.append(s);setTimeout(()=>s.remove(),650)}};
 
 /* copy */
-const cb=$('#copy');cb.onclick=async()=>{await copyText('https://alzaad.org.sa');cb.classList.add('done');cb.querySelector('span').textContent='تم النسخ';
+const cb=$('#copy');cb.onclick=async()=>{const ok=await copyText('https://alzaad.org.sa');if(!ok){cb.classList.remove('done');cb.querySelector('span').textContent='تعذّر النسخ';clearTimeout(cb.t);cb.t=setTimeout(()=>{cb.querySelector('span').textContent='انسخ رابط الجمعية'},1800);return}cb.classList.add('done');cb.querySelector('span').textContent='تم النسخ';
   clearTimeout(cb.t);cb.t=setTimeout(()=>{cb.classList.remove('done');cb.querySelector('span').textContent='انسخ رابط الجمعية'},1800)};
 
 /* odometer */
@@ -3971,7 +3978,7 @@ tr.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowUp')ti=M
 const pal=[['#FFFFFF','أبيض',55,0],['#951A41','عنابي',35,1],['#E6B022','ذهبي',5,0],['#E5E5E5','رصاصي فاتح',2.5,0],['#383838','رصاصي غامق',2.5,1]];
 let ri=0;const sws=$('#sws');
 pal.forEach(([hx,n,,dk])=>{const b=document.createElement('button');b.style.background=hx;b.textContent=hx;b.setAttribute('aria-label','انسخ '+hx+' '+n);if(dk)b.classList.add('dk');
-  b.onclick=async()=>{await copyText(hx);$('#palL').textContent='نُسخ '+hx;setTimeout(showRamp,1600)};sws.append(b)});
+  b.onclick=async()=>{const ok=await copyText(hx);$('#palL').textContent=ok?'نُسخ '+hx:'تعذّر النسخ';setTimeout(showRamp,1600)};sws.append(b)});
 function showRamp(){[...sws.children].forEach((b,i)=>b.style.setProperty('--g',ri?pal[i][2]:1));$('#palL').textContent=ri?'نسب الاستخدام':'ألوان الهوية';$('#palR').textContent=ri?'بالتساوي':'النسب'}
 $('#palR').onclick=()=>{ri=ri?0:1;showRamp()};showRamp();
 
@@ -4205,9 +4212,8 @@ async function icSave(btn,txt,make,ext){btn.textContent='جارٍ التجهيز
 $('#icSvg').onclick=e=>icSave(e.currentTarget,'تحميل SVG',()=>svgOf(+cur.dataset.i,icColor,1000),'svg');
 $('#icPng').onclick=e=>icSave(e.currentTarget,'تحميل PNG بدقة 2048',()=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=cv.height=2048;cv.getContext('2d').drawImage(im,0,0,2048,2048);cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png')};im.onerror=no;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgOf(+cur.dataset.i,icColor,2048))}),'png');
 $('#icAgain').onclick=()=>{const t=$('#icStage .tile');t&&play(t)};
-const flash=(b,ok,txt)=>{b.textContent=ok?'نُسخ ✓':'حدّد النص وانسخه';setTimeout(()=>b.textContent=txt,1600)};
-const selCopy=el=>{const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)};
-$('#icCopyP').onclick=async e=>{const ok=await copyText($('#icPre').textContent);if(!ok)selCopy($('#icPre'));flash(e.currentTarget,ok,'انسخ البرومبت')};
+const flash=(b,ok,txt)=>{b.textContent=ok?'نُسخ ✓':'تعذّر النسخ';setTimeout(()=>b.textContent=txt,1600)};
+$('#icCopyP').onclick=async e=>{const ok=await copyText($('#icPre').textContent);flash(e.currentTarget,ok,'انسخ البرومبت')};
 $('#icPrompt').onclick=async e=>{const b=e.currentTarget;b.dataset.t=b.dataset.t||b.textContent;const txt='حرّك أيقونات دليل هوية جمعية الزاد 2026 (صور الدليل الرسمية كما هي) بحركة دخول «'+snameOf(icStyle)+'» عند ظهورها في الشاشة (IntersectionObserver) وعند تمرير المؤشر عليها:\n\n'+ICP[icStyle]+'\n\nالأيقونات تظهر بالتتابع في الشبكة ('+$('#icGp').value+'ms بين كل أيقونة)، بسرعة '+(+icSpeed.toFixed(2))+'×. بلا أي صوت أو موسيقى. صفحة HTML واحدة بلا مكتبات، اتجاه RTL، خط Itf Huwiya Arabic، ألوان الهوية فقط.';
   const ok=await copyText(txt);flash(b,ok,'انسخ برومبت النمط')};
 
@@ -4291,7 +4297,7 @@ function cnRender(){const c=cnCfg();cnPlay=mountStat($('#cnStat'),c);$('#cnPre')
   clearInterval(cnTimer);if($('#cnLoop').checked)cnTimer=setInterval(()=>cnPlay(),c.duration+2200)}
 ['#cnN','#cnL','#cnI','#cnT','#cnM','#cnD','#cnS','#cnLoop'].forEach(id=>{const e=$(id);e.addEventListener(e.type==='text'||e.type==='number'?'input':'change',cnRender)});
 $('#cnPlay').onclick=()=>cnPlay&&cnPlay();
-$('#cnCopy').onclick=async e=>{const ok=await copyText($('#cnPre').textContent);if(!ok)selCopy($('#cnPre'));flash(e.currentTarget,ok,'انسخ البرومبت')};
+$('#cnCopy').onclick=async e=>{const ok=await copyText($('#cnPre').textContent);flash(e.currentTarget,ok,'انسخ البرومبت')};
 let cnStarted=false;
 
 /* ===== identity downloads ===== */
@@ -5009,7 +5015,7 @@ function init(){if(started)return;started=true;
     a.onclick=e=>{e.preventDefault();const sec=$$('.mlfam')[fi];sec&&sec.scrollIntoView({behavior:'smooth',block:'start'})};$('#mlFnav').append(a)});
   $('#mlPlay').onclick=()=>big&&big.play(false);
   $('#mlRun').onclick=()=>runCmd($('#mlCmd').value);$('#mlCmd').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runCmd(e.target.value)}});
-  $('#mlCmdCopy').onclick=async e=>{const ok=await copyText(cmd());if(!ok)selCopy($('#mlCmdOut'));flash(e.currentTarget,ok,'انسخ الأمر')};
+  $('#mlCmdCopy').onclick=async e=>{const ok=await copyText(cmd());flash(e.currentTarget,ok,'انسخ الأمر')};
   $('#mlUse').onclick=()=>{$('#mlCmd').value=cmd();$('#mlCmd').focus()};
   $('#mlPrompt').onclick=async e=>{const b=e.currentTarget,o=opt(),cp=R.compat(big.C);let code='';
     if(cp.svg){const sv=R.exportSVG(S.gi,S.mode,S.sel,o);if(sv.length<90000)code='\n\nالكود (SVG متحرك جاهز يعيد الحركة نفسها، استخدمه كما هو):\n```svg\n'+sv+'\n```'}
@@ -5208,7 +5214,7 @@ ffmpeg -i [الفيديو.mp4] -i "${f.name}" -filter_complex "[0:v]scale=${f.w}
     $('#soSnd').onclick=()=>{const v=$('#soIntro');v.muted=false;v.volume=1;v.currentTime=0;v.play().catch(()=>{})};$('#soIntro').addEventListener('volumechange',e=>{$('#soSnd').hidden=!e.target.muted});
     aInit();rbInit();
     $('#soIntroDl').onclick=e=>save(e.currentTarget,async()=>{const r=await fetch(F[o].intro);if(!r.ok)throw new Error('fetch');return r.blob()},'فاصل شعار الزاد '+F[o].lbl+'.mp4');
-    $$('.sopr .btn').forEach(b=>b.onclick=async()=>{const pre=$('#'+b.dataset.p),ok=await copyText(pre.textContent);if(!ok)selCopy(pre);flash(b,ok,'انسخ البرومبت')});
+    $$('.sopr .btn').forEach(b=>b.onclick=async()=>{const pre=$('#'+b.dataset.p),ok=await copyText(pre.textContent);flash(b,ok,'انسخ البرومبت')});
     upd()}
   return{init,brand:(x,W,H,k)=>rbBrand(x,W,H,k)}})();
 
@@ -6529,7 +6535,7 @@ function build(){
  thumbs()}
 async function save(b,make,name){const t=b.textContent;b.disabled=true;b.textContent='جارٍ التجهيز…';try{await dlReady;if(!dlNS){b.textContent='التحميل غير متاح هنا';return}await dlNS.save({filename:name,data:await make()});b.textContent='تم ✓'}catch(e){b.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}finally{setTimeout(()=>{b.textContent=t;b.disabled=false},1800)}}
 function init(){if(done)return;done=true;build();
- document.addEventListener('click',async e=>{const c=e.target.closest('.cpy');if(c){const v=c.dataset.v;const ok=await copyText(v);const em=c.querySelector('em')||c;const old=em.textContent;em.textContent=ok?'نُسخ ✓':v;setTimeout(()=>em.textContent=old,1200);return}
+ document.addEventListener('click',async e=>{const c=e.target.closest('.cpy');if(c){const v=c.dataset.v;const ok=await copyText(v);const em=c.querySelector('em')||c;const old=em.textContent;em.textContent=ok?'نُسخ ✓':'تعذّر النسخ';setTimeout(()=>em.textContent=old,1200);return}
   const g=e.target.closest('[data-gb]');if(g){const i=+g.dataset.gb;save(g,()=>blob(i),fname(i))}
   const gp=e.target.closest('[data-gbp]');if(gp){const i=+gp.dataset.gbp;const[W,H]=SZ[size];const ok=await copyText(bgPrompt({W,H,name:NAMES[i],look:LOOK[i],brand:withBrand,file:fname(i)}));flash(gp,ok,'انسخ البرومبت')}});
  $$('#gbSize [data-c]').forEach(d=>d.onclick=()=>{size=d.dataset.c;$$('#gbSize [data-c]').forEach(x=>{const on=x.dataset.c===size;x.setAttribute('aria-pressed',on);x.setAttribute('aria-checked',on)});thumbs()});
@@ -6791,7 +6797,7 @@ function init(){if(started){play();return}started=true;cv=$('#ecCv');cx=cv.getCo
   $('#ecLogo').onchange=e=>{S.logo=e.target.checked;upd()};$('#ecExit').onchange=e=>{S.exit=e.target.checked;upd()};
   $('#ecSpd').oninput=e=>{S.spd=+e.target.value;upd()};$('#ecHold').oninput=e=>{S.hold=+e.target.value;sync()};
   $('#ecPlay').onclick=()=>play();$('#ecLoop').onchange=e=>{loopOn=e.target.checked};
-  $('#ecCopy').onclick=async e=>{const ok=await copyText(prompt());if(!ok){const r=document.createRange();r.selectNodeContents($('#ecPr'));const s=getSelection();s.removeAllRanges();s.addRange(r)}flash(e.currentTarget,ok,'انسخ البرومبت')};
+  $('#ecCopy').onclick=async e=>{const ok=await copyText(prompt());flash(e.currentTarget,ok,'انسخ البرومبت')};
   const run=(id,txt,fn)=>{const b=$(id);b.onclick=async()=>{b.disabled=true;b.textContent='جارٍ التجهيز…';try{await dlReady;if(!dlNS){b.textContent='التحميل غير متاح هنا';return}
       const r=await fn(p=>b.textContent='جارٍ التجهيز '+Math.round(p*100)+'%');await dlNS.save(r);b.textContent='تم ✓'}
     catch(er){b.textContent=er&&er.code==='declined'?'أُلغي':er&&er.message==='norec'?'متصفحك لا يدعم تسجيل الفيديو':'تعذّر'}finally{setTimeout(()=>{b.textContent=txt;b.disabled=false},2200)}}};
@@ -11446,7 +11452,8 @@ window.ZadStaffAdmin = (() => {
   return { show() { bind(); load(); } };
 })();
 window.ZadTemplates = (() => {
-  let rows = [], canEdit = false, current = null;
+  let rows = [], canEdit = false, current = null, editing = '', loaded = false;
+  const REGISTRY_IDS = new Set(['cert','condo','welcome-back','newborn','prof-cert','endcard','qr','about','lguide','colors','font','logo','icons','lgm','motion','mlib','counter','pptx','prompt']);
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const call = (url, opt = {}) => fetch(url, { credentials: 'same-origin', headers: { 'x-requested-with': 'zad', ...(opt.headers || {}) }, ...opt }).then(async (r) => {
@@ -11458,56 +11465,140 @@ window.ZadTemplates = (() => {
   const hashId = () => { const h = location.hash.slice(1); return h.startsWith('up-') ? h : (h === 'upload-tpl' ? (window.ZAD_UPLOAD_TPL || '') : h); };
   const known = () => rows.some((t) => t.id === hashId());
   const canSee = (id) => rows.some((t) => t.id === id);
+  const regId = (v) => v === 'social' ? 'logo' : v;
   const depts = () => {
     const tree = (window.ZadAuth && ZadAuth.config && ZadAuth.config.departmentPermissions) || {};
     return Object.entries(tree).filter(([, n]) => n.type === 'dept' || n.type === 'sec').map(([id, n]) => ({ id, name: n.ar || id }));
   };
+  const paintPens = () => {
+    document.querySelectorAll('.tpl-pen').forEach((b) => b.remove());
+    if (!canEdit) return;
+    document.querySelectorAll('a[data-v]').forEach((a) => {
+      if (a.hidden) return;
+      const id = regId(a.dataset.v);
+      if (!rows.some((t) => t.id === id)) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tpl-pen'; b.dataset.tpl = id; b.textContent = '✎';
+      b.setAttribute('aria-label', 'تعديل القالب');
+      a.insertAdjacentElement('afterend', b);
+    });
+  };
   const paintMenu = () => {
-    const box = $('uploadTplLinks'); if (!box) return;
-    box.innerHTML = rows.filter((t) => t.kind === 'upload').map((t) => '<a href="#' + esc(t.id) + '" data-v="' + esc(t.id) + '"><span>' + esc(t.title) + '</span></a>').join('');
+    const box = $('registryMenu');
+    if (box) box.innerHTML = rows.map((t) => '<a class="reg-link" href="#' + esc(t.id) + '" data-v="' + esc(t.id) + '"><span>' + esc(t.title) + '</span></a>').join('');
+    const uploads = $('uploadTplLinks'); if (uploads) uploads.innerHTML = '';
+    if (!loaded) return;
+    const group = box && box.parentElement;
+    document.querySelectorAll('a[data-v]').forEach((a) => {
+      if (a.classList.contains('reg-link') || a.classList.contains('mhub')) return;
+      const id = regId(a.dataset.v);
+      if (!REGISTRY_IDS.has(id)) return;
+      if (group && group.contains(a)) { a.hidden = true; return; }
+      a.hidden = !rows.some((t) => t.id === id);
+    });
+    paintPens();
   };
   const load = async () => {
-    try { const d = await fetch('/api/templates', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then((r) => r.ok ? r.json() : { templates: [], canEdit: false });
-      rows = d.templates || []; canEdit = !!d.canEdit; paintMenu();
+    try {
+      const [d, me] = await Promise.all([
+        fetch('/api/templates', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then((r) => r.ok ? r.json() : { templates: [], canEdit: false }),
+        fetch('/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then((r) => r.ok ? r.json() : {})
+      ]);
+      rows = d.templates || [];
+      canEdit = !!d.canEdit || !!(me.capabilities && me.capabilities.manageTemplates);
+      loaded = true; paintMenu();
     } catch { rows = []; }
   };
-  const sync = () => { const b = $('tplPencil'); if (b) b.hidden = !(canEdit && (known() || hashId() === 'templates-hub')); };
+  const sync = () => { paintMenu(); const b = $('tplPencil'); if (b) b.hidden = !(canEdit && (known() || hashId() === 'templates-hub')); };
+  const paintFields = (fields) => {
+    const box = $('tplFields'); if (!box) return;
+    box.innerHTML = (fields || []).map((f) => '<div class="tf"><input class="tl" maxlength="80" value="' + esc(f.label) + '"><input class="tx" type="number" min="0" max="100" value="' + esc(f.x) + '"><input class="ty" type="number" min="0" max="100" value="' + esc(f.y) + '"><input class="ts" type="number" min="10" max="72" value="' + esc(f.size || 18) + '"><button type="button" class="tdel">حذف</button></div>').join('');
+  };
+  const readFields = () => [...document.querySelectorAll('#tplFields .tf')].map((row) => ({
+    label: row.querySelector('.tl').value, x: Number(row.querySelector('.tx').value), y: Number(row.querySelector('.ty').value), size: Number(row.querySelector('.ts').value)
+  }));
+  const sameVis = (a, b) => {
+    if (a === '*' || b === '*') return a === b;
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    const x = [...a].sort(), y = [...b].sort();
+    return x.every((id, i) => id === y[i]);
+  };
   const fill = (d) => {
-    current = d; $('tplTitle').textContent = d.title; $('tplName').value = d.title;
-    const sel = $('tplVis');
-    sel.innerHTML = '<option value="*">كل الموظفين</option>' + depts().map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join('');
-    sel.value = d.visibility === '*' ? '*' : (Array.isArray(d.visibility) && d.visibility.length === 1 ? d.visibility[0] : '*');
-    if (Array.isArray(d.visibility) && d.visibility.length > 1) sel.insertAdjacentHTML('beforeend', '<option value="__keep">عدة أقسام (بلا تغيير)</option>');
-    if (sel.querySelector('option[value="__keep"]')) sel.value = '__keep';
+    current = d; $('tplTitle').textContent = d.title || ''; $('tplName').value = d.title || '';
+    const boxes = $('tplVisBoxes');
+    boxes.innerHTML = depts().map((x) => '<label><input type="checkbox" value="' + esc(x.id) + '"> ' + esc(x.name) + '</label>').join('');
+    const all = $('tplVisAll');
+    const chosen = new Set(Array.isArray(d.visibility) ? d.visibility : []);
+    all.checked = d.visibility === '*';
+    boxes.querySelectorAll('input').forEach((i) => { i.checked = !all.checked && chosen.has(i.value); });
+    $('tplStatus').textContent = d.status === 'draft' ? 'الحالة: مسودة' : 'الحالة: منشور';
     $('tplArchive').hidden = d.kind !== 'upload';
+    $('tplNewLabel').hidden = d.kind !== 'upload';
+    $('tplPublish').hidden = !d.id; $('tplDraft').hidden = !d.id;
+    paintFields(d.fields || []);
     $('tplVers').innerHTML = (d.versions || []).map((v) => '<li><span>' + esc(v.title) + '</span><button type="button" class="sadm-btn alt" data-ver="' + esc(v.id) + '">استرجاع</button></li>').join('');
   };
-  const open = async () => {
-    const id = hashId();
-    $('tplMsg').textContent = ''; $('tplBox').hidden = false;
-    if (!known()) { fill({ title: '', visibility: '*', kind: 'upload', versions: [] }); $('tplSave').hidden = true; $('tplArchive').hidden = true; return; }
-    $('tplSave').hidden = false;
-    try { fill(await call('/api/templates/' + encodeURIComponent(id))); } catch (e) { $('tplMsg').textContent = e.message; }
+  const visOf = () => {
+    if ($('tplVisAll').checked) return '*';
+    const ids = [...document.querySelectorAll('#tplVisBoxes input:checked')].map((i) => i.value);
+    return ids.length ? ids : null;
   };
-  const visOf = () => { const v = $('tplVis').value; if (v === '__keep') return current && current.visibility; return v === '*' ? '*' : [v]; };
-  const showUpload = () => { const img = $('uploadTplImg'); const id = window.ZAD_UPLOAD_TPL; if (img && id) { img.alt = (rows.find((t) => t.id === id) || {}).title || ''; img.src = '/api/templates/' + encodeURIComponent(id) + '/file'; } };
+  const openId = async (id) => {
+    editing = id || '';
+    $('tplMsg').textContent = ''; $('tplBox').hidden = false;
+    if (!rows.some((t) => t.id === editing)) { fill({ title: '', visibility: '*', kind: 'upload', versions: [], fields: [] }); $('tplSave').hidden = true; $('tplArchive').hidden = true; $('tplNewLabel').hidden = true; $('tplPublish').hidden = true; $('tplDraft').hidden = true; return; }
+    $('tplSave').hidden = false;
+    try { fill(await call('/api/templates/' + encodeURIComponent(editing))); } catch (e) { $('tplMsg').textContent = e.message; }
+  };
+  const open = () => openId(hashId());
+  const showUpload = () => {
+    const img = $('uploadTplImg'); const id = window.ZAD_UPLOAD_TPL; const host = $('uploadTplFields');
+    if (!img || !id) return;
+    const row = rows.find((t) => t.id === id) || {};
+    img.alt = row.title || '';
+    img.src = '/api/templates/' + encodeURIComponent(id) + '/file';
+    const fields = (row.render && row.render.fields) || row.fields || [];
+    if (host) host.innerHTML = fields.map((f) => '<span class="tplfield" style="left:' + Number(f.x) + '%;top:' + Number(f.y) + '%;font-size:' + Number(f.size || 18) + 'px">' + esc(f.label) + '</span>').join('');
+  };
   const bind = () => {
     if (bind.done) return; bind.done = true;
     $('tplPencil').addEventListener('click', open);
     $('tplClose').addEventListener('click', () => { $('tplBox').hidden = true; });
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.tpl-pen');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      openId(b.dataset.tpl);
+    });
+    $('tplVisAll').addEventListener('change', () => { if ($('tplVisAll').checked) document.querySelectorAll('#tplVisBoxes input').forEach((i) => { i.checked = false; }); });
+    $('tplVisBoxes').addEventListener('change', () => { if (document.querySelector('#tplVisBoxes input:checked')) $('tplVisAll').checked = false; });
+    $('tplFields').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.tdel'); if (b) b.closest('.tf').remove(); });
+    $('tplAddField').addEventListener('click', () => {
+      $('tplFields').insertAdjacentHTML('beforeend', '<div class="tf"><input class="tl" maxlength="80" value="نص"><input class="tx" type="number" min="0" max="100" value="10"><input class="ty" type="number" min="0" max="100" value="10"><input class="ts" type="number" min="10" max="72" value="18"><button type="button" class="tdel">حذف</button></div>');
+    });
     $('tplSave').addEventListener('click', async () => {
-      const id = hashId();
-      try { await call('/api/templates/' + encodeURIComponent(id), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: $('tplName').value, visibility: visOf() }) }); $('tplBox').hidden = true; await load(); if (window.ZadAuth && ZadAuth.boot) location.reload(); }
+      const id = editing || hashId();
+      const visibility = visOf();
+      if (!visibility) { $('tplMsg').textContent = 'اختر الظهور'; return; }
+      if (current && current.id && !sameVis(visibility, current.visibility) && !confirm('تأكيد تغيير الظهور؟')) return;
+      try { await call('/api/templates/' + encodeURIComponent(id), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: $('tplName').value, visibility, fields: readFields() }) }); $('tplBox').hidden = true; await load(); if (window.ZadAuth && ZadAuth.boot) location.reload(); }
       catch (e) { $('tplMsg').textContent = e.message; }
     });
+    const setStatus = async (status) => {
+      const id = editing || hashId();
+      try { await call('/api/templates/' + encodeURIComponent(id) + '/publish', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status }) }); await load(); await openId(id); }
+      catch (e) { $('tplMsg').textContent = e.message; }
+    };
+    $('tplPublish').addEventListener('click', () => setStatus('published'));
+    $('tplDraft').addEventListener('click', () => setStatus('draft'));
     $('tplArchive').addEventListener('click', async () => {
       if (!confirm('أرشفة هذا القالب؟ تبقى النسخة ولا يُحذف الملف.')) return;
-      try { await call('/api/templates/' + encodeURIComponent(hashId()) + '/archive', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.hash = '#templates-hub'; await load(); }
+      try { await call('/api/templates/' + encodeURIComponent(editing || hashId()) + '/archive', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.hash = '#templates-hub'; await load(); }
       catch (e) { $('tplMsg').textContent = e.message; }
     });
     $('tplVers').addEventListener('click', async (e) => {
       const b = e.target.closest('button[data-ver]'); if (!b) return;
-      try { await call('/api/templates/' + encodeURIComponent(hashId()) + '/rollback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ versionId: Number(b.dataset.ver) }) }); await open(); }
+      try { await call('/api/templates/' + encodeURIComponent(editing || hashId()) + '/rollback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ versionId: Number(b.dataset.ver) }) }); await openId(editing || hashId()); }
       catch (err) { $('tplMsg').textContent = err.message; }
     });
     $('tplFile').addEventListener('change', async (e) => {
@@ -11520,13 +11611,19 @@ window.ZadTemplates = (() => {
         $('tplBox').hidden = true; await load(); location.hash = '#' + r.id;
       } catch (err) { $('tplMsg').textContent = err.message; }
     });
+    $('tplNewFile').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      const id = editing || hashId();
+      if (f.size > 5 * 1024 * 1024) { $('tplMsg').textContent = 'الحد 5MB'; return; }
+      try { await call('/api/templates/' + encodeURIComponent(id) + '/file', { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); await load(); await openId(id); }
+      catch (err) { $('tplMsg').textContent = err.message; }
+    });
   };
   return { canSee, sync() { bind(); sync(); }, showUpload, boot: load };
 })();
 window.ZadAuth=ZadAuth;window.addEventListener('hashchange',()=>{if(!ZadAuth.allowRoute())return;route();ZadAuth.afterRoute()});ZadChat.init();Promise.resolve(window.ZadTemplates && ZadTemplates.boot()).then(() => ZadAuth.boot(route));
 $('#onbCopy').onclick=async e=>{const b=e.currentTarget,t=$('#onbRaw').textContent.replace(/<\\\//g,'</');const ok=await copyText(t);
-  if(!ok){const r=document.createRange();r.selectNodeContents($('#onbDoc'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}
-  b.textContent=ok?'نُسخ البرومبت ✓':'حُدّد النص، انسخه يدويًا';setTimeout(()=>b.textContent='انسخ البرومبت',2000)};
+  b.textContent=ok?'نُسخ البرومبت ✓':'تعذّر النسخ';setTimeout(()=>b.textContent='انسخ البرومبت',2000)};
 
 apply();
 })();
