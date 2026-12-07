@@ -11,6 +11,7 @@ import { compressAll } from './kb.mjs';
 import { handleAdmin, readVisibility } from './admin.mjs';
 import { handleTemplates } from './templates.mjs';
 import { handleAudio } from './audio.mjs';
+import { handleLogos } from './logos.mjs';
 import { hasMediaGrant } from './authz.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
 
@@ -275,6 +276,25 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         header: (name) => { const v = req.headers[name]; return Array.isArray(v) ? v[0] : (v || ''); },
         readRaw: (max) => readRaw(req, max),
         readJson: async () => { const raw = await readBody(req, 65536); return raw ? JSON.parse(raw) : {}; },
+        json: (status, obj) => json(res, status, obj),
+        send: (status, body, type, extra) => send(res, status, body, type, extra)
+      });
+      return;
+    }
+
+    /* ART/161-هـ: مكتبة الشعارات — للموظف فقط وحسب ظهور كل شعار، وكل التحميلات من ألوان الشعار نفسه */
+    if (p === '/api/logos' || p.startsWith('/api/logos/')) {
+      const staff = await currentStaff(req, { fresh: true });
+      const origin = req.headers.origin || '';
+      const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
+        && req.headers['x-requested-with'] === 'zad';
+      await handleLogos(p, method, {
+        store, staff, sameOrigin,
+        contentType: req.headers['content-type'] || '',
+        query: url.searchParams,
+        header: (name) => { const v = req.headers[name]; return Array.isArray(v) ? v[0] : (v || ''); },
+        readRaw: (max) => readRaw(req, max),
+        readJson: async () => { const raw = await readBody(req, 16384); return raw ? JSON.parse(raw) : {}; },
         json: (status, obj) => json(res, status, obj),
         send: (status, body, type, extra) => send(res, status, body, type, extra)
       });

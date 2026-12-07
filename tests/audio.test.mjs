@@ -110,7 +110,7 @@ test('ظهور الصوتيات حسب القسم: الإعلام افتراضي
 
 test('الواجهة: أداة الصوتيات في أدوات الهوية والإعلام، وظهورها الافتراضي قسم الإعلام', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /\['#audio','صوتيات الهوية'\]\n  \];/);
+  assert.match(html, /\['#audio','صوتيات الهوية'\],?\n/);
   assert.match(html, /mediaTools: \['endcard','qr','audio'\]/);
   assert.match(html, /\['audio', 'صوتيات الهوية'\]\]\]/);
   assert.match(html, /<a href="#audio" data-v="audio" class="mtool">/);
@@ -151,7 +151,7 @@ test('الترحيل 009 على قاعدة فارغة وعلى قاعدة عند
     await migrate(pool);
     const names = (await pool.query('SELECT version FROM art_schema_migrations ORDER BY version')).rows.map((r) => r.version);
     assert.deepEqual(names, readdirSync(migDir).filter((f) => /^\d+_.+\.sql$/.test(f)).sort());
-    assert.equal(names.at(-1), '009_audio.sql');
+    assert.ok(names.includes('009_audio.sql'));
     await migrate(pool);
 
     /* قاعدة عند 008 ببيانات قائمة، ثم الترحيل يطبّق 009 وحده ولا يمسّ ما سبق */
@@ -166,7 +166,7 @@ test('الترحيل 009 على قاعدة فارغة وعلى قاعدة عند
     assert.equal((await pool.query("SELECT to_regclass('art_audio') AS t")).rows[0].t, null);
     await migrate(pool);
     const after = (await pool.query('SELECT version FROM art_schema_migrations ORDER BY version')).rows.map((r) => r.version);
-    assert.equal(after.at(-1), '009_audio.sql');
+    assert.ok(after.includes('009_audio.sql'));
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM art_template_versions')).rows[0].n, before);
     assert.ok(await store.findStaff(a.id));
 

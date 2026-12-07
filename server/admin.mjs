@@ -16,7 +16,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const VIS_TOOLS = [
   'cert', 'condo', 'welcome-back', 'newborn', 'prof-cert', 'endcard', 'qr',
   'about', 'lguide', 'colors', 'font', 'logo', 'icons', 'lgm', 'motion', 'mlib', 'counter', 'pptx', 'prompt',
-  'audio'
+  'audio', 'logos'
 ];
 
 /** صلاحيات الظهور: { أداة: '*' (كل الموظفين) | [معرّفات أقسام/إدارات] }. الأداة الغائبة تبقى على الإعداد الافتراضي. */
