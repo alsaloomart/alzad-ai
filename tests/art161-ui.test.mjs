@@ -85,7 +85,7 @@ test('نافذة القلم: المدمج للعنوان والظهور فقط،
   assert.match(mod, /JSON\.stringify\(\{ title, visibility \}\)/);
   assert.match(mod, /paintPagePen/);
   assert.match(mod, /paintJumpPens/);
-  assert.match(mod, /isBuiltin \? 'تحديد الظهور حسب القسم/);
+  assert.match(mod, /isBuiltin \? \(art \? 'حدّد الظهور حسب القسم/);
   assert.match(mod, /tplNewLabel'\)\.hidden = isNew \|\| d\.kind !== 'upload'/);
   assert.match(mod, /tplArchive'\)\.hidden = isNew \|\| d\.kind !== 'upload'/);
   assert.doesNotMatch(mod, /row\.kind !== 'upload'\)\) return/);
@@ -177,14 +177,26 @@ test('نافذة قلم القالب المرفوع: تعديل الصورة ظ�
   assert.equal(e.tplNameWrap.hidden, false, 'العنوان قابل للتعديل مع حفظ');
 });
 
-test('نافذة قلم القالب المدمج: ظهور فقط، ومعها زر رفع قالب جديد بصورة محدّثة', () => {
-  const e = runFill({ id: 'cert', kind: 'builtin', title: 'شهادة شكر وتقدير', visibility: '*', versions: [] });
-  assert.equal(e.tplNewLabel.hidden, true, 'لا استبدال لصورة المدمج');
-  assert.equal(e.tplPublish.hidden, true);
-  assert.equal(e.tplArchive.hidden, true);
-  assert.equal(e.tplSave.hidden, false);
-  assert.equal(e.tplBuiltinUp.hidden, false, 'طريق صريح لتحديث الصورة برفع قالب جديد');
-  assert.match(html, /id="tplBuiltinUpBtn"/);
+test('نافذة قلم القالب المدمج (T-44): تحديث التصميم في مكانه للقوالب ذات الصورة، ولا قالب «محدّث» جديد', () => {
+  globalThis.ZadArtwork = { supports: (id) => ['cert', 'condo', 'welcome-back', 'newborn'].includes(id) };
+  try {
+    const e = runFill({ id: 'cert', kind: 'builtin', title: 'شهادة شكر وتقدير', visibility: '*', versions: [] });
+    assert.equal(e.tplNewLabel.hidden, true, 'لا مسار رفع القالب المرفوع');
+    assert.equal(e.tplPublish.hidden, true);
+    assert.equal(e.tplArchive.hidden, true);
+    assert.equal(e.tplSave.hidden, false);
+    assert.equal(e.tplBuiltinUp.hidden, false, 'قسم «تصميم القالب» ظاهر');
+    assert.match(e.tplStatus.textContent, /في مكانه/);
+    const w = runFill({ id: 'wa-dp', kind: 'builtin', title: 'صورة واتساب', visibility: '*', versions: [] });
+    assert.equal(w.tplBuiltinUp.hidden, true, 'القالب المرسوم بالكود بلا تبديل صورة');
+    assert.match(w.tplStatus.textContent, /مرسوم بالكود/);
+  } finally { delete globalThis.ZadArtwork; }
+  assert.doesNotMatch(html, /id="tplBuiltinUpBtn"/, 'زر «رفع قالب جديد بصورة محدّثة» أزيل');
+  assert.doesNotMatch(html, /\(محدّث\)/);
+  assert.match(html, /id="tplArtFile"/);
+  assert.match(html, /id="tplArtRevert"/);
+  assert.match(html, /\/artwork\/revert/);
+  assert.match(html, /هل أنت متأكد من تحديث تصميم هذا القالب؟/);
 });
 
 test('رفع قالب جديد: نموذج الرفع ظاهر مع زر الحفظ، بلا تعديل ولا طريق المدمج', () => {
