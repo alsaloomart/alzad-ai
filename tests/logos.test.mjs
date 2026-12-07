@@ -5,7 +5,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import sharp from 'sharp';
 import {
   handleLogos, sanitizeSvg, recolorSvg, sniffLogo, prepareUpload, renderLogo, cleanColors, cleanGradient, cleanHex,
-  MAX_LOGO, MAX_COLORS, LOGO_DEFAULT_VISIBILITY, ZAD_LOGO_COLORS, ZAD_LOGO_GRADIENT
+  MAX_LOGO, MAX_COLORS, LOGO_DEFAULT_VISIBILITY, ZAD_LOGO_COLORS, ZAD_LOGO_GRADIENT,
+  MAX_SVG_TEXT, MAX_SVG_STYLE, MAX_SVG_LT
 } from '../server/logos.mjs';
 import { VIS_TOOLS } from '../server/admin.mjs';
 import { createPool, createStore, migrate } from '../server/db.mjs';
@@ -42,6 +43,52 @@ test('تعقيم SVG صارم: لا سكربت ولا أحداث ولا رواب
   ]) assert.throws(() => sanitizeSvg(bad), (e) => e.code === 'bad_svg', bad);
   const css = sanitizeSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>.cls-1{fill:#951a41;}</style><rect class="cls-1" width="10" height="10"/></svg>').svg;
   assert.match(css, /<style>\.cls-1\{fill:#951a41\}<\/style>/, 'أنماط إليستريتور البسيطة تبقى');
+});
+
+test('تعقيم SVG لا يتجمّد على مدخلات تضخّم التعبير النمطي، ويُرفض ما فاق سقف النص أو <style>', async () => {
+  assert.equal(MAX_SVG_TEXT, 1024 * 1024, 'سقف نص SVG: 1MB');
+  assert.equal(MAX_SVG_STYLE, 50 * 1024, 'سقف <style>: 50KB');
+  assert.equal(MAX_SVG_LT, 25000);
+  const budgetMs = 200;
+  const timed = (fn) => { const t0 = performance.now(); let err = null; try { fn(); } catch (e) { err = e; } return { ms: performance.now() - t0, err }; };
+  const wrap = (inner) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' + inner + '<rect width="10" height="10"/></svg>';
+
+  /* حمولة المراجع: تكرار <!DOCTYPE بلا > — كانت تستغرق ~41 ث عند 720KB */
+  const doctype720 = wrap('<rect width="1" height="1"/>') + '<!DOCTYPE'.repeat(Math.ceil((720 * 1024) / 9));
+  const d = timed(() => sanitizeSvg(doctype720));
+  assert.ok(d.ms < budgetMs, `DOCTYPE 720KB استغرق ${d.ms.toFixed(1)}ms`);
+  assert.equal(d.err && d.err.code, 'bad_svg');
+
+  /* حمولة المراجع: <style> بلا أقواس — كانت تستغرق ~15 ث عند 100KB وتُقبل */
+  const style100 = wrap('<style>' + 'A'.repeat(100 * 1024) + '</style>');
+  const s100 = timed(() => sanitizeSvg(style100));
+  assert.ok(s100.ms < budgetMs, `style 100KB استغرق ${s100.ms.toFixed(1)}ms`);
+  assert.equal(s100.err && s100.err.code, 'bad_svg');
+  assert.equal((await prepareUpload(Buffer.from(style100), 'image/svg+xml')).error, 'bad_svg');
+
+  /* عند سقف <style> تمامًا، بلا أقواس: يثبت أن تحليل CSS خطّي لا أن السقف وحده يمنع التجمد */
+  const styleAtCap = wrap('<style>' + 'A'.repeat(MAX_SVG_STYLE) + '</style>');
+  const sc = timed(() => sanitizeSvg(styleAtCap));
+  assert.ok(sc.ms < budgetMs, `style عند السقف استغرق ${sc.ms.toFixed(1)}ms`);
+
+  /* نص SVG أكبر من 1MB يُرفض قبل التحليل */
+  const huge = wrap('<!--' + 'x'.repeat(MAX_SVG_TEXT) + '-->');
+  assert.ok(huge.length > MAX_SVG_TEXT);
+  const h = timed(() => sanitizeSvg(huge));
+  assert.ok(h.ms < budgetMs, `نص أكبر من السقف استغرق ${h.ms.toFixed(1)}ms`);
+  assert.equal(h.err && h.err.code, 'too_large');
+  const up = await prepareUpload(Buffer.from(huge), 'image/svg+xml');
+  assert.equal(up.error, 'too_large');
+  assert.equal(up.status, 413);
+
+  /* <style> أكبر من 50KB ببايت واحد يُرفض */
+  const styleOver = wrap('<style>' + 'A'.repeat(MAX_SVG_STYLE + 1) + '</style>');
+  const so = timed(() => sanitizeSvg(styleOver));
+  assert.ok(so.ms < budgetMs, `style فوق السقف استغرق ${so.ms.toFixed(1)}ms`);
+  assert.equal(so.err && so.err.code, 'bad_svg');
+  const up2 = await prepareUpload(Buffer.from(styleOver), 'image/svg+xml');
+  assert.equal(up2.error, 'bad_svg');
+  assert.equal(up2.status, 400);
 });
 
 test('فحص النوع بالرأس: SVG وPNG وJPG فقط، ولا PDF', async () => {
@@ -182,10 +229,13 @@ test('كل شعار سجل مستقل، والرفع للمحرّر فقط، و�
   for (const l of s.logos) { assert.equal(l.visibility, '*'); assert.deepEqual(l.colors, ZAD_LOGO_COLORS); assert.deepEqual(l.gradient, ZAD_LOGO_GRADIENT); }
   assert.equal((await call(s, '/api/logos', 'GET', { staff: hr })).obj.logos.length, 2, 'الافتراضي كل الإدارات والموظفين');
 
-  const pad = (buf, n) => Buffer.concat([buf, Buffer.alloc(n - buf.length, 0x20)]);
-  const svgEdge = pad(Buffer.from(SVG), MAX_LOGO);
-  assert.equal((await call(s, '/api/logos', 'POST', { staff: media, raw: Buffer.concat([svgEdge, Buffer.from(' ')]), query: q('كبير') })).status, 413);
-  assert.equal((await call(s, '/api/logos', 'POST', { staff: media, raw: svgEdge, query: q('على الحد') })).status, 200, '10MB بالضبط مقبول');
+  const pad = (buf, n) => Buffer.concat([buf, Buffer.alloc(n - buf.length, 0)]);
+  const svgPadded = Buffer.concat([Buffer.from(SVG), Buffer.alloc(MAX_LOGO - Buffer.byteLength(SVG), 0x20)]);
+  assert.equal((await call(s, '/api/logos', 'POST', { staff: media, raw: svgPadded, query: q('svg كبير') })).status, 413, 'نص SVG فوق سقف 1MB يُرفض');
+  const jpgBase = await png('#fff', '').jpeg().toBuffer();
+  const jpgEdge = pad(jpgBase, MAX_LOGO);
+  assert.equal((await call(s, '/api/logos', 'POST', { staff: media, raw: Buffer.concat([jpgEdge, Buffer.from([1])]), type: 'image/jpeg', query: q('jpg كبير') })).status, 413);
+  assert.equal((await call(s, '/api/logos', 'POST', { staff: media, raw: jpgEdge, type: 'image/jpeg', query: q('على الحد') })).status, 200, '10MB بالضبط مقبول لـ JPG');
   const bigPng = Buffer.concat([await png('#fff', '').png().toBuffer(), Buffer.alloc(MAX_LOGO)]);
   assert.equal((await call(s, '/api/logos', 'POST', { staff: media, raw: bigPng, type: 'image/png', query: q('png كبير') })).status, 413);
   assert.equal((await call(s, '/api/logos', 'POST', { staff: media, raw: Buffer.from('%PDF-1.4'), type: 'application/pdf', query: q('pdf') })).obj.error, 'bad_type');

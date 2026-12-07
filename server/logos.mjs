@@ -2,6 +2,7 @@
  * مكتبة الشعارات (ART/161-هـ). كل شعار سجل مستقل له ظهوره وألوانه وتوقفات تدرّجه.
  * الصيغ: SVG وPNG وJPG فقط للرفع والتحميل، والحد 10MB لكل صيغة. الفحص بالرأس لا بالامتداد.
  * SVG يُعقَّم بقائمة سماح صارمة ويُعاد بناؤه قبل الحفظ، ولا يُقدَّم الملف الخام أبدًا.
+ * قبل التحليل يُرفض نص SVG فوق 1MB، ونص <style> فوق 50KB، وما زاد على 25000 علامة «<». المسح خطّي بلا تعابير نمطية تربيعية.
  * التلوين: SVG باستبدال التعبئة والخط، PNG بقناع الشفافية، JPG بقناع الإضاءة (الداكن رسم والفاتح خلفية).
  * الإصدارات تُضاف، والأرشفة لا تحذف البايتات.
  */
@@ -16,6 +17,12 @@ export const LOGO_DEFAULT_VISIBILITY = '*';
 export const MAX_COLORS = 16;
 export const MIN_STOPS = 2;
 export const MAX_STOPS = 8;
+/** سقف نص SVG قبل أي تحليل (الشعارات الحقيقية أصغر بكثير من حد الرفع 10MB). */
+export const MAX_SVG_TEXT = 1024 * 1024;
+/** سقف نص كل كتلة <style> ومجموعها قبل التحليل. */
+export const MAX_SVG_STYLE = 50 * 1024;
+/** سقف عدد علامات «<» قبل التحليل (أقرب من حد العناصر 20000 مع هامش للتعليقات والمهمل). */
+export const MAX_SVG_LT = 25000;
 /** ألوان الزاد المعتمدة للنص والهوية، ومعها الأبيض للخلفيات الداكنة. النحاسي للتدرج فقط. */
 export const ZAD_LOGO_COLORS = Object.freeze(['#951A41', '#E6B022', '#928888', '#4B4B4B', '#6D6B6C', '#383838', '#FFFFFF']);
 /** تدرّج الهوية الرسمي: linear-gradient(90deg, #951A41 45%, #C3663C 100%). */
@@ -92,9 +99,44 @@ export function sniffLogo(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 8) return null;
   if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  const head = buf.subarray(0, 8192).toString('latin1');
-  if (/^(?:\xEF\xBB\xBF)?\s*(?:<\?xml[^>]*\?>\s*)?(?:(?:<!--[\s\S]*?-->|<!DOCTYPE[^>]*>)\s*)*<svg[\s>]/i.test(head)) return 'image/svg+xml';
+  if (looksLikeSvg(buf.subarray(0, 8192).toString('latin1'))) return 'image/svg+xml';
   return null;
+}
+
+/** كشف SVG في أول 8KB بمسح خطّي: BOM ثم xml اختياري ثم تعليقات/DOCTYPE ثم <svg. */
+function looksLikeSvg(s) {
+  let i = 0;
+  if (s.charCodeAt(0) === 0xef && s.charCodeAt(1) === 0xbb && s.charCodeAt(2) === 0xbf) i = 3;
+  const isWs = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f' || c === '\v';
+  const skipWs = () => { while (i < s.length && isWs(s[i])) i += 1; };
+  const starts = (t) => s.slice(i, i + t.length).toLowerCase() === t;
+  skipWs();
+  if (starts('<?xml')) {
+    const end = s.indexOf('?>', i + 5);
+    if (end < 0) return false;
+    i = end + 2;
+    skipWs();
+  }
+  for (;;) {
+    skipWs();
+    if (starts('<!--')) {
+      const end = s.indexOf('-->', i + 4);
+      if (end < 0) return false;
+      i = end + 3;
+      continue;
+    }
+    if (starts('<!doctype')) {
+      const end = s.indexOf('>', i + 9);
+      if (end < 0) return false;
+      i = end + 1;
+      continue;
+    }
+    break;
+  }
+  skipWs();
+  if (!starts('<svg')) return false;
+  const c = s[i + 4];
+  return c === undefined || isWs(c) || c === '>';
 }
 
 /* ───────── تعقيم SVG ───────── */
@@ -123,7 +165,46 @@ const ID_RE = /^[A-Za-z_][\w.-]{0,80}$/;
 const MAX_NODES = 20000, MAX_DEPTH = 64;
 const SVG_NS = 'http://www.w3.org/2000/svg', XLINK_NS = 'http://www.w3.org/1999/xlink';
 
-class SvgError extends Error { constructor(m) { super(m); this.code = 'bad_svg'; } }
+class SvgError extends Error { constructor(m, code = 'bad_svg') { super(m); this.code = code; } }
+
+/** يرفض ENTITY أو DOCTYPE بمجموعة داخلية بمسح خطّي (موضع [ قبل >). */
+function hasHostileDoctype(src) {
+  const lower = src.toLowerCase();
+  if (lower.includes('<!entity')) return true;
+  let i = 0;
+  while ((i = lower.indexOf('<!doctype', i)) !== -1) {
+    const open = lower.indexOf('[', i + 9);
+    const close = lower.indexOf('>', i + 9);
+    if (open !== -1 && (close === -1 || open < close)) return true;
+    if (close === -1) return false;
+    i = close + 1;
+  }
+  return false;
+}
+
+/** سقوف رخيصة قبل التحليل: طول النص، وعدد «<»، ونص <style>. */
+function preflightSvg(src) {
+  if (src.length > MAX_SVG_TEXT) throw new SvgError('too_large', 'too_large');
+  let lt = 0;
+  for (let i = 0; i < src.length; i += 1) if (src[i] === '<') lt += 1;
+  if (lt > MAX_SVG_LT) throw new SvgError('too_complex');
+  const lower = src.toLowerCase();
+  let i = 0, styles = 0;
+  while ((i = lower.indexOf('<style', i)) !== -1) {
+    const b = lower[i + 6];
+    if (b && b !== '>' && b !== '/' && b !== ' ' && b !== '\t' && b !== '\n' && b !== '\r' && b !== '\f') { i += 6; continue; }
+    const gt = lower.indexOf('>', i + 6);
+    if (gt < 0) break;
+    let k = gt - 1;
+    while (k > i && (src[k] === ' ' || src[k] === '\t' || src[k] === '\n' || src[k] === '\r')) k -= 1;
+    if (src[k] === '/') { i = gt + 1; continue; }
+    const end = lower.indexOf('</style', gt + 1);
+    const len = (end < 0 ? src.length : end) - (gt + 1);
+    styles += len;
+    if (len > MAX_SVG_STYLE || styles > MAX_SVG_STYLE) throw new SvgError('too_complex');
+    i = end < 0 ? src.length : end + 7;
+  }
+}
 
 function decodeEntities(s) {
   return s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|amp|lt|gt|quot|apos);/gi, (m, e) => {
@@ -159,21 +240,39 @@ function cleanDecls(text) {
   return out;
 }
 
-/** CSS داخل <style>: قواعد بسيطة فقط (محدِّد { خصائص }). أي قاعدة @ أو هروب يُسقط الكتلة كلها. */
-function cleanCss(css) {
-  const t = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  if (/[@\\<]/.test(t) || !safeValue(t.replace(/[{}]/g, ';'))) return null;
-  const rules = [];
-  const re = /([^{}]+)\{([^{}]*)\}/g;
-  let m, used = 0;
-  while ((m = re.exec(t))) {
-    used += m[0].length;
-    const sel = m[1].trim();
-    if (!/^[\w\s.#,:>*-]{1,200}$/.test(sel)) continue;
-    const decls = cleanDecls(m[2]);
-    if (decls.length) rules.push({ sel, decls });
+function stripCssComments(css) {
+  let out = '', i = 0;
+  while (i < css.length) {
+    const start = css.indexOf('/*', i);
+    if (start < 0) { out += css.slice(i); break; }
+    out += css.slice(i, start);
+    const end = css.indexOf('*/', start + 2);
+    if (end < 0) break;
+    i = end + 2;
   }
-  if (t.replace(/([^{}]+)\{([^{}]*)\}/g, '').trim()) return null;
+  return out;
+}
+
+/** CSS داخل <style>: قواعد بسيطة فقط (محدِّد { خصائص }) بتقسيم خطّي على { }. أي قاعدة @ أو هروب يُسقط الكتلة كلها. */
+function cleanCss(css) {
+  const t = stripCssComments(css);
+  if (t.includes('@') || t.includes('\\') || t.includes('<') || !safeValue(t.replace(/[{}]/g, ';'))) return null;
+  const rules = [];
+  let i = 0;
+  while (i < t.length) {
+    while (i < t.length && (t[i] === ' ' || t[i] === '\t' || t[i] === '\n' || t[i] === '\r' || t[i] === '\f')) i += 1;
+    if (i >= t.length) break;
+    const open = t.indexOf('{', i);
+    if (open < 0) return t.slice(i).trim() ? null : rules;
+    const close = t.indexOf('}', open + 1);
+    if (close < 0 || t.slice(open + 1, close).includes('{')) return null;
+    const sel = t.slice(i, open).trim();
+    if (/^[\w\s.#,:>*-]{1,200}$/.test(sel)) {
+      const decls = cleanDecls(t.slice(open + 1, close));
+      if (decls.length) rules.push({ sel, decls });
+    }
+    i = close + 1;
+  }
   return rules;
 }
 
@@ -185,8 +284,9 @@ function cleanCss(css) {
 export function parseSvg(input) {
   const src = typeof input === 'string' ? input : svgText(input);
   if (src == null) throw new SvgError('encoding');
-  /* DOCTYPE بسيط (كما يصدّره إليستريتور) يُسقط؛ أي تعريف كيانات أو مجموعة داخلية يُرفض. */
-  if (/<!ENTITY|<!DOCTYPE[^>]*\[/i.test(src)) throw new SvgError('doctype');
+  preflightSvg(src);
+  /* DOCTYPE بسيط (كما يصدّره إليستريتور) يُسقط؛ أي تعريف كيانات أو مجموعة داخلية يُرفض. المسح خطّي. */
+  if (hasHostileDoctype(src)) throw new SvgError('doctype');
   const root = { name: '#root', attrs: [], kids: [] };
   const stack = [root];
   let i = 0, skip = 0, nodes = 0;
@@ -469,7 +569,7 @@ export async function prepareUpload(buf, declared) {
   if (!mime) return { error: 'bad_type', status: 400 };
   if (mime === 'image/svg+xml') {
     let s;
-    try { s = sanitizeSvg(buf); } catch { return { error: 'bad_svg', status: 400 }; }
+    try { s = sanitizeSvg(buf); } catch (e) { return e && e.code === 'too_large' ? { error: 'too_large', status: 413 } : { error: 'bad_svg', status: 400 }; }
     const content = Buffer.from(s.svg);
     if (content.length > MAX_LOGO) return { error: 'too_large', status: 413 };
     try { await sharp(content, { limitInputPixels: PIXEL_LIMIT }).resize(64, 64, { fit: 'inside' }).png().toBuffer(); } catch { return { error: 'bad_svg', status: 400 }; }
