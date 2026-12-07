@@ -98,6 +98,16 @@ function audioRow(r) {
   };
 }
 
+function logoRow(r) {
+  return {
+    id: r.id, title: r.title, visibility: r.visibility, colors: r.colors, gradient: r.gradient,
+    versionId: r.current_version_id == null ? null : Number(r.current_version_id),
+    archivedAt: r.archived_at ? ms(r.archived_at) : null, updatedAt: r.updated_at ? ms(r.updated_at) : null,
+    byteSize: r.byte_size == null ? null : Number(r.byte_size), mime: r.mime || null,
+    width: r.width == null ? null : Number(r.width), height: r.height == null ? null : Number(r.height), analysis: r.analysis || {}
+  };
+}
+
 async function writeAudit(q, actor, action, target, detail) {
   await q.query(
     `INSERT INTO art_audit_events (actor_id, actor_email, action, target, detail)
@@ -572,6 +582,95 @@ export function createStore(pool) {
         const r = await client.query('UPDATE art_audio SET archived_at = now(), updated_at = now() WHERE id = $1 AND archived_at IS NULL', [id]);
         if (!r.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
         await writeAudit(client, actor, 'audio.archive', id, {});
+        await client.query('COMMIT');
+        return { ok: true, archived: true };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    /* ART/161-هـ: مكتبة الشعارات. كل شعار سجل مستقل، والإصدارات تُضاف، والأرشفة تخفي ولا تحذف البايتات. */
+    async listLogoRows() {
+      const r = await pool.query(
+        `SELECT l.id, l.title, l.visibility, l.colors, l.gradient, l.current_version_id, l.archived_at, l.updated_at,
+                v.byte_size, v.mime, v.width, v.height, v.analysis
+         FROM art_logos l LEFT JOIN art_logo_versions v ON v.id = l.current_version_id
+         ORDER BY l.title LIMIT 500`);
+      return r.rows.map(logoRow);
+    },
+    async getLogoRow(id) {
+      const r = await pool.query(
+        `SELECT l.id, l.title, l.visibility, l.colors, l.gradient, l.current_version_id, l.archived_at, l.updated_at,
+                v.byte_size, v.mime, v.width, v.height, v.analysis
+         FROM art_logos l LEFT JOIN art_logo_versions v ON v.id = l.current_version_id
+         WHERE l.id = $1`, [id]);
+      return r.rowCount ? logoRow(r.rows[0]) : null;
+    },
+    async getLogoFile(versionId) {
+      const r = await pool.query('SELECT mime, content, analysis FROM art_logo_versions WHERE id = $1', [versionId]);
+      return r.rowCount ? { mime: r.rows[0].mime, content: r.rows[0].content, analysis: r.rows[0].analysis || {} } : null;
+    },
+    async createLogo({ id, title, visibility, colors, gradient, mime, byteSize, width, height, analysis, content, actor = null }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('INSERT INTO art_logos (id, title, visibility, colors, gradient) VALUES ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb)',
+          [id, title, JSON.stringify(visibility), JSON.stringify(colors), JSON.stringify(gradient)]);
+        const ins = await client.query(
+          `INSERT INTO art_logo_versions (logo_id, mime, byte_size, width, height, analysis, content, created_by) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8) RETURNING id`,
+          [id, mime, byteSize, width || null, height || null, JSON.stringify(analysis || {}), content, actor && actor.id ? actor.id : null]);
+        const versionId = Number(ins.rows[0].id);
+        await client.query('UPDATE art_logos SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, versionId]);
+        await writeAudit(client, actor, 'logo.upload', id, { versionId, title, visibility, mime, byteSize });
+        await client.query('COMMIT');
+        return { ok: true, id, versionId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async addLogoVersion({ logoId, mime, byteSize, width, height, analysis, content, actor = null }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT archived_at FROM art_logos WHERE id = $1 FOR UPDATE', [logoId]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const ins = await client.query(
+          `INSERT INTO art_logo_versions (logo_id, mime, byte_size, width, height, analysis, content, created_by) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8) RETURNING id`,
+          [logoId, mime, byteSize, width || null, height || null, JSON.stringify(analysis || {}), content, actor && actor.id ? actor.id : null]);
+        const versionId = Number(ins.rows[0].id);
+        await client.query('UPDATE art_logos SET current_version_id = $2, updated_at = now() WHERE id = $1', [logoId, versionId]);
+        await writeAudit(client, actor, 'logo.version', logoId, { versionId, mime, byteSize });
+        await client.query('COMMIT');
+        return { ok: true, id: logoId, versionId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async updateLogo({ id, title, visibility, colors, gradient, actor = null }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const r = await client.query(
+          `UPDATE art_logos SET title = $2, visibility = $3::jsonb, colors = $4::jsonb, gradient = $5::jsonb, updated_at = now() WHERE id = $1 AND archived_at IS NULL`,
+          [id, title, JSON.stringify(visibility), JSON.stringify(colors), JSON.stringify(gradient)]);
+        if (!r.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        await writeAudit(client, actor, 'logo.update', id, { title, visibility, colors, gradient });
+        await client.query('COMMIT');
+        return { ok: true, id };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async archiveLogo(id, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const r = await client.query('UPDATE art_logos SET archived_at = now(), updated_at = now() WHERE id = $1 AND archived_at IS NULL', [id]);
+        if (!r.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        await writeAudit(client, actor, 'logo.archive', id, {});
         await client.query('COMMIT');
         return { ok: true, archived: true };
       } catch (e) {
