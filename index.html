@@ -3259,6 +3259,8 @@ body.tpl-open{overflow:hidden}
     <div class="cestage"><canvas id="ceCv" width="3508" height="2480" aria-label="معاينة الشهادة"></canvas><p class="cewarn" id="ceWarn" hidden>النص طويل ويتجاوز المساحة المخصصة. صغّر حجم الخط أو اختصر النص.</p></div>
     <div class="cectl">
       <div class="seg" id="ceG" role="radiogroup" aria-label="صيغة النص"><button data-g="m" role="radio" aria-pressed="true" aria-checked="true">رجالي</button><button data-g="f" role="radio" aria-pressed="false" aria-checked="false">نسائي</button></div>
+      <label class="mlf"><span>المقدمة</span><input type="text" id="ceIntro" maxlength="200" value="تتقدم إدارة جمعية الزاد بخالص الشكر والتقدير لـ"></label>
+      <div class="tcol"><span class="cpl">لون المقدمة</span><div class="cdots" id="ceCI" role="radiogroup" aria-label="لون المقدمة"></div></div>
       <label class="mlf"><span>الاسم</span><input type="text" id="ceName" value="أ.فهد بن صالح السلوم"></label>
       <div class="cesz"><span>حجم الاسم <b id="ceNameV">104</b></span><button class="btn" data-t="name" data-d="-6" aria-label="تصغير الاسم">−</button><button class="btn" data-t="name" data-d="6" aria-label="تكبير الاسم">+</button></div>
       <label class="mlf"><span>سبب الشكر (نص نموذجي، اكتب سببك)</span><textarea id="ceP1" rows="3"></textarea></label>
@@ -5519,7 +5521,41 @@ const ZadTextFX=(()=>{
   return{WEIGHTS,load,weightField,panel,alignBar,sizeStepper,alignState,boxOf,glyphLeft,drawAlignedLines,textHit,focusField,bindCanvasHit,normAlign,nudgeStore,nudgeRow,bindNudge,lhGroup,bindLineHeight}})();
 window.ZadTextFX=ZadTextFX;
 
-const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.body))};const BG='assets/cert-bg.jpg';let bg=null,started=false,rows=[];
+/* ART/161-ج: ألوان الزاد المعتمدة للنص، كما في صفحة «ألوان الزاد» (الأساسية والمساندة). */
+const zadBrandColors=[
+  {hex:'#951A41',name:'عنابي'},
+  {hex:'#E6B022',name:'ذهبي'},
+  {hex:'#928888',name:'رمادي'},
+  {hex:'#4B4B4B',name:'نص أساسي'},
+  {hex:'#6D6B6C',name:'نص ثانوي'},
+  {hex:'#383838',name:'رصاصي غامق'}
+];
+const zadBrandColor=(v,fallback)=>{
+  const want=String(v==null?'':v).trim().toUpperCase();
+  const hex=want.charAt(0)==='#'?want:'#'+want;
+  const hit=zadBrandColors.find(c=>c.hex.toUpperCase()===hex);
+  const fb=fallback==null?'#E6B022':fallback;
+  if(hit)return hit.hex;
+  const fbHit=zadBrandColors.find(c=>c.hex.toUpperCase()===String(fb).trim().toUpperCase());
+  return fbHit?fbHit.hex:zadBrandColors[1].hex;
+};
+/* مواضع حقول الشهادة: المقدمة قبل الاسم. إن خلت المقدمة بقي موضع الاسم كما كان (TOP). */
+const certStackYs=(d,Z,top)=>{
+  const intro=String(d&&d.intro||'').trim();
+  const introSize=Z&&Z.body||72, nameSize=Z&&Z.name||104;
+  const introLh=introSize*1.22, introLines=Math.max(1,Number(d&&d.introLines)||1);
+  let y0=top;
+  const out={};
+  if(intro){
+    out.intro=y0+introSize*.62;
+    y0=out.intro+(introLines-1)*introLh+introSize*.66;
+  }
+  out.name=y0+nameSize*.62;
+  return out;
+};
+const certIntroDefault='تتقدم إدارة جمعية الزاد بخالص الشكر والتقدير لـ';
+
+const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022'};const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.body));$$('#ceCI .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.intro))};const BG='assets/cert-bg.jpg';let bg=null,started=false,rows=[];
   const TXT={m:['تقديرًا لعطائه المتميز، وجهوده المخلصة، وإسهامه الفاعل في إنجاح أعمال الجمعية وبرامجها.',
       'إن ما قدمه من التزام وتعاون محل تقدير واعتزاز، ونسأل الله أن يجعل جهوده في ميزان حسناته، وأن يبارك في عطائه، ويكتب له مزيدًا من التوفيق والنجاح.'],
     f:['تقديرًا لعطائها المتميز، وجهودها المخلصة، وإسهامها الفاعل في إنجاح أعمال الجمعية وبرامجها.',
@@ -5541,14 +5577,26 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('
   let hits=[];
   const ND=ZadTextFX.nudgeStore(()=>draw());
   function render(x,d,noBg){if(!noBg)x.drawImage(bg,0,0,3508,2480);x.direction='rtl';x.textBaseline='middle';
-    const st=al(),name=(d.name||'').trim(),fields=[{id:'ceP1',t:d.p1},{id:'ceP2',t:d.p2},{id:'ceP3',t:d.p3}].filter(f=>f.t&&f.t.trim());
-    x.font=`400 ${Z.name}px ${FONT}`;const widths=name?[x.measureText(name).width]:[];
+    const st=al(),intro=(d.intro||'').trim(),name=(d.name||'').trim(),fields=[{id:'ceP1',t:d.p1},{id:'ceP2',t:d.p2},{id:'ceP3',t:d.p3}].filter(f=>f.t&&f.t.trim());
+    const introSize=Z.body;
+    x.font=`400 ${introSize}px ${FONT}`;const introLines=intro?wrap(x,intro,R-L):[];
+    const widths=[];introLines.forEach(w=>widths.push(x.measureText(w.join(' ')).width));
+    x.font=`400 ${Z.name}px ${FONT}`;if(name)widths.push(x.measureText(name).width);
     x.font=`${bw()} ${Z.body}px ${FONT}`;const wrapped=fields.map(f=>wrap(x,f.t,R-L));
     wrapped.forEach(ls=>ls.forEach(w=>widths.push(x.measureText(w.join(' ')).width)));
     const box=ZadTextFX.boxOf(L,R,[],widths,st),B={L:box.left,R:box.right};
     const next=[];
+    const stack=certStackYs({intro,name,introLines:introLines.length||1},Z,TOP);
+    if(introLines.length){
+      const iOff=ND.get('ceIntro'),introLh=introSize*1.22,iy0=stack.intro+iOff.dy,Bj={L:B.L+iOff.dx,R:B.R+iOff.dx};
+      x.fillStyle=zadBrandColor(TC.intro,'#E6B022');x.font=`400 ${introSize}px ${FONT}`;
+      const ws=introLines.map(w=>x.measureText(w.join(' ')).width);
+      introLines.forEach((w,i)=>drawLine(x,w,iy0+i*introLh,i<introLines.length-1,Bj,st));
+      const hb=ZadTextFX.boxOf(Bj.L,Bj.R,[],ws,st),mw=Math.max(0,...ws);
+      next.push(Object.assign(ZadTextFX.textHit(hb,mw,iy0,introSize,{lines:introLines.length,lineH:introLh,baseline:'middle'}),{inputId:'ceIntro'}));
+    }
     const nOff=ND.get('ceName');
-    x.fillStyle=TC.name;x.font=`400 ${Z.name}px ${FONT}`;const ny0=TOP+Z.name*.62,ny=ny0+nOff.dy;
+    x.fillStyle=TC.name;x.font=`400 ${Z.name}px ${FONT}`;const ny0=stack.name,ny=ny0+nOff.dy;
     if(name){const nb=ZadTextFX.boxOf(B.L+nOff.dx,B.R+nOff.dx,[name],[x.measureText(name).width],st);x.textAlign=nb.align;x.fillText(name,nb.x,ny);const nw=x.measureText(name).width;next.push(Object.assign(ZadTextFX.textHit(nb,nw,ny,Z.name,{baseline:'middle'}),{inputId:'ceName'}))}
     x.fillStyle=TC.body;x.font=`${bw()} ${Z.body}px ${FONT}`;const lh=Z.body*Z.lh*(TX&&TX.lhScale?TX.lhScale():1);let y=ny0+Z.name*.66+Z.body*.85;
     wrapped.forEach((ls,j)=>{const off=ND.get(fields[j].id),Bj={L:B.L+off.dx,R:B.R+off.dx},y0=y+off.dy,ws=ls.map(w=>x.measureText(w.join(' ')).width),mw=Math.max(0,...ws);
@@ -5558,7 +5606,7 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('
       y+=lh*.55});
     if(x.canvas&&x.canvas.id==='ceCv')hits=next;
     return y-lh*.55-lh/2<LIMIT}
-  const formData=()=>({name:$('#ceName').value,p1:$('#ceP1').value,p2:$('#ceP2').value,p3:$('#ceP3').value});
+  const formData=()=>({intro:$('#ceIntro').value,name:$('#ceName').value,p1:$('#ceP1').value,p2:$('#ceP2').value,p3:$('#ceP3').value});
   async function draw(){await ready();const fit=render($('#ceCv').getContext('2d'),formData());$('#ceWarn').hidden=fit;
     $('#ceNameV').textContent=Z.name;$('#ceBodyV').textContent=Z.body;$('#ceLhV').textContent=Z.lh.toFixed(2);if(rows.length)checkRows()}
   function setG(v){const p1=$('#ceP1');if(!p1.value.trim()||p1.value===TXT.m[0]||p1.value===TXT.f[0])p1.value=TXT[v][0];g=v;$('#ceP2').value=TXT[g][1];$$('#ceG button').forEach(b=>{const on=b.dataset.g===g;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});draw()}
@@ -5580,7 +5628,7 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('
     for(let i=start;i<table.length;i++){const r=table[i]||[],name=String(r[ci.n]??'').trim();if(!name)continue;
       out.push({name,g:gOf(ci.g>=0?String(r[ci.g]??''):'',name),reason:ci.r>=0?String(r[ci.r]??'').trim():''})}return out}
   function parsePaste(t){return rowsFrom(t.split(/\r?\n/).map(l=>l.includes('\t')?l.split('\t'):l.split(/\s*[|؛]\s*/)))}
-  const dataOf=r=>{const p1=$('#ceP1').value,generic=p1===TXT.m[0]||p1===TXT.f[0];return{name:r.name,p1:r.reason||(generic?TXT[r.g][0]:p1),p2:TXT[r.g][1],p3:$('#ceP3').value}};
+  const dataOf=r=>{const p1=$('#ceP1').value,generic=p1===TXT.m[0]||p1===TXT.f[0];return{intro:$('#ceIntro').value,name:r.name,p1:r.reason||(generic?TXT[r.g][0]:p1),p2:TXT[r.g][1],p3:$('#ceP3').value}};
   let probe=null;
   function checkRows(){if(!probe){probe=document.createElement('canvas');probe.width=3508;probe.height=2480}const x=probe.getContext('2d');rows.forEach(r=>r.fit=render(x,dataOf(r),true));list()}
   function list(){const box=$('#bkList');box.innerHTML='';const bad=rows.filter(r=>!r.fit).length;
@@ -5618,14 +5666,17 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('
   function init(){if(started)return;started=true;$('#ceP3').value='معًا نصنع أثرًا في المجتمع.';
     const bodyRow=$('#ceBodyV').closest('.cesz');if(bodyRow)bodyRow.hidden=true;
     const lhRow=$('#ceLhV').closest('.cesz');if(lhRow)lhRow.hidden=true;
-    [['ceName','ceName'],['ceP1','ceP1'],['ceP2','ceP2'],['ceP3','ceP3']].forEach(([id,k])=>ZadTextFX.bindNudge(id,ND,k));
+    [['ceIntro','ceIntro'],['ceName','ceName'],['ceP1','ceP1'],['ceP2','ceP2'],['ceP3','ceP3']].forEach(([id,k])=>ZadTextFX.bindNudge(id,ND,k));
     TX=ZadTextFX.panel({def:400,align:'right',nudge:ND,before:$('#ceLhV').closest('.cesz'),onChange:()=>{if(TX)Z.body=Math.round(DEF.body*TX.size()/100);draw()},onReset:()=>{Z.body=DEF.body}});
     ['ceP1','ceP2'].forEach(id=>ZadTextFX.bindLineHeight(id,TX.lhGroup));ZadTextFX.bindCanvasHit($('#ceCv'),()=>hits);setG('m');
     $$('#ceG button').forEach(b=>b.onclick=()=>setG(b.dataset.g));
-    ['#ceName','#ceP1','#ceP3'].forEach(id=>$(id).addEventListener('input',draw));
+    ['#ceIntro','#ceName','#ceP1','#ceP3'].forEach(id=>$(id).addEventListener('input',draw));
     $$('.cesz .btn').forEach(b=>b.onclick=()=>{const t=b.dataset.t,d=+b.dataset.d;if(t==='lh')Z.lh=Math.min(2,Math.max(1.1,+(Z.lh+d).toFixed(2)));else Z[t]=Math.min(t==='name'?160:96,Math.max(t==='name'?60:36,Z[t]+d));draw()});
-    $('#ceReset').onclick=()=>{Z=Object.assign({},DEF);TX&&TX.reset();TC.name='#951A41';TC.body='#928888';tcSync();draw()};
-    $$('#ceCN .cdot').forEach(d=>d.onclick=()=>{TC.name=d.dataset.c;tcSync();draw()});$$('#ceCB .cdot').forEach(d=>d.onclick=()=>{TC.body=d.dataset.c;tcSync();draw()});
+    $('#ceReset').onclick=()=>{Z=Object.assign({},DEF);TX&&TX.reset();TC.name='#951A41';TC.body='#928888';TC.intro='#E6B022';tcSync();draw()};
+    const paintIntroColors=()=>{const box=$('#ceCI');if(!box||box.dataset.ready)return;box.dataset.ready='1';
+      box.innerHTML=zadBrandColors.map(c=>'<button type="button" class="cdot sm" data-c="'+c.hex+'" role="radio" aria-checked="'+(c.hex==='#E6B022'?'true':'false')+'"><i style="background:'+c.hex+'"></i><span>'+c.name+'</span></button>').join('');};
+    paintIntroColors();
+    $$('#ceCN .cdot').forEach(d=>d.onclick=()=>{TC.name=d.dataset.c;tcSync();draw()});$$('#ceCB .cdot').forEach(d=>d.onclick=()=>{TC.body=d.dataset.c;tcSync();draw()});$$('#ceCI .cdot').forEach(d=>d.onclick=()=>{TC.intro=zadBrandColor(d.dataset.c,'#E6B022');tcSync();draw()});
     $('#cePng').onclick=e=>saveOne(e.currentTarget,'png');$('#cePdf').onclick=e=>saveOne(e.currentTarget,'pdf');
     $('#bkFile').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''};
     $('#bkApply').onclick=()=>setRows(parsePaste($('#bkPaste').value));
