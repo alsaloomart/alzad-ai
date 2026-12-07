@@ -16,7 +16,7 @@ export class AuthConfigError extends Error {
 }
 
 export function loadConfig(env = process.env) {
-  if (env.MUWAHID_ENABLED === 'true' && env.ENTRA_ENABLED === 'true') throw new AuthConfigError('both_providers');
+  /* ART/164: موحّد وإنترَا يعملان معًا. إنترَا هو الدخول الكلاسيكي، وموحّد على مسارات /auth/muwahid/*. */
   const production = env.NODE_ENV === 'production';
   const cookieSecure = env.COOKIE_SECURE === 'true' ? true : env.COOKIE_SECURE === 'false' ? false : production;
   const cfg = {
@@ -82,12 +82,14 @@ export function parseMuwahidEnv(env, base) {
     return u;
   };
   const r = https(redirectUri), s = https(startUrl), a = https(resource);
-  if (r.pathname !== '/auth/callback' || s.pathname !== '/auth/start' || r.origin !== s.origin) fail();
+  if (r.pathname !== '/auth/muwahid/callback' || s.pathname !== '/auth/muwahid/start' || r.origin !== s.origin) fail();
   if (a.origin !== MUWAHID_PORTAL_ORIGIN || a.pathname.length < 2) fail();
   return {
     environment, clientId, appId, issuer: MUWAHID_ISSUER, resource, redirectUri, startUrl, kid, privateKeyPem, sealSecret,
     appOrigin: r.origin,
-    requestEmailScope: env.MUWAHID_REQUEST_EMAIL_SCOPE === 'true',
+    /* نطاق email مطلوب افتراضيًا (يُطفأ بـ false). MUWAHID_TRUST_EMAIL افتراضيه مفعّل، وfalse وحده يطفئه كليًا. */
+    requestEmailScope: String(env.MUWAHID_REQUEST_EMAIL_SCOPE || '').trim().toLowerCase() !== 'false',
+    trustEmail: String(env.MUWAHID_TRUST_EMAIL || '').trim().toLowerCase() !== 'false',
     authorizationEndpoint: MUWAHID_ISSUER + '/auth',
     tokenEndpoint: MUWAHID_ISSUER + '/token',
     jwksUri: MUWAHID_ISSUER + '/jwks',

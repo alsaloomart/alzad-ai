@@ -26,9 +26,9 @@ function token({ header = {}, payload = {}, key = portal.privateKey, alg = 'RSA-
 const verifyOpts = (idToken, o = {}) => ({ idToken, keys, clientId: CLIENT, nonceHash: M.sha256Hex(NONCE), accessToken: ACCESS, code: CODE, nowSec: NOW, ...o });
 const rejects = (idToken, code, o) => assert.throws(() => M.verifyIdToken(verifyOpts(idToken, o)), (e) => e instanceof M.MuwahidError && (!code || e.code === code));
 
-test('id_token صالح يُقبل ويعيد بريداً موثّقاً مطبّعاً', () => {
+test('id_token صالح يُقبل ويعيد بريداً مطبّعاً مع حالة التوثيق', () => {
   const r = M.verifyIdToken(verifyOpts(token({ payload: { email: ' A@B.co ' } })));
-  assert.deepEqual(r, { iss: MUWAHID_ISSUER, sub: 'sub-1', verifiedEmail: 'a@b.co' });
+  assert.deepEqual(r, { iss: MUWAHID_ISSUER, sub: 'sub-1', email: 'a@b.co', emailVerified: true, synthetic: false, name: null });
 });
 test('id_token: nonce مفقود أو خاطئ أو فارغ يُرفض', () => {
   rejects(token({ payload: { nonce: undefined } }), 'BAD_NONCE');
@@ -56,15 +56,43 @@ test('id_token: الأزمنة وat_hash وc_hash', () => {
   rejects(token({ payload: { c_hash: 'AAAA' } }), 'BAD_C_HASH');
   assert.ok(M.verifyIdToken(verifyOpts(token({ payload: { at_hash: M.oidcHalfHash(ACCESS), c_hash: M.oidcHalfHash(CODE) } }))));
 });
-test('البريد غير الموثّق لا يُعاد', () => {
-  assert.equal(M.verifyIdToken(verifyOpts(token({ payload: { email_verified: false } }))).verifiedEmail, null);
-  assert.equal(M.verifyIdToken(verifyOpts(token({ payload: { email_verified: undefined } }))).verifiedEmail, null);
+test('ART/164: غياب email_verified (حال موحّد الحي) لا يُسقط البريد، وfalse الصريح يُسجَّل', () => {
+  const live = M.verifyIdToken(verifyOpts(token({ payload: { email_verified: undefined } })));
+  assert.equal(live.email, 'a@b.co'); assert.equal(live.emailVerified, null);
+  assert.equal(M.verifyIdToken(verifyOpts(token({ payload: { email_verified: false } }))).emailVerified, false);
+  assert.equal(M.verifyIdToken(verifyOpts(token({ payload: { email_verified: 'TRUE' } }))).emailVerified, true);
+});
+test('ART/164: ادعاءات email_source/email_synthetic/muwahid_login_alias مقبولة، وغيرها يُرفض', () => {
+  const r = M.verifyIdToken(verifyOpts(token({ payload: { email_synthetic: true, email_source: 'synthetic', muwahid_login_alias: 'x', name: '  اسم   تجريبي ' } })));
+  assert.equal(r.synthetic, true); assert.equal(r.name, 'اسم تجريبي');
+  rejects(token({ payload: { unknown_claim: 1 } }), 'BAD_CLAIM');
+});
+test('ART/164: الحساب السريع quick-… اصطناعي حتى بلا علم، على أي نطاق', () => {
+  const local = 'quick-' + 'a'.repeat(52);
+  for (const email of [`${local}@alzaad.org.sa`, `${local}@example.com`, `QUICK-x@alzaad.org.sa`]) {
+    assert.equal(M.verifyIdToken(verifyOpts(token({ payload: { email, email_verified: false } }))).synthetic, true, email);
+  }
+  assert.equal(M.verifyIdToken(verifyOpts(token({ payload: { email: 'quick@alzaad.org.sa' } }))).synthetic, false, 'quick بلا شرطة ليس اصطناعيًا');
+  assert.equal(M.verifyIdToken(verifyOpts(token({ payload: { email: 'a@b.co', email_source: 'synthetic' } }))).synthetic, true);
+});
+test('ART/164: سياسة emailForLinking (الثقة بالبريد لربط موجود فقط)', () => {
+  const id = (o) => ({ email: 'a@b.co', emailVerified: null, synthetic: false, ...o });
+  assert.deepEqual(M.emailForLinking(id({})), { email: 'a@b.co', reason: null });
+  assert.deepEqual(M.emailForLinking(id({ emailVerified: true })), { email: 'a@b.co', reason: null });
+  assert.equal(M.emailForLinking(id({ emailVerified: false })).reason, 'unverified');
+  assert.equal(M.emailForLinking(id({ synthetic: true })).reason, 'synthetic');
+  assert.equal(M.emailForLinking(id({ email: null })).reason, 'no_email');
+  assert.equal(M.emailForLinking(id({}), { trustEmail: false }).reason, 'trust_off');
+  assert.equal(M.emailForLinking(id({ emailVerified: true }), { trustEmail: false }).reason, 'trust_off', 'المفتاح مطفأ كليًا حتى مع email_verified');
 });
 
 test('استجابة الرمز وJWKS وسماح التطبيق صارمة', () => {
   const ok = { access_token: 'a', token_type: 'Bearer', expires_in: 900, scope: 'muwahid:app_access', id_token: 'x' };
   assert.ok(M.parseTokenResponse(ok));
   for (const bad of [{ ...ok, expires_in: 99999 }, { ...ok, token_type: 'mac' }, { ...ok, scope: 'openid' }, { ...ok, extra: 1 }]) assert.throws(() => M.parseTokenResponse(bad));
+  /* ART/164: نطاق الاستجابة مجموعة متسامحة */
+  for (const scope of ['openid email muwahid:app_access', 'muwahid:app_access email', 'openid profile email muwahid:app_access']) assert.ok(M.parseTokenResponse({ ...ok, scope }), scope);
+  for (const scope of ['', 'muwahid:app_access muwahid:app_access', 'muwahid:app_access admin', 'openid email', ' muwahid:app_access', 'muwahid:app_access  email', 'muwahid:app_accessx']) assert.throws(() => M.parseTokenResponse({ ...ok, scope }), scope);
   assert.throws(() => M.assertPublicJwks({ keys: [{ ...jwk, d: 'secret' }] }));
   assert.throws(() => M.assertPublicJwks({ keys: [] }));
   const cfg = { resource: 'https://portal.alzaad.org.sa/apps/art', clientId: CLIENT, appId: 'app' };
@@ -78,6 +106,9 @@ test('استجابة الرمز وJWKS وسماح التطبيق صارمة', ()
 test('الاستدعاء: معاملات مكررة/ناقصة/زائدة تُرفض', () => {
   const st = M.randomToken();
   assert.equal(M.parseCallbackQuery(`?code=abc&state=${st}`).ok, true);
+  assert.equal(M.parseCallbackQuery(`?code=abc&state=${st}&iss=x&scope=openid%20email%20muwahid%3Aapp_access`).ok, true, 'scope يُقبل ويُتجاهل');
+  assert.equal(M.parseCallbackQuery(`?error=access_denied&state=${st}&scope=openid`).ok, true);
+  assert.equal(M.parseCallbackQuery(`?code=abc&scope=a&scope=b&state=${st}`).ok, false, 'scope مكرر يُرفض');
   for (const q of ['', `?code=a&code=b&state=${st}`, `?code=a&state=short`, `?code=a&error=x&state=${st}`, `?code=a&state=${st}&evil=1`, `?state=${st}`]) assert.equal(M.parseCallbackQuery(q).ok, false, q);
 });
 
@@ -92,8 +123,8 @@ function fakeStore() {
   };
 }
 const cfg = {
-  appOrigin: 'https://art.example.test', clientId: CLIENT, redirectUri: 'https://art.example.test/auth/callback', resource: 'https://portal.alzaad.org.sa/apps/art',
-  authorizationEndpoint: MUWAHID_ISSUER + '/auth', requestEmailScope: false, sealSecret: 'x'.repeat(40)
+  appOrigin: 'https://art.example.test', clientId: CLIENT, redirectUri: 'https://art.example.test/auth/muwahid/callback', resource: 'https://portal.alzaad.org.sa/apps/art',
+  authorizationEndpoint: MUWAHID_ISSUER + '/auth', requestEmailScope: false, trustEmail: true, sealSecret: 'x'.repeat(40)
 };
 async function begin(mutate = {}) {
   const store = fakeStore();

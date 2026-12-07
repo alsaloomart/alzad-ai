@@ -1,0 +1,14 @@
+/* Install locally in the app's own critical stylesheet. Geometry is the v1 contract. */
+.mw-signin-v1{box-sizing:border-box;display:inline-flex;position:relative;align-items:center;justify-content:center;gap:.5rem 1rem;flex-wrap:wrap;inline-size:100%;max-inline-size:22.5rem;min-block-size:4rem;padding:.5rem 1rem;border:2px solid #37213d;border-radius:999px;background:#fcfaf7;color:#37213d;font-family:Arial,Tahoma,sans-serif;font-size:1rem;font-weight:700;line-height:1.25;text-align:center;direction:rtl;vertical-align:middle;cursor:pointer;appearance:none;touch-action:manipulation;isolation:isolate;overflow:visible;transform:none;transition:none}
+.mw-signin-v1__label{min-inline-size:6rem;flex:1 1 6rem;overflow-wrap:normal}
+.mw-signin-v1__brand{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 6.5rem;inline-size:6.5rem;block-size:2.75rem;border-radius:999px;font-family:Arial,Tahoma,sans-serif;font-size:1.625rem;font-weight:700;line-height:2.25rem;color:#37213d;background:#fcfaf7;overflow:hidden;direction:rtl}
+.mw-signin-v1__brand::after{content:"";position:absolute;inset:0;background-position:center top;background-repeat:no-repeat;background-size:6.5rem 5.5rem;pointer-events:none}
+.mw-signin-v1--04 .mw-signin-v1__brand{background:#37213d;color:#fcfaf7}
+.mw-signin-v1:hover{box-shadow:0 0 0 1px #37213d}
+.mw-signin-v1:focus-visible{outline:3px solid #86559a;outline-offset:4px}
+.mw-signin-v1:disabled,.mw-signin-v1[aria-disabled="true"]{cursor:default;opacity:.65}
+.mw-signin-v1[aria-busy="true"]{cursor:progress}
+@media(forced-colors:active){.mw-signin-v1{border-color:ButtonText;background:ButtonFace;color:ButtonText}.mw-signin-v1__brand,.mw-signin-v1--04 .mw-signin-v1__brand{background:ButtonFace;color:ButtonText}.mw-signin-v1__brand::after{display:none}}
+@media(prefers-reduced-motion:reduce){.mw-signin-v1,.mw-signin-v1 *{animation:none;transition:none}}
+
+.mw-signin-v1--04 .mw-signin-v1__brand::after{background-position:center bottom}

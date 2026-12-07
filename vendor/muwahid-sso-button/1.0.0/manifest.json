@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "channel": "v1",
+  "geometry_contract": "v1-local-rem-wrap",
+  "geometry_sha256": "7fbf9513c368f1e1f66dce5cef1f8761d93b8a9831627e4465d54cc8c1f43edd",
+  "decoration_sha256": "2c9a0e8636fe70b9aff797cde168d54dfcf4d4d4ad12bf6c9a8e7d843f953d38",
+  "required_remote_javascript": false,
+  "authorization_behavior": "none"
+}

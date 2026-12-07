@@ -149,7 +149,7 @@ export function createStore(pool) {
       if (r.rowCount > 1) return { kind: 'ambiguous' };
       return r.rows[0].is_active ? { kind: 'active', staffId: r.rows[0].id } : { kind: 'inactive', staffId: r.rows[0].id };
     },
-    async linkAndCreateSession({ issuer, subject, staffId, tokenHash, accessSeal, accessExpiresAt, expiresAt }) {
+    async linkAndCreateSession({ issuer, subject, staffId, tokenHash, accessSeal, accessExpiresAt, expiresAt, via = 'link' }) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
@@ -158,14 +158,20 @@ export function createStore(pool) {
         const bySub = await client.query('SELECT staff_id FROM art_identity_links WHERE issuer = $1 AND subject = $2', [issuer, subject]);
         if (bySub.rowCount && bySub.rows[0].staff_id !== staffId) { await client.query('ROLLBACK'); return 'subject_linked'; }
         if (!bySub.rowCount) {
-          const byStaff = await client.query('SELECT 1 FROM art_identity_links WHERE staff_id = $1', [staffId]);
+          /* التفرد لكل مزوّد: موظف واحد لا يملك هويتين من المزوّد نفسه، ويجوز له هوية لكل مزوّد (إنترَا وموحّد). */
+          const byStaff = await client.query('SELECT 1 FROM art_identity_links WHERE staff_id = $1 AND issuer = $2', [staffId, issuer]);
           if (byStaff.rowCount) { await client.query('ROLLBACK'); return 'staff_linked'; }
           await client.query('INSERT INTO art_identity_links (issuer, subject, staff_id) VALUES ($1, $2, $3)', [issuer, subject, staffId]);
+          await writeAudit(client, null, 'identity.link', staffId, { issuer, via });
         }
         await client.query(
           `INSERT INTO art_sessions (token_hash, staff_id, issuer, subject, access_seal, access_expires_at, expires_at)
            VALUES ($1, $2, $3, $4, $5, to_timestamp($6 / 1000.0), to_timestamp($7 / 1000.0))`,
           [tokenHash, staffId, issuer, subject, accessSeal, accessExpiresAt, expiresAt]);
+        /* دخول ناجح: أي طلب معلّق قديم لهذه الهوية يُغلق (لا يُحذف) كي لا يبقى «معلّقًا» وصاحبه يدخل. */
+        await client.query(
+          `UPDATE art_access_requests SET closed_at = now(), decision = 'APPROVED', staff_id = $3
+           WHERE issuer = $1 AND subject = $2 AND closed_at IS NULL`, [issuer, subject, staffId]);
         await client.query('COMMIT');
         return 'ok';
       } catch (e) {
@@ -198,9 +204,9 @@ export function createStore(pool) {
     },
     async listRequests() {
       const r = await pool.query(
-        `SELECT id, email, name, scope_id, created_at, updated_at FROM art_access_requests
+        `SELECT id, issuer, email, name, scope_id, created_at, updated_at FROM art_access_requests
          WHERE closed_at IS NULL ORDER BY updated_at DESC LIMIT 500`);
-      return r.rows.map((x) => ({ id: x.id, email: x.email, name: x.name, scopeId: x.scope_id, createdAt: ms(x.created_at), updatedAt: ms(x.updated_at) }));
+      return r.rows.map((x) => ({ id: x.id, issuer: x.issuer, email: x.email, name: x.name, scopeId: x.scope_id, createdAt: ms(x.created_at), updatedAt: ms(x.updated_at) }));
     },
     async listStaff() {
       const r = await pool.query('SELECT id, email, name, role, departments, is_active, updated_at FROM art_staff ORDER BY name LIMIT 5000');
@@ -298,6 +304,57 @@ export function createStore(pool) {
         await writeAudit(client, actor, 'staff.create', staffId, { role, departments, via: 'approve' });
         await client.query('COMMIT');
         return { ok: true, id: staffId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    /* روابط هوية مزوّد واحد، مع آخر دخول (من الجلسات). المعرّف الخارجي لا يُعاد كاملًا. */
+    async listIdentityLinks(issuer) {
+      const r = await pool.query(
+        `SELECT l.staff_id, l.created_at, s.name, s.email, s.is_active, left(md5(l.subject), 8) AS sub_short,
+                (SELECT max(x.created_at) FROM art_sessions x WHERE x.issuer = l.issuer AND x.subject = l.subject) AS last_login
+         FROM art_identity_links l JOIN art_staff s ON s.id = l.staff_id
+         WHERE l.issuer = $1 ORDER BY l.created_at DESC LIMIT 1000`, [issuer]);
+      return r.rows.map((x) => ({ staffId: x.staff_id, name: x.name, email: x.email, isActive: x.is_active, linkedAt: ms(x.created_at),
+        lastLoginAt: x.last_login ? ms(x.last_login) : null, ref: x.sub_short }));
+    },
+    /* ربط طلب معلّق بموظف موجود (بدل إنشاء موظف جديد). لا يتجاوز حارس الهوية الواحدة لكل مزوّد. */
+    async linkRequestToStaff(id, staffId, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const q = await client.query('SELECT issuer, subject FROM art_access_requests WHERE id = $1 AND closed_at IS NULL FOR UPDATE', [id]);
+        if (!q.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const { issuer, subject } = q.rows[0];
+        const st = await client.query('SELECT is_active FROM art_staff WHERE id = $1 FOR UPDATE', [staffId]);
+        if (!st.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        if (!st.rows[0].is_active) { await client.query('ROLLBACK'); return { ok: false, error: 'inactive' }; }
+        const bySub = await client.query('SELECT staff_id FROM art_identity_links WHERE issuer = $1 AND subject = $2', [issuer, subject]);
+        if (bySub.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'already_linked' }; }
+        const byStaff = await client.query('SELECT 1 FROM art_identity_links WHERE staff_id = $1 AND issuer = $2', [staffId, issuer]);
+        if (byStaff.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'staff_linked' }; }
+        await client.query('INSERT INTO art_identity_links (issuer, subject, staff_id) VALUES ($1, $2, $3)', [issuer, subject, staffId]);
+        await client.query(`UPDATE art_access_requests SET closed_at = now(), decision = 'APPROVED', staff_id = $2 WHERE id = $1`, [id, staffId]);
+        await writeAudit(client, actor, 'identity.link', staffId, { issuer, via: 'approve_link' });
+        await client.query('COMMIT');
+        return { ok: true, id: staffId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    /* فك ربط هوية مزوّد واحد: يحذف الرابط ويُلغي جلسات ذلك المزوّد لهذا الموظف. الموظف وبقية روابطه تبقى. */
+    async unlinkIdentity(staffId, issuer, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const del = await client.query('DELETE FROM art_identity_links WHERE staff_id = $1 AND issuer = $2', [staffId, issuer]);
+        if (!del.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        await client.query('UPDATE art_sessions SET revoked_at = now() WHERE staff_id = $1 AND issuer = $2 AND revoked_at IS NULL', [staffId, issuer]);
+        await writeAudit(client, actor, 'identity.unlink', staffId, { issuer });
+        await client.query('COMMIT');
+        return { ok: true };
       } catch (e) {
         try { await client.query('ROLLBACK'); } catch {}
         throw e;

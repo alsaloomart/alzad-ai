@@ -2,12 +2,15 @@
  * دخول الموظفين عبر موحّد (OIDC + PKCE + private_key_jwt) — نفس عقد منصة اتصال.
  * - لا client_secret، والمفتاح الخاص من البيئة فقط.
  * - المحاولة تُستهلك مرة واحدة، والرمز يُتحقق منه (التوقيع، iss، aud، azp، nonce، الأزمنة)، ثم فحص السماح.
- * - لا يُنشأ حساب: البريد الموثّق يُطابق دليل الموظفين، وإلا طلب وصول معلّق بلا جلسة.
+ * - لا يُنشأ حساب أبدًا. البريد يُستخدم لربط موظف موجود ونشط فقط (سياسة الثقة بالبريد أدناه)، وإلا طلب وصول معلّق بلا جلسة.
+ * - موحّد لا يرسل email_verified. الثقة بالبريد مفتاحها MUWAHID_TRUST_EMAIL (يُطفأ بـ false).
  * الاعتماديات: node:crypto فقط.
  */
 import { createCipheriv, createDecipheriv, createHash, createPrivateKey, createPublicKey, randomBytes, sign, timingSafeEqual, verify } from 'node:crypto';
 import { MUWAHID_ISSUER } from './config.mjs';
 
+export const START_PATH = '/auth/muwahid/start';
+export const PENDING_PATH = '/auth/muwahid/pending';
 export const ATTEMPT_TTL_MS = 300_000;
 export const CSRF_TTL_MS = 300_000;
 export const ASSERTION_TTL_SEC = 60;
@@ -18,7 +21,7 @@ export const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-typ
 export const TOKEN_SCOPE = 'muwahid:app_access';
 const TOKEN_RE = /^[A-Za-z0-9_-]{43,128}$/;
 const KID_RE = /^[A-Za-z0-9._-]{1,128}$/;
-const ID_TOKEN_CLAIMS = new Set(['iss', 'sub', 'aud', 'exp', 'iat', 'nbf', 'jti', 'nonce', 'azp', 'auth_time', 'at_hash', 'c_hash', 'sid', 'acr', 'amr', 'email', 'email_verified', 'name', 'identity_kind']);
+const ID_TOKEN_CLAIMS = new Set(['iss', 'sub', 'aud', 'exp', 'iat', 'nbf', 'jti', 'nonce', 'azp', 'auth_time', 'at_hash', 'c_hash', 'sid', 'acr', 'amr', 'email', 'email_verified', 'name', 'identity_kind', 'email_source', 'email_synthetic', 'muwahid_login_alias']);
 const ADMISSION_KEYS = ['active', 'app_allowed', 'app_id', 'aud', 'client_id', 'iss', 'schema_version', 'session_active', 'sub'];
 const PRIVATE_JWK_FIELDS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth'];
 
@@ -72,7 +75,7 @@ export function buildAuthorizeUrl(config, { state, nonce, challenge }) {
   u.searchParams.set('client_id', config.clientId);
   u.searchParams.set('redirect_uri', config.redirectUri);
   u.searchParams.set('resource', config.resource);
-  u.searchParams.set('scope', config.requestEmailScope ? 'openid email muwahid:app_access' : 'openid muwahid:app_access');
+  u.searchParams.set('scope', config.requestEmailScope === false ? 'openid muwahid:app_access' : 'openid email muwahid:app_access');
   u.searchParams.set('state', state);
   u.searchParams.set('nonce', nonce);
   u.searchParams.set('code_challenge', challenge);
@@ -97,7 +100,8 @@ export function parseCallbackQuery(search) {
   }
   const hasError = map.has('error'), hasCode = map.has('code');
   if (hasError === hasCode) return { ok: false };
-  const allowed = hasError ? ['error', 'error_description', 'state', 'iss'] : ['code', 'state', 'iss'];
+  /* موحّد الحي يعيد scope على رابط الرجوع: يُقبل ويُتجاهل بقيمته، ولا يوسّع نطاق الرمز. */
+  const allowed = hasError ? ['error', 'error_description', 'state', 'iss', 'scope'] : ['code', 'state', 'iss', 'scope'];
   for (const k of map.keys()) if (!allowed.includes(k)) return { ok: false };
   const state = map.get('state') || '';
   if (!/^[A-Za-z0-9_-]{43,128}$/.test(state)) return { ok: false };
@@ -109,6 +113,15 @@ export function parseCallbackQuery(search) {
   return { ok: true, error: false, state, iss, code };
 }
 
+const EXTRA_TOKEN_SCOPES = new Set(['openid', 'profile', 'email']);
+/** نطاق استجابة الرمز مجموعة متسامحة: يجب أن يحوي muwahid:app_access، وما سواه لا يتجاوز openid/profile/email، بلا تكرار. */
+export function tokenScopeOk(scope) {
+  if (typeof scope !== 'string' || !scope || scope.length > 200) return false;
+  const parts = scope.split(' ');
+  if (parts.some((x) => !x) || new Set(parts).size !== parts.length) return false;
+  return parts.includes(TOKEN_SCOPE) && parts.every((x) => x === TOKEN_SCOPE || EXTRA_TOKEN_SCOPES.has(x));
+}
+
 export function parseTokenResponse(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) bad('TOKEN_RESPONSE');
   if (Object.keys(body).sort().join(',') !== 'access_token,expires_in,id_token,scope,token_type') bad('TOKEN_RESPONSE');
@@ -116,7 +129,7 @@ export function parseTokenResponse(body) {
   if (typeof access_token !== 'string' || !access_token || access_token.length > 4096) bad('TOKEN_RESPONSE');
   if (token_type !== 'Bearer') bad('TOKEN_RESPONSE');
   if (!Number.isInteger(expires_in) || expires_in < 1 || expires_in > ACCESS_TOKEN_MAX_TTL_SEC) bad('TOKEN_RESPONSE');
-  if (scope !== TOKEN_SCOPE) bad('TOKEN_RESPONSE');
+  if (!tokenScopeOk(scope)) bad('TOKEN_RESPONSE');
   if (typeof id_token !== 'string' || !id_token || id_token.length > 16384) bad('TOKEN_RESPONSE');
   return { accessToken: access_token, expiresIn: expires_in, idToken: id_token };
 }
@@ -167,8 +180,29 @@ export function verifyIdToken({ idToken, keys, clientId, nonceHash, accessToken,
   if (typeof p.sub !== 'string' || !p.sub || p.sub.length > 256 || p.sub !== p.sub.trim() || /[\u0000-\u001f\u007f]/.test(p.sub)) bad('BAD_SUB');
   if (p.at_hash !== undefined && p.at_hash !== oidcHalfHash(accessToken)) bad('BAD_AT_HASH');
   if (p.c_hash !== undefined && p.c_hash !== oidcHalfHash(code)) bad('BAD_C_HASH');
-  const verified = p.email_verified === true || (typeof p.email_verified === 'string' && p.email_verified.trim().toLowerCase() === 'true');
-  return { iss: MUWAHID_ISSUER, sub: p.sub, verifiedEmail: verified ? normalizeEmail(p.email) : null };
+  const ev = p.email_verified;
+  const emailVerified = ev === undefined ? null : (ev === true || (typeof ev === 'string' && ev.trim().toLowerCase() === 'true'));
+  const email = normalizeEmail(p.email);
+  const source = typeof p.email_source === 'string' ? p.email_source.trim().toLowerCase() : '';
+  const flag = p.email_synthetic;
+  const syntheticFlag = flag === true || (typeof flag === 'string' && ['true', '1', 'yes'].includes(flag.trim().toLowerCase())) || (typeof flag === 'number' && flag === 1);
+  const synthetic = syntheticFlag || source === 'synthetic' || (!!email && email.split('@')[0].startsWith('quick-'));
+  let name = typeof p.name === 'string' ? p.name.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+  return { iss: MUWAHID_ISSUER, sub: p.sub, email, emailVerified, synthetic, name: name || null };
+}
+
+/**
+ * سياسة الثقة بالبريد (ART/164، مطابقة لمقياس #90):
+ * موحّد لا يرسل email_verified، فنثق بالبريد لـ«ربط موظف موجود ونشط» فقط، لا لإنشاء حساب.
+ * يُرفض: المفتاح مطفأ، بريد غائب، بريد اصطناعي (quick-… أو email_synthetic أو email_source=synthetic)،
+ * أو email_verified موجود وغير صحيح. يعيد البريد المعياري أو سبب الرفض.
+ */
+export function emailForLinking(identity, { trustEmail = true } = {}) {
+  if (trustEmail === false) return { email: null, reason: 'trust_off' };
+  if (!identity.email) return { email: null, reason: 'no_email' };
+  if (identity.synthetic) return { email: null, reason: 'synthetic' };
+  if (identity.emailVerified === false) return { email: null, reason: 'unverified' };
+  return { email: identity.email, reason: null };
 }
 
 export function normalizeEmail(raw) {
@@ -232,17 +266,30 @@ export async function beginAuthorization(deps, { origin, secFetchSite, csrfCooki
   if (!safeEqual(csrfCookie, csrfForm)) return { outcome: 'deny', reason: 'csrf_mismatch' };
   if (!TOKEN_RE.test(csrfCookie)) return { outcome: 'deny', reason: 'csrf_format' };
   if (!(await deps.store.claimCsrf(sha256Hex(csrfCookie), deps.nowMs))) return { outcome: 'deny', reason: 'csrf_used' };
+  return { outcome: 'redirect', location: await newAttempt(deps) };
+}
+
+async function newAttempt(deps) {
   const state = randomToken(), nonce = randomToken(), verifier = randomToken();
   await deps.store.insertAttempt({
     stateHash: sha256Hex(state), nonceHash: sha256Hex(nonce),
     verifierSeal: sealString(deps.config.sealSecret, verifier), expiresAt: deps.nowMs + ATTEMPT_TTL_MS
   });
-  return { outcome: 'redirect', location: buildAuthorizeUrl(deps.config, { state, nonce, challenge: codeChallengeS256(verifier) }) };
+  return buildAuthorizeUrl(deps.config, { state, nonce, challenge: codeChallengeS256(verifier) });
+}
+
+/** بدء مباشر من بطاقة التطبيق في بوابة موحّد (تنقّل GET فقط، بلا CSRF لأنه لا يغيّر حالة سوى محاولة تنتهي خلال 5 دقائق). */
+export async function beginDirectAuthorization(deps, { secFetchMode, secFetchDest }) {
+  if (secFetchMode && secFetchMode !== 'navigate') return { outcome: 'deny', reason: 'fetch_mode' };
+  if (secFetchDest && secFetchDest !== 'document') return { outcome: 'deny', reason: 'fetch_dest' };
+  return { outcome: 'redirect', location: await newAttempt(deps) };
 }
 
 export async function completeCallback(deps, search) {
-  const deny = { outcome: 'deny', location: '/auth/start?e=1' };
-  const pending = { outcome: 'pending', location: '/auth/pending' };
+  const deny = { outcome: 'deny', location: START_PATH + '?e=1' };
+  const inactive = { outcome: 'inactive', location: START_PATH + '?e=inactive' };
+  const conflict = { outcome: 'conflict', location: START_PATH + '?e=conflict' };
+  const pending = { outcome: 'pending', location: PENDING_PATH };
   const q = parseCallbackQuery(search);
   if (!q.ok) return deny;
   let claimed = null;
@@ -276,27 +323,43 @@ export async function completeCallback(deps, search) {
     });
     await admission(deps, token.accessToken, identity);
 
-    let staffId = null;
+    const log = (event, f) => { if (deps.log) deps.log.info(event, f); };
+    const trustEmail = deps.config.trustEmail !== false;
+    let staffId = null, via = 'link';
     const link = await deps.store.findLink(identity.iss, identity.sub);
     if (link) {
       staffId = link.staffId;
     } else {
-      if (!identity.verifiedEmail) { await deps.store.insertPending(identity.iss, identity.sub, null); return pending; }
-      const m = await deps.store.matchStaffByEmail(identity.verifiedEmail);
-      if (m.kind !== 'active') { await deps.store.insertPending(identity.iss, identity.sub, identity.verifiedEmail); return pending; }
+      /* هوية جديدة: البريد يربط موظفًا موجودًا ونشطًا فقط. لا إنشاء حساب هنا. */
+      const decision = emailForLinking(identity, { trustEmail });
+      const display = identity.synthetic ? null : identity.email;
+      const request = () => deps.store.insertRequest({ issuer: identity.iss, subject: identity.sub, email: display, name: identity.name, scopeId: null });
+      if (!decision.email) {
+        log('muwahid_pending', { reason: decision.reason });
+        await request();
+        return pending;
+      }
+      const m = await deps.store.matchStaffByEmail(decision.email);
+      if (m.kind === 'inactive') { log('muwahid_denied', { reason: 'staff_inactive' }); return inactive; }
+      if (m.kind !== 'active') {
+        log('muwahid_pending', { reason: m.kind === 'ambiguous' ? 'ambiguous' : 'no_match' });
+        await request();
+        return pending;
+      }
       staffId = m.staffId;
+      via = 'email';
     }
     const sessionToken = randomToken();
     const accessExpiresAt = deps.nowMs + token.expiresIn * 1000;
     const res = await deps.store.linkAndCreateSession({
       issuer: identity.iss, subject: identity.sub, staffId, tokenHash: sha256Hex(sessionToken),
-      accessSeal: sealString(deps.config.sealSecret, token.accessToken), accessExpiresAt, expiresAt: accessExpiresAt
+      accessSeal: sealString(deps.config.sealSecret, token.accessToken), accessExpiresAt, expiresAt: accessExpiresAt, via
     });
     if (res !== 'ok') {
-      if (res === 'staff_inactive') return deny;
-      await deps.store.insertPending(identity.iss, identity.sub, identity.verifiedEmail);
-      return pending;
+      log('muwahid_denied', { reason: res });
+      return res === 'staff_inactive' ? inactive : conflict;
     }
+    log('muwahid_login', { via });
     return { outcome: 'session', sessionToken, maxAgeSec: token.expiresIn, location: '/' };
   } catch (e) {
     if (deps.log && e instanceof MuwahidError) deps.log.warn('muwahid_callback_rejected', { reason: e.code });

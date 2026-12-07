@@ -104,10 +104,18 @@ export async function handleAdmin(p, method, deps) {
 
   if (method === 'GET' && p === '/api/admin/staff') {
     const [list, requests] = await Promise.all([store.listStaff(), store.listRequests()]);
+    const mw = deps.muwahid || null;
+    const links = mw && typeof store.listIdentityLinks === 'function' ? await store.listIdentityLinks(mw.issuer) : [];
+    /* مرشحو الربط لطلب موحّد: موظفون بالبريد نفسه (للعرض فقط؛ المدير هو من يقرر الربط). */
+    const candidates = (email) => (email ? list.filter((s) => String(s.email).toLowerCase() === String(email).toLowerCase()).map((s) => ({ id: s.id, name: s.name, isActive: s.isActive })) : []);
     json(200, {
       me: staff.id,
       staff: list,
-      requests: requests.map((r) => ({ ...r, scopeName: scopeName(r.scopeId), deptName: deptOf(r.scopeId) })),
+      muwahid: mw ? { enabled: true, trustEmail: mw.trustEmail, kid: mw.kid, thumbprint: mw.thumbprint, redirectUri: mw.redirectUri, startUrl: mw.startUrl, links } : { enabled: false },
+      requests: requests.map((r) => {
+        const provider = mw && r.issuer === mw.issuer ? 'muwahid' : 'entra';
+        return { ...r, provider, scopeName: scopeName(r.scopeId), deptName: deptOf(r.scopeId), candidates: provider === 'muwahid' ? candidates(r.email) : [] };
+      }),
       departments: departmentsForForm(),
       roles: ROLES.map((id) => ({ id, name: ROLE_AR[id] }))
     });
@@ -174,6 +182,24 @@ export async function handleAdmin(p, method, deps) {
     if (self && (v.role !== 'admin' || !v.isActive)) { json(409, { error: 'self' }); return true; }
     if (blocksLastAdmin(list, id, v)) { json(409, { error: 'last_admin' }); return true; }
     reply(await store.updateStaff(id, v, { id: staff.id, email: staff.email }));
+    return true;
+  }
+
+  m = /^\/api\/admin\/requests\/([^/]+)\/link$/.exec(p);
+  if (m) {
+    const id = m[1];
+    const staffId = body && typeof body.staffId === 'string' ? body.staffId : '';
+    if (!UUID_RE.test(id) || !UUID_RE.test(staffId)) { json(404, { error: 'not_found' }); return true; }
+    if (typeof store.linkRequestToStaff !== 'function') { json(404, { error: 'not_found' }); return true; }
+    reply(await store.linkRequestToStaff(id, staffId, { id: staff.id, email: staff.email }));
+    return true;
+  }
+
+  m = /^\/api\/admin\/muwahid\/links\/([^/]+)\/unlink$/.exec(p);
+  if (m) {
+    const id = m[1];
+    if (!deps.muwahid || !UUID_RE.test(id) || typeof store.unlinkIdentity !== 'function') { json(404, { error: 'not_found' }); return true; }
+    reply(await store.unlinkIdentity(id, deps.muwahid.issuer, { id: staff.id, email: staff.email }));
     return true;
   }
 

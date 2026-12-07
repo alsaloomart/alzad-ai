@@ -10,6 +10,7 @@ COPY scripts ./scripts
 COPY db ./db
 COPY index.html knowledge-base.json ./
 COPY assets ./assets
+COPY vendor ./vendor
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

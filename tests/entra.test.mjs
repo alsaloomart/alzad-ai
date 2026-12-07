@@ -325,21 +325,21 @@ test('إعداد إنترَا الناقص أو مستأجر الحسابات ا
   } finally { srv.close(); }
 });
 
-test('العلمان معًا: رفض الإعداد ورفض إقلاع الخادم', async () => {
-  assert.throws(() => loadConfig({ MUWAHID_ENABLED: 'true', ENTRA_ENABLED: 'true' }), (e) => e.code === 'both_providers');
+test('ART/164: العلمان معًا مسموحان، ولا يرفض الإعداد ولا الإقلاع (كان both_providers)', async () => {
+  assert.doesNotThrow(() => loadConfig({ MUWAHID_ENABLED: 'true', ENTRA_ENABLED: 'true' }));
   const out = await new Promise((resolve) => {
     const child = spawn(process.execPath, ['server.mjs'], {
       cwd: root,
       env: { PATH: process.env.PATH, HOME: process.env.HOME || '/tmp', NODE_ENV: 'test', PORT: '0', MUWAHID_ENABLED: 'true', ENTRA_ENABLED: 'true' }
     });
     let buf = '';
-    const timer = setTimeout(() => { child.kill('SIGKILL'); resolve({ code: null, buf }); }, 8000);
+    const timer = setTimeout(() => { const alive = child.exitCode === null; child.kill('SIGKILL'); resolve({ alive, buf }); }, 2500);
     child.stdout.on('data', (d) => { buf += d; });
     child.stderr.on('data', (d) => { buf += d; });
-    child.on('exit', (code) => { clearTimeout(timer); resolve({ code, buf }); });
+    child.on('exit', () => { clearTimeout(timer); resolve({ alive: false, buf }); });
   });
-  assert.equal(out.code, 1);
-  assert.match(out.buf, /both_providers/);
+  assert.equal(out.alive, true, 'الخادم يبقى حيًا');
+  assert.doesNotMatch(out.buf, /both_providers/);
 });
 
 test('دورة دخول إنترَا: جلسة موظف ومعرفة كاملة وفحص الجلسة وخروج', async () => {

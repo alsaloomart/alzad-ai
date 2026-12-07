@@ -6,6 +6,8 @@
 import { createReadStream, statSync, realpathSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as M from './muwahid.mjs';
+import { createButton } from './muwahid-button.mjs';
+import { jwkThumbprint, publicJwkFromPem } from './muwahid-enroll.mjs';
 import * as E from './entra.mjs';
 import { compressAll } from './kb.mjs';
 import { handleAdmin, readVisibility } from './admin.mjs';
@@ -91,14 +93,14 @@ sync();
 </script>`);
 }
 
-function page(title, bodyHtml) {
+function page(title, bodyHtml, head = '') {
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} — جمعية الزاد</title><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#941A41;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;color:#222}
 main{background:#fff;border-radius:22px;padding:32px 28px;max-width:420px;width:calc(100% - 48px);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 img{width:120px;margin-bottom:12px}h1{font-size:20px;color:#941A41;margin:0 0 10px}p{color:#555;line-height:1.7}
 button,a.btn{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:13px;border:0;border-radius:14px;background:linear-gradient(270deg,#951A41 45%,#C3663C 100%);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
-a.alt{background:#f3f1f2;color:#941A41}.err{color:#b00020}</style></head><body><main>
+a.alt{background:#f3f1f2;color:#941A41}.err{color:#b00020}</style>${head}</head><body><main>
 <img src="/assets/logo/logo-official.svg" alt="جمعية الزاد">${bodyHtml}</main></body></html>`;
 }
 
@@ -122,17 +124,22 @@ async function readBody(req, max) { return (await readChunks(req, max)).toString
 async function readRaw(req, max) { return readChunks(req, max); }
 
 export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch, log = createLogger(cfg.logLevel), root, now = () => Date.now(), dbStatus }) {
-  if (cfg.muwahid && cfg.entra) {
-    const err = new Error('both_providers');
-    err.code = 'both_providers';
-    throw err;
-  }
   const secure = cfg.cookieSecure;
   const SESSION = secure ? '__Host-art_session' : 'art_session';
   const CSRF = secure ? '__Host-art_csrf' : 'art_csrf';
   const STATE = secure ? '__Host-art_state' : 'art_state';
   const muwahid = cfg.muwahid && store ? cfg.muwahid : null;
   const entra = cfg.entra && store ? cfg.entra : null;
+  /* زر موحّد الرسمي: إن تعذّر تحميل الحزمة يبقى زر نصي عادي، فلا يتعطل الدخول بسبب المظهر. */
+  let button = null;
+  if (muwahid) { try { button = createButton(root); } catch { log.warn('muwahid_button_kit_unavailable'); } }
+  /* معلومات عامة فقط لشاشة المدير: بصمة المفتاح العام لا المفتاح الخاص. */
+  let muwahidAdminInfo = null;
+  if (muwahid) {
+    let thumbprint = null;
+    try { thumbprint = jwkThumbprint(publicJwkFromPem(muwahid.privateKeyPem, muwahid.kid)); } catch { /* تبقى null */ }
+    muwahidAdminInfo = { issuer: muwahid.issuer, trustEmail: muwahid.trustEmail !== false, kid: muwahid.kid, thumbprint, redirectUri: muwahid.redirectUri, startUrl: muwahid.startUrl };
+  }
   const authLimit = rateLimiter(30, 10 * 60_000);
   const admissionCache = new Map();
   const assetsRoot = realpathSync(path.join(root, 'assets'));
@@ -182,9 +189,18 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
   const currentStaff = async (req, { fresh = false } = {}) => {
     const raw = parseCookies(req.headers.cookie)[SESSION];
     if (!raw) return null;
-    if (entra) return E.authorizeLiveSession({ config: entra, store, nowMs: now() }, raw);
+    const viaMuwahid = () => M.authorizeLiveSession({ config: muwahid, store, fetchImpl, nowMs: now(), admissionCache }, raw, { fresh });
+    const viaEntra = () => E.authorizeLiveSession({ config: entra, store, nowMs: now() }, raw);
+    if (entra && muwahid) {
+      /* المزوّدان معًا: الجلسة تُوجَّه حسب مُصدِرها المخزَّن، لا حسب التخمين. */
+      let row = null;
+      try { row = await store.findSession(M.sha256Hex(raw), now()); } catch { return null; }
+      if (!row) return null;
+      return row.issuer === muwahid.issuer ? viaMuwahid() : viaEntra();
+    }
+    if (entra) return viaEntra();
     if (!muwahid) return null;
-    return M.authorizeLiveSession({ config: muwahid, store, fetchImpl, nowMs: now(), admissionCache }, raw, { fresh });
+    return viaMuwahid();
   };
 
   const serveAsset = (req, res, urlPath) => {
@@ -248,12 +264,19 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     }
 
     if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) return serveAsset(req, res, p);
+    if (p.startsWith('/muwahid-button/') && (method === 'GET' || method === 'HEAD')) {
+      const m = /^\/muwahid-button\/([a-f0-9]{64})\.css$/.exec(p);
+      const css = muwahid && button && m ? button.cssFor(m[1]) : null;
+      if (!css) return json(res, 404, { error: 'not_found' });
+      return send(res, 200, method === 'HEAD' ? '' : css, 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+    }
     if (p === '/favicon.ico') { res.statusCode = 204; res.setHeader('Cache-Control', 'public, max-age=86400'); return res.end(); }
 
     if (p === '/api/auth/me' && method === 'GET') {
       const staff = await currentStaff(req);
       const body = { authenticated: !!staff, muwahidEnabled: !!muwahid };
       if (entra) body.entraEnabled = true;
+      if (muwahid && button) body.muwahidButtonCss = button.cssHref();
       if (staff) body.user = { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments };
       body.capabilities = { manageTemplates: hasMediaGrant(staff) };
       return json(res, 200, body);
@@ -326,7 +349,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
         && req.headers['x-requested-with'] === 'zad';
       await handleAdmin(p, method, {
-        store, staff, sameOrigin, query: url.searchParams,
+        store, staff, sameOrigin, query: url.searchParams, muwahid: muwahidAdminInfo,
         readJson: async () => { const raw = await readBody(req, 16384); return raw ? JSON.parse(raw) : {}; },
         json: (status, obj) => json(res, status, obj),
         send: (status, body, type, extra) => send(res, status, body, type, extra)
@@ -347,10 +370,13 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         const sameOrigin = (origin && origin === expectedOrigin()) || site === 'same-origin';
         if (!sameOrigin && req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
         const raw = parseCookies(req.headers.cookie)[SESSION];
+        let row = null;
+        if (raw && store && muwahid) { try { row = await store.findSession(M.sha256Hex(raw), now()); } catch {} }
         if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
         log.info('auth_logout');
         const done = { ok: true };
-        if (entra && p === '/auth/logout') done.endSessionUrl = E.endSessionUrl(entra);
+        /* خروج مايكروسوفت لجلسات إنترَا فقط. جلسة موحّد تنتهي محليًا. */
+        if (entra && !(muwahid && row && row.issuer === muwahid.issuer)) done.endSessionUrl = E.endSessionUrl(entra);
         return json(res, 200, done, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
       }
 
@@ -367,6 +393,63 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
       if (p === '/auth/pending' && method === 'GET') {
         return html(res, 200, page('طلب انضمام', '<h1>تم استلام طلبك</h1><p>حسابك موثّق، وطلب انضمامك إلى القسم الذي اخترته وصل إلى مدير المنصة لاعتماده. بعد الاعتماد ادخل مرة أخرى وتظهر لك أدوات قسمك.</p><a class="btn alt" href="/">متابعة كزائر</a>'));
+      }
+
+      if (muwahid && p.startsWith('/auth/muwahid/')) {
+        const clearCsrf = cookie(CSRF, '', { maxAge: 0, secure });
+        const NOTICE = {
+          '1': 'تعذّر إكمال الدخول. حاول مرة أخرى.',
+          inactive: 'حسابك في المنصة موقوف. تواصل مع مدير المنصة.',
+          conflict: 'هذا الحساب في المنصة مرتبط بهوية موحّد أخرى. تواصل مع مدير المنصة.'
+        };
+        if (p === M.START_PATH && method === 'GET') {
+          const form = await M.issueLoginForm({ config: muwahid, store, nowMs: now() });
+          const e = url.searchParams.get('e');
+          const err = e && NOTICE[e] ? `<p class="err">${NOTICE[e]}</p>` : '';
+          const btn = button ? button.buttonHtml() : '<button type="submit">الدخول باستخدام موحّد</button>';
+          const head = button ? `<link rel="stylesheet" href="${button.cssHref()}">` : '';
+          return html(res, 200, page('دخول الموظفين', `<h1>دخول الموظفين</h1><p>ادخل بحساب العمل في جمعية الزاد عبر بوابة موحّد.</p>${err}
+<form method="post" action="${M.START_PATH}"><input type="hidden" name="csrf" value="${esc(form.token)}">${btn}</form>
+<a class="btn alt" href="/">متابعة كزائر</a>`, head), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
+        }
+        if (p === M.START_PATH && method === 'POST') {
+          let body = '';
+          try { body = await readBody(req, 4096); } catch { return html(res, 413, page('خطأ', '<h1>طلب غير صالح</h1>')); }
+          const form = new URLSearchParams(body);
+          const r = await M.beginAuthorization({ config: muwahid, store, nowMs: now() }, {
+            origin: req.headers.origin || null,
+            secFetchSite: req.headers['sec-fetch-site'] || null,
+            csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null,
+            csrfForm: form.get('csrf')
+          });
+          if (r.outcome !== 'redirect') {
+            log.warn('auth_start_denied', { reason: r.reason, provider: 'muwahid' });
+            return send(res, 303, '', null, { Location: M.START_PATH + '?e=1', 'Set-Cookie': clearCsrf });
+          }
+          log.info('auth_start', { provider: 'muwahid' });
+          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': clearCsrf });
+        }
+        /* بدء مباشر من بطاقة التطبيق في بوابة موحّد: تنقّل GET فقط (ترويسات Sec-Fetch)، والمحاولة مرتبطة بـstate وPKCE ولا تفعل شيئًا بذاتها. */
+        if (p === '/auth/muwahid/direct' && method === 'GET') {
+          const r = await M.beginDirectAuthorization({ config: muwahid, store, nowMs: now() }, {
+            secFetchMode: req.headers['sec-fetch-mode'] || null, secFetchDest: req.headers['sec-fetch-dest'] || null
+          });
+          if (r.outcome !== 'redirect') { log.warn('auth_start_denied', { reason: r.reason, provider: 'muwahid', direct: true }); return json(res, 400, { error: 'bad_request' }); }
+          log.info('auth_start', { provider: 'muwahid', direct: true });
+          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store' });
+        }
+        if (p === '/auth/muwahid/callback' && method === 'GET') {
+          const r = await M.completeCallback({ config: muwahid, store, fetchImpl, nowMs: now(), log }, url.search);
+          log.info('auth_callback', { outcome: r.outcome, provider: 'muwahid' });
+          if (r.outcome === 'session') {
+            return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(SESSION, r.sessionToken, { maxAge: r.maxAgeSec, secure }) });
+          }
+          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store' });
+        }
+        if (p === M.PENDING_PATH && method === 'GET') {
+          return html(res, 200, page('طلب وصول', '<h1>وصل طلبك إلى مدير المنصة</h1><p>تم التحقق من هويتك عبر موحّد، ولا يُفتح حسابك في المنصة قبل مراجعة المدير وقبوله. سيتواصل معك أو يُبلغك بعد ذلك.</p><a class="btn alt" href="/">متابعة كزائر</a>'));
+        }
+        return json(res, 404, { error: 'not_found' });
       }
 
       if (entra) {
@@ -418,40 +501,8 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         return json(res, 404, { error: 'not_found' });
       }
 
-      if (p === '/auth/start' && method === 'GET') {
-        const form = await M.issueLoginForm({ config: muwahid, store, nowMs: now() });
-        const err = url.searchParams.get('e') === '1' ? '<p class="err">تعذّر إكمال الدخول. حاول مرة أخرى.</p>' : '';
-        return html(res, 200, page('دخول الموظفين', `<h1>دخول الموظفين</h1><p>ادخل بحساب العمل في جمعية الزاد عبر بوابة موحّد.</p>${err}
-<form method="post" action="/auth/start"><input type="hidden" name="csrf" value="${esc(form.token)}"><button type="submit">المتابعة إلى موحّد</button></form>
-<a class="btn alt" href="/">متابعة كزائر</a>`), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
-      }
-
-      if (p === '/auth/start' && method === 'POST') {
-        let body = '';
-        try { body = await readBody(req, 4096); } catch { return html(res, 413, page('خطأ', '<h1>طلب غير صالح</h1>')); }
-        const form = new URLSearchParams(body);
-        const r = await M.beginAuthorization({ config: muwahid, store, nowMs: now() }, {
-          origin: req.headers.origin || null,
-          secFetchSite: req.headers['sec-fetch-site'] || null,
-          csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null,
-          csrfForm: form.get('csrf')
-        });
-        if (r.outcome !== 'redirect') {
-          log.warn('auth_start_denied', { reason: r.reason });
-          return send(res, 303, '', null, { Location: '/auth/start?e=1', 'Set-Cookie': cookie(CSRF, '', { maxAge: 0, secure }) });
-        }
-        log.info('auth_start');
-        return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(CSRF, '', { maxAge: 0, secure }) });
-      }
-
-      if (p === '/auth/callback' && method === 'GET') {
-        const r = await M.completeCallback({ config: muwahid, store, fetchImpl, nowMs: now(), log }, url.search);
-        log.info('auth_callback', { outcome: r.outcome });
-        if (r.outcome === 'session') {
-          return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(SESSION, r.sessionToken, { maxAge: r.maxAgeSec, secure }) });
-        }
-        return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store' });
-      }
+      /* موحّد وحده (بلا إنترَا): المسار القديم يحوّل إلى مسار موحّد الجديد. */
+      if (p === '/auth/start' && method === 'GET') return send(res, 303, '', null, { Location: M.START_PATH, 'Cache-Control': 'no-store' });
       return json(res, 404, { error: 'not_found' });
     }
 
