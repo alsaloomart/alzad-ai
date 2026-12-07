@@ -3,6 +3,7 @@
  * الصيغ: SVG وPNG وJPG فقط للرفع والتحميل، والحد 10MB لكل صيغة. الفحص بالرأس لا بالامتداد.
  * SVG يُعقَّم بقائمة سماح صارمة ويُعاد بناؤه قبل الحفظ، ولا يُقدَّم الملف الخام أبدًا.
  * قبل التحليل يُرفض نص SVG فوق 1MB، ونص <style> فوق 50KB، وما زاد على 25000 علامة «<». المسح خطّي بلا تعابير نمطية تربيعية.
+ * قيمة الخاصية العادية حتى 8KB، وd/points/transform حتى 200KB. فحص url() بمسح خطّي.
  * التلوين: SVG باستبدال التعبئة والخط، PNG بقناع الشفافية، JPG بقناع الإضاءة (الداكن رسم والفاتح خلفية).
  * الإصدارات تُضاف، والأرشفة لا تحذف البايتات.
  */
@@ -23,6 +24,10 @@ export const MAX_SVG_TEXT = 1024 * 1024;
 export const MAX_SVG_STYLE = 50 * 1024;
 /** سقف عدد علامات «<» قبل التحليل (أقرب من حد العناصر 20000 مع هامش للتعليقات والمهمل). */
 export const MAX_SVG_LT = 25000;
+/** سقف قيمة الخاصية العادية (fill وstroke وstyle وغيرها). المسار d ونحوه أطول. */
+export const MAX_ATTR_VALUE = 8 * 1024;
+/** سقف d وpoints وtransform وgradientTransform. */
+export const MAX_PATH_ATTR = 200 * 1024;
 /** ألوان الزاد المعتمدة للنص والهوية، ومعها الأبيض للخلفيات الداكنة. النحاسي للتدرج فقط. */
 export const ZAD_LOGO_COLORS = Object.freeze(['#951A41', '#E6B022', '#928888', '#4B4B4B', '#6D6B6C', '#383838', '#FFFFFF']);
 /** تدرّج الهوية الرسمي: linear-gradient(90deg, #951A41 45%, #C3663C 100%). */
@@ -161,6 +166,7 @@ const CSS_PROPS = new Set(['fill', 'fill-rule', 'fill-opacity', 'stroke', 'strok
   'stroke-dasharray', 'stroke-dashoffset', 'stroke-opacity', 'opacity', 'stop-color', 'stop-opacity', 'clip-rule', 'clip-path', 'mask',
   'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor', 'display', 'visibility', 'isolation', 'dominant-baseline']);
 const PAINT_PROPS = new Set(['fill', 'stroke', 'stop-color']);
+const LONG_ATTRS = new Set(['d', 'points', 'transform', 'gradientTransform']);
 const ID_RE = /^[A-Za-z_][\w.-]{0,80}$/;
 const MAX_NODES = 20000, MAX_DEPTH = 64;
 const SVG_NS = 'http://www.w3.org/2000/svg', XLINK_NS = 'http://www.w3.org/1999/xlink';
@@ -217,14 +223,51 @@ function decodeEntities(s) {
 const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const escText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** قيمة آمنة: لا سكربت ولا data: ولا روابط خارجية؛ url() مسموح لمعرّف داخلي فقط. */
-function safeValue(v) {
-  const flat = v.replace(/[\s\u0000-\u001f\u007f]+/g, '').toLowerCase();
-  if (/javascript:|vbscript:|data:|expression\(|@import|behavior:|-moz-binding|<|\\/.test(flat)) return false;
-  const urls = flat.match(/url\(([^)]*)\)/g) || [];
-  for (const u of urls) if (!/^url\(['"]?#[a-z_][\w.-]*['"]?\)$/.test(u)) return false;
-  if (/url\(/.test(flat.replace(/url\(['"]?#[a-z_][\w.-]*['"]?\)/g, ''))) return false;
+function isCssSpace(code) {
+  return code <= 0x20 || code === 0x7f || code === 0xa0 || code === 0x1680
+    || (code >= 0x2000 && code <= 0x200a) || code === 0x2028 || code === 0x2029
+    || code === 0x202f || code === 0x205f || code === 0x3000 || code === 0xfeff;
+}
+
+function flattenValue(v) {
+  let out = '';
+  for (let i = 0; i < v.length; i += 1) {
+    const c = v.charCodeAt(i);
+    if (!isCssSpace(c)) out += v[i];
+  }
+  return out.toLowerCase();
+}
+
+function isIdentStart(c) { return (c >= 'a' && c <= 'z') || c === '_'; }
+function isIdentChar(c) { return isIdentStart(c) || (c >= '0' && c <= '9') || c === '.' || c === '-'; }
+
+/** كل url( يُمسح خطّيًا: يُقبل فقط url(#معرّف) اختياريًا بعلامات اقتباس، وإلا تُرفض القيمة (بما فيها url( بلا إغلاق). */
+function safeUrls(flat) {
+  let i = 0;
+  while ((i = flat.indexOf('url(', i)) !== -1) {
+    let j = i + 4;
+    if (flat[j] === "'" || flat[j] === '"') j += 1;
+    if (flat[j] !== '#') return false;
+    j += 1;
+    if (!flat[j] || !isIdentStart(flat[j])) return false;
+    const id0 = j;
+    j += 1;
+    while (j < flat.length && isIdentChar(flat[j]) && (j - id0) < 80) j += 1;
+    if (j < flat.length && isIdentChar(flat[j])) return false;
+    if (flat[j] === "'" || flat[j] === '"') j += 1;
+    if (flat[j] !== ')') return false;
+    i = j + 1;
+  }
   return true;
+}
+
+const BAD_TOKENS = ['javascript:', 'vbscript:', 'data:', 'expression(', '@import', 'behavior:', '-moz-binding', '<', '\\'];
+
+/** قيمة آمنة: لا سكربت ولا data: ولا روابط خارجية؛ url() مسموح لمعرّف داخلي فقط. المسح خطّي. */
+function safeValue(v) {
+  const flat = flattenValue(v);
+  for (const t of BAD_TOKENS) if (flat.includes(t)) return false;
+  return safeUrls(flat);
 }
 
 function cleanDecls(text) {
@@ -336,9 +379,12 @@ export function parseSvg(input) {
     while ((a = attrRe.exec(rawAttrs))) {
       const an = ATTRS.get(a[1].toLowerCase());
       if (!an) continue;
-      let v = a[2] == null ? '' : a[2].replace(/^["']|["']$/g, '');
+      const raw = a[2] == null ? '' : a[2];
+      const cap = LONG_ATTRS.has(an) ? MAX_PATH_ATTR : MAX_ATTR_VALUE;
+      if (raw.length > cap + 2) continue;
+      let v = raw.replace(/^["']|["']$/g, '');
       v = decodeEntities(v);
-      if (v.length > 200000) continue;
+      if (v.length > cap) continue;
       if (an === 'xmlns') { if (v === SVG_NS) attrs.push([an, v]); continue; }
       if (an === 'xmlns:xlink') { if (v === XLINK_NS) attrs.push([an, v]); continue; }
       if (an === 'href' || an === 'xlink:href') { if (/^#[A-Za-z_][\w.-]{0,80}$/.test(v.trim())) attrs.push(['href', v.trim()]); continue; }

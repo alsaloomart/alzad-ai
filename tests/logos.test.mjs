@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import {
   handleLogos, sanitizeSvg, recolorSvg, sniffLogo, prepareUpload, renderLogo, cleanColors, cleanGradient, cleanHex,
   MAX_LOGO, MAX_COLORS, LOGO_DEFAULT_VISIBILITY, ZAD_LOGO_COLORS, ZAD_LOGO_GRADIENT,
-  MAX_SVG_TEXT, MAX_SVG_STYLE, MAX_SVG_LT
+  MAX_SVG_TEXT, MAX_SVG_STYLE, MAX_SVG_LT, MAX_ATTR_VALUE, MAX_PATH_ATTR
 } from '../server/logos.mjs';
 import { VIS_TOOLS } from '../server/admin.mjs';
 import { createPool, createStore, migrate } from '../server/db.mjs';
@@ -89,6 +89,36 @@ test('تعقيم SVG لا يتجمّد على مدخلات تضخّم التعب
   const up2 = await prepareUpload(Buffer.from(styleOver), 'image/svg+xml');
   assert.equal(up2.error, 'bad_svg');
   assert.equal(up2.status, 400);
+
+  assert.equal(MAX_ATTR_VALUE, 8 * 1024, 'سقف الخاصية العادية: 8KB');
+  assert.equal(MAX_PATH_ATTR, 200 * 1024, 'سقف مسار d: 200KB');
+
+  /* url(#id) الداخلي يبقى مقبولًا بعد استبدال المسح الخطّي */
+  const okUrl = sanitizeSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)" style="stroke:url(#g)"/></svg>');
+  assert.match(okUrl.svg, /fill="url\(#g\)"/);
+  assert.match(okUrl.svg, /stroke:url\(#g\)/);
+
+  /* حمولة المراجعة: fill="url(" × 50,000 (200KB، سقف الخاصية القديم). تُتخطى الآن بسقف 8KB */
+  const fill200 = wrap('<rect width="10" height="10" fill="' + 'url('.repeat(50000) + '"/>');
+  const f = timed(() => sanitizeSvg(fill200));
+  assert.ok(f.ms < budgetMs, `fill url( 200KB استغرق ${f.ms.toFixed(1)}ms`);
+  assert.equal(f.err, null);
+  assert.doesNotMatch(f.err ? '' : sanitizeSvg(fill200).svg, /fill="url\(/);
+
+  /* نفس الحمولة على d عند سقف المسار 200KB: تصل إلى safeValue وتُمسح خطّيًا */
+  const dBomb = 'url('.repeat(MAX_PATH_ATTR / 4);
+  const d200 = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="' + dBomb + '"/></svg>';
+  assert.equal(dBomb.length, MAX_PATH_ATTR);
+  const dp = timed(() => sanitizeSvg(d200));
+  assert.ok(dp.ms < budgetMs, `d url( 200KB استغرق ${dp.ms.toFixed(1)}ms`);
+  assert.equal(dp.err, null);
+  assert.doesNotMatch(sanitizeSvg(d200).svg, /d="url\(/);
+
+  /* <style> عند السقف 50KB مليء بـ url( بلا إغلاق — كانت ~540ms */
+  const styleUrl = wrap('<style>' + 'url('.repeat(Math.floor(MAX_SVG_STYLE / 4)) + '</style>');
+  const su = timed(() => sanitizeSvg(styleUrl));
+  assert.ok(su.ms < budgetMs, `style url( عند السقف استغرق ${su.ms.toFixed(1)}ms`);
+  assert.equal(su.err, null);
 });
 
 test('فحص النوع بالرأس: SVG وPNG وJPG فقط، ولا PDF', async () => {
