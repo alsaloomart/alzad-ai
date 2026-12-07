@@ -1,4 +1,4 @@
-/** ART/161-و: كود لون #RRGGBB وأزرار A+/A− لكل حقل نص في شهادة الشكر، ويستعملها العرض والتصدير. */
+/** ART/161-و: أزرار −/+ لحجم خط كل حقل نص في شهادة الشكر، وألوان الهوية فقط في العرض والتصدير. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -47,40 +47,59 @@ test('حدود حجم الخط: خطوة 3 وحد أدنى 36 وأقصى 96', ()
   assert.equal(certSizeStep(NaN, 3, 36, 96), 39);
 });
 
-test('كل حقول نص الشهادة لها كود لون وأزرار حجم (الاسم له أزرار حجم قائمة)', () => {
+test('كل حقول نص الشهادة (عدا الاسم فله أزرار قائمة) لها أزرار حجم بلا كود لون حر', () => {
   for (const id of ['ceIntro', 'ceName', 'ceP1', 'ceP2', 'ceP3']) {
-    assert.match(html, new RegExp("ceHex_'\\+id|id=\"ceHex_'"), 'مولّد كود اللون');
     assert.ok(html.includes("'" + id + "'") || html.includes('id="' + id + '"'), id);
   }
   const init = html.slice(html.indexOf('ART/161-و: لكل حقل نص'), html.indexOf('ART/161-و: لكل حقل نص') + 2600);
   for (const id of ['ceIntro', 'ceName', 'ceP1', 'ceP2', 'ceP3']) assert.match(init, new RegExp(id));
-  assert.match(init, /placeholder="#RRGGBB"/);
-  assert.match(init, /A−/);
-  assert.match(init, /A\+/);
-  assert.match(html, /data-t="name" data-d="-6" aria-label="تصغير الاسم">A−</);
-  assert.match(html, /data-t="name" data-d="6" aria-label="تكبير الاسم">A\+</);
+  assert.doesNotMatch(init, /ceHex_/);
+  assert.doesNotMatch(init, /class="cfhex"/);
+  assert.doesNotMatch(init, /class="hexin"/);
+  assert.doesNotMatch(init, /placeholder="#RRGGBB"/);
+  assert.match(init, /aria-label="تصغير خط[^>]*>−</);
+  assert.match(init, /aria-label="تكبير خط[^>]*>\+</);
+  assert.doesNotMatch(init, />A[−+]</);
+  assert.match(html, /data-t="name" data-d="-6" aria-label="تصغير الاسم">−</);
+  assert.match(html, /data-t="name" data-d="6" aria-label="تكبير الاسم">\+</);
 });
 
-test('العرض والتصدير (PNG وPDF والجماعي) يمرّون بدالة render نفسها بحجم ولون كل حقل', () => {
+test('العرض والتصدير (PNG وPDF والجماعي) يمرّون بدالة render نفسها بحجم ولون هوية كل حقل', () => {
   const cert = html.slice(html.indexOf('const CERT=(()=>'), html.indexOf('/* ===== clip export'));
-  /* الرسم يأخذ حجم كل حقل ولونه لا قيمة مشتركة */
+  /* الرسم يأخذ حجم كل حقل ولون الهوية لا قيمة حرّة */
   assert.match(cert, /const introSize=fsz\('ceIntro'\)/);
-  assert.match(cert, /fillStyle=zadHexColor\(TC\.intro/);
-  assert.match(cert, /fillStyle=zadHexColor\(TC\.name/);
-  assert.match(cert, /fillStyle=zadHexColor\(TC\[CKEY\[fields\[j\]\.id\]\]/);
+  assert.match(cert, /fillStyle=certSnap\('intro',TC\.intro\)/);
+  assert.match(cert, /fillStyle=certSnap\('name',TC\.name\)/);
+  assert.match(cert, /fillStyle=certSnap\(CKEY\[fields\[j\]\.id\],TC\[CKEY\[fields\[j\]\.id\]\]\)/);
   assert.match(cert, /fsz\(fields\[j\]\.id\)/);
   /* PNG/PDF عبر draw → render، والجماعي عبر render مباشرة */
   assert.match(cert, /async function draw\(\)\{await ready\(\);const fit=render\(\$\('#ceCv'\)/);
   assert.match(cert, /render\(x,dataOf\(rows\[i\]\)\)/);
   assert.ok(cert.includes('rows.forEach(r=>r.fit=render(x,dataOf(r),true))'));
-  /* لا بقايا لأحجام/ألوان مشتركة في الرسم */
+  /* لا بقايا لأحجام/ألوان مشتركة أو كود حر في الرسم */
   assert.doesNotMatch(cert, /x\.fillStyle=TC\.body/);
   assert.doesNotMatch(cert, /x\.fillStyle=TC\.name/);
+  assert.doesNotMatch(cert, /fillStyle=zadHexColor\(TC\./);
 });
 
-test('إعادة الضبط تعيد أحجام الحقول وألوانها وكودها', () => {
+test('إعادة الضبط تعيد أحجام الحقول وألوانها', () => {
   const cert = html.slice(html.indexOf('$(\'#ceReset\').onclick'), html.indexOf('$(\'#ceReset\').onclick') + 400);
   assert.match(cert, /FSO\[k\]=0/);
   assert.match(cert, /TC\.p1=TC\.p2=TC\.p3='#928888'/);
   assert.match(cert, /tcSync\(\)/);
+});
+
+test('لا خيار لون مخصص في محررات القوالب', () => {
+  const frames = html.slice(html.indexOf('const ZadFrameFX='), html.indexOf('window.ZadFrameFX'));
+  assert.doesNotMatch(frames, /مخصص/);
+  assert.doesNotMatch(frames, /type="color"/);
+  assert.doesNotMatch(frames, /data-c="custom"/);
+  assert.doesNotMatch(html, /custom:true/);
+  assert.match(frames, /متدرج الزاد/);
+  const cert = html.slice(html.indexOf('const CERT='), html.indexOf('/* ===== clip export'));
+  assert.doesNotMatch(cert, /ceHex_/);
+  assert.doesNotMatch(cert, /class="cfhex"/);
+  assert.doesNotMatch(cert, /class="hexin"/);
+  assert.doesNotMatch(cert, /placeholder="#RRGGBB"/);
+  assert.doesNotMatch(cert, /اختيار لون مخصص/);
 });

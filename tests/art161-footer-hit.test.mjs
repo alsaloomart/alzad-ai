@@ -91,7 +91,7 @@ function startStub() {
     if (p === '/api/templates/' + CERT.id && req.method === 'GET') return json(200, { ...CERT, versions: [] });
     if (p === '/api/logos' && req.method === 'GET') return json(200, { logos: [LOGO], canEdit: true, maxBytes: 10 * 1024 * 1024 });
     if (p === '/api/audio' && req.method === 'GET') return json(200, { audio: [AUD], canEdit: true, maxBytes: 10 * 1024 * 1024 });
-    if (req.method === 'POST' && (p === '/api/templates/' + UP.id || p === '/api/logos/' + LOGO.id || p === '/api/audio/' + AUD.id)) {
+    if (req.method === 'POST' && (p === '/api/templates/' + UP.id || p === '/api/templates/' + UP.id + '/publish' || p === '/api/logos/' + LOGO.id || p === '/api/audio/' + AUD.id)) {
       let body = '';
       req.on('data', (c) => { body += c; });
       req.on('end', () => { posts.push({ path: p, body }); json(200, { ok: true, id: p.split('/').pop() }); });
@@ -175,6 +175,11 @@ test('متصفح حقيقي: نقر وسط حفظ في نوافذ القلم و�
         assert.ok(saveReady, `زر الحفظ لم يظهر (${c.name} عند ${width}px)`);
         await new Promise((r) => setTimeout(r, 250));
         const { box, hit } = await clickCenter(c.save, width, height);
+        if (c.save === '#tplSave') {
+          const cfmReady = await waitFor(() => evaluate(`(() => { const y = document.getElementById('tplCfmYes'); const d = document.getElementById('tplCfm'); return !!(y && d && !d.hidden && getComputedStyle(d).display !== 'none'); })()`));
+          assert.ok(cfmReady, `لم يظهر تأكيد الحفظ في ${c.name} (${width}px)`);
+          await clickCenter('#tplCfmYes', width, height);
+        }
         const saved = await waitFor(() => posts.some((p) => p.path === c.post));
         const fileHits = choosers.length;
         assert.equal(fileHits, 0, `انفتح منتقي الملف عند نقر وسط ${c.save} في ${c.name} (${width}px). elementFromPoint=${JSON.stringify(hit)} حجم الزر=${Math.round(box.w)}×${Math.round(box.h)}`);

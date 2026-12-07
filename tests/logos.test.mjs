@@ -316,9 +316,8 @@ test('واجهة المكتبة: أداة في أدوات الهوية والإ�
   assert.match(html, /sharedSections: \[[^\]]*'logos'\]/, 'الأداة لكل موظف افتراضيًا');
   assert.match(html, /id="zlbFile" accept="image\/svg\+xml,image\/png,image\/jpeg,\.svg,\.png,\.jpg,\.jpeg"/);
   assert.doesNotMatch(html.slice(html.indexOf('id="v-logos"'), html.indexOf('id="v-logos"') + 6000), /pdf/i);
-  assert.match(html, /id="zlbReset">استعادة ألوان الزاد</);
-  assert.match(html, /id="zlbAddColor">إضافة لون</);
-  assert.match(html, /id="zlbAddStop">إضافة توقف</);
+  /* T-39: منتقي اللون الحر وكود Hex أُزيلا من نافذة الشعار؛ التلوين من بطاقة الشعار بخمسة ألوان الزاد */
+  assert.doesNotMatch(html, /id="zlbReset"|id="zlbAddColor"|id="zlbAddStop"|id="zlbColorWrap"/);
   assert.match(html, /كل الإدارات والموظفين/);
   const start = html.indexOf('const LG_MAX_COLORS=');
   const end = html.indexOf('window.ZadLogos = (() => {');
@@ -330,8 +329,8 @@ test('واجهة المكتبة: أداة في أدوات الهوية والإ�
   assert.doesNotMatch(f.lgCardsHtml(rows, false), /zlb-pen/);
   const h = f.lgCardsHtml(rows, true);
   assert.equal((h.match(/class="aud-pen zlb-pen"/g) || []).length, 1);
-  assert.equal((h.match(/data-paint="#/g) || []).length, 2, 'أزرار ألوان هذا الشعار فقط');
-  assert.match(h, /data-paint="gradient"/);
+  assert.deepEqual([...h.matchAll(/data-paint="([^"]*)"/g)].map((m) => m[1]), ['', 'grad', '#951A41', '#E6B022', '#928888', '#FFFFFF'], 'الأصل ثم ألوان الزاد الخمسة');
+  assert.match(h, /<canvas class="zlb-cv"/, 'المعاينة تُلوَّن في المتصفح بقناع الشفافية');
   assert.match(h, /<option value="svg"[^>]*>SVG<\/option><option value="png" selected>PNG<\/option><option value="jpg">JPG<\/option><\/select>/);
   assert.match(h, /قد لا تبدو إعادة التلوين صحيحة/);
   assert.equal(f.lgRenderUrl('lg-0123456789abcdef', '#951A41', 'jpg', { download: true }), '/api/logos/lg-0123456789abcdef/render?format=jpg&color=951A41&download=1');

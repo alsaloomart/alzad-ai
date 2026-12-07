@@ -132,7 +132,8 @@ test('قائمة القوالب من السجل وفيها أقلام وتأكي
   assert.doesNotMatch(html, /id="tplFields"/);
   assert.match(html, /id="uploadTplFields"/);
   assert.match(html, /tpl-pen/);
-  assert.match(html, /تأكيد تغيير الظهور؟/);
+  assert.match(html, /هل أنت متأكد من نشر هذا القالب؟/);
+  assert.match(html, /هل أنت متأكد من حفظ ظهور هذا القالب؟/);
   assert.match(html, /manageTemplates/);
   assert.match(html, /id="qrFile"/);
   assert.match(html, /id="wbFile"/);

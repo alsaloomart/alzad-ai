@@ -165,14 +165,16 @@ function runFill(d) {
   return els;
 }
 
-test('نافذة قلم القالب المرفوع: تحديث الصورة ظاهر مع الظهور والنشر والأرشفة', () => {
+test('نافذة قلم القالب المرفوع: تعديل الصورة ظاهر مع الحفظ والأرشفة، والنشر والمسودة مخفيان', () => {
   const e = runFill({ id: 'up-0123456789abcdef', kind: 'upload', title: 'غلاف', hasFile: true, status: 'draft', visibility: '*', versions: [] });
-  assert.equal(e.tplNewLabel.hidden, false, 'زر تحديث الصورة ظاهر');
+  assert.equal(e.tplNewLabel.hidden, false, 'زر تعديل الصورة ظاهر');
   assert.equal(e.tplUploadLabel.hidden, true);
   assert.equal(e.tplSave.hidden, false);
-  assert.equal(e.tplPublish.hidden, false);
+  assert.equal(e.tplPublish.hidden, true);
+  assert.equal(e.tplDraft.hidden, true);
   assert.equal(e.tplArchive.hidden, false);
   assert.equal(e.tplBuiltinUp.hidden, true);
+  assert.equal(e.tplNameWrap.hidden, false, 'العنوان قابل للتعديل مع حفظ');
 });
 
 test('نافذة قلم القالب المدمج: ظهور فقط، ومعها زر رفع قالب جديد بصورة محدّثة', () => {
@@ -185,9 +187,33 @@ test('نافذة قلم القالب المدمج: ظهور فقط، ومعها 
   assert.match(html, /id="tplBuiltinUpBtn"/);
 });
 
-test('رفع قالب جديد: نموذج الرفع ظاهر بلا زر تحديث ولا طريق المدمج', () => {
+test('رفع قالب جديد: نموذج الرفع ظاهر مع زر الحفظ، بلا تعديل ولا طريق المدمج', () => {
   const e = runFill({ title: '', visibility: '*', kind: 'upload', versions: [] });
   assert.equal(e.tplUploadLabel.hidden, false);
   assert.equal(e.tplNewLabel.hidden, true);
   assert.equal(e.tplBuiltinUp.hidden, true);
+  assert.equal(e.tplSave.hidden, false);
+  assert.equal(e.tplPublish.hidden, true);
+  assert.equal(e.tplDraft.hidden, true);
+  assert.equal(e.tplArchive.hidden, true);
+});
+
+test('تأكيد الحفظ داخل الصفحة: نشر للمرفوع وحفظ ظهور للمدمج، بلا window.confirm', () => {
+  const start = html.indexOf('window.ZadTemplates = (() => {');
+  const end = html.indexOf('window.ZadAuth=ZadAuth;');
+  const mod = html.slice(start, end);
+  assert.match(html, /id="tplCfm"/);
+  assert.match(html, /هل أنت متأكد من نشر هذا القالب؟/);
+  assert.match(html, /هل أنت متأكد من حفظ ظهور هذا القالب؟/);
+  assert.match(html, /نعم، انشر/);
+  assert.match(html, /تم نشر القالب/);
+  assert.match(mod, /showCfm\(/);
+  assert.match(mod, /showOk\(/);
+  assert.match(mod, /status: 'published'/);
+  assert.doesNotMatch(mod, /confirm\('تأكيد تغيير الظهور/);
+  assert.match(mod, /\$\('tplPublish'\)\.addEventListener\('click', \(\) => setStatus\('published'\)\)/);
+  assert.match(mod, /\$\('tplDraft'\)\.addEventListener\('click', \(\) => setStatus\('draft'\)\)/);
+  assert.match(html, /id="tplSave">حفظ</);
+  assert.match(html, />تعديل</);
+  assert.doesNotMatch(html, />حفظ الظهور</);
 });

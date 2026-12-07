@@ -22,3 +22,9 @@ backups/
 .env
 .env.*
 !.env.example
+
+# ملفات عمل وتدقيق محلية لا تُرفع
+audit/
+ref/
+ui-copy-audit.txt
+package.json.pre-pull-bak
