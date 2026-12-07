@@ -11,7 +11,7 @@ import { jwkThumbprint, publicJwkFromPem } from './muwahid-enroll.mjs';
 import * as E from './entra.mjs';
 import { compressAll } from './kb.mjs';
 import { handleAdmin, readVisibility } from './admin.mjs';
-import { handleTemplates } from './templates.mjs';
+import { handleTemplates, canManageArtwork } from './templates.mjs';
 import { handleAudio } from './audio.mjs';
 import { handleLogos } from './logos.mjs';
 import { hasMediaGrant } from './authz.mjs';
@@ -279,6 +279,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       if (muwahid && button) body.muwahidButtonCss = button.cssHref();
       if (staff) body.user = { email: staff.email, name: staff.name, role: staff.role, departments: staff.departments };
       body.capabilities = { manageTemplates: hasMediaGrant(staff) };
+      if (canManageArtwork(staff)) body.capabilities.manageArtwork = true;
       return json(res, 200, body);
     }
 

@@ -181,3 +181,51 @@ test('قاعدة القوالب والتدقيق وآخر مدير', { skip: !pr
     assert.ok(visible.archivedAt);
   } finally { await pool.end(); }
 });
+
+/* T-44: تحديث تصميم القالب المدمج في مكانه، بإصدارات ورجوع للأصلي، لمدير المنصة فقط */
+test('T-44: تصميم القالب المدمج يُستبدل في مكانه ويُرجع للأصلي (مدير فقط)', async () => {
+  const { prepareImage } = await import('../server/images.mjs');
+  const sharp = (await import('sharp')).default;
+  const store = mem();
+  store.clearTemplateFile = async (id, actor) => {
+    const t = store.templates.find((x) => x.id === id);
+    if (!t) return { ok: false, error: 'not_found' };
+    const vid = 900 + store.versions.length;
+    store.versions.push({ id: vid, templateId: id, title: t.title, visibility: t.visibility, content: null, mime: null, byteSize: null, fields: t.fields, width: null, height: null });
+    Object.assign(t, { versionId: vid, hasFile: false, width: null, height: null });
+    store.audit.push({ action: 'template.artwork_revert', target: id, actor });
+    return { ok: true, id, versionId: vid };
+  };
+  const admin = { ...media, role: 'admin' };
+  const art = await sharp({ create: { width: 1080, height: 1920, channels: 3, background: '#ffffff' } }).png().toBuffer();
+  const wrong = await sharp({ create: { width: 1000, height: 1000, channels: 3, background: '#ffffff' } }).png().toBuffer();
+  assert.ok(prepareImage);
+  const mediaTry = await call(store, '/api/templates/newborn/artwork', 'POST', { staff: media, raw: art, type: 'image/png' });
+  assert.equal(mediaTry.status, 403, 'دور media لا يبدّل التصميم');
+  const codeDrawn = await call(store, '/api/templates/wa-dp/artwork', 'POST', { staff: admin, raw: art, type: 'image/png' });
+  assert.equal(codeDrawn.status, 409);
+  const bad = await call(store, '/api/templates/newborn/artwork', 'POST', { staff: admin, raw: wrong, type: 'image/png' });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.obj.error, 'bad_size');
+  const ok = await call(store, '/api/templates/newborn/artwork', 'POST', { staff: admin, raw: art, type: 'image/png' });
+  assert.equal(ok.status, 200);
+  const t = store.templates.find((x) => x.id === 'newborn');
+  assert.equal(t.hasFile, true);
+  assert.equal(t.kind, 'builtin', 'لا يُنشأ قالب «محدّث» جديد');
+  assert.equal(store.templates.length, BUILTINS.length);
+  const list = await call(store, '/api/templates', 'GET', { staff: admin });
+  const row = list.obj.templates.find((x) => x.id === 'newborn');
+  assert.equal(row.render.engine, 'builtin');
+  assert.match(row.render.artwork, /^\/api\/templates\/newborn\/file\?v=\d+$/);
+  const file = await call(store, '/api/templates/newborn/file', 'GET', { staff: { role: 'staff', isActive: true, departments: ['sec-hr'] } });
+  assert.equal(file.status, 200);
+  /* تعديل الظهور لا يمسح التصميم البديل */
+  await call(store, '/api/templates/newborn', 'POST', { staff: admin, json: { title: t.title, visibility: ['sec-hr', 'sec-media'] } });
+  assert.equal(store.templates.find((x) => x.id === 'newborn').hasFile, true);
+  const rev = await call(store, '/api/templates/newborn/artwork/revert', 'POST', { staff: admin, json: {} });
+  assert.equal(rev.status, 200);
+  assert.equal(store.templates.find((x) => x.id === 'newborn').hasFile, false);
+  const after = await call(store, '/api/templates', 'GET', { staff: admin });
+  assert.equal(after.obj.templates.find((x) => x.id === 'newborn').render.artwork, undefined);
+  assert.ok(store.versions.filter((v) => v.templateId === 'newborn').length >= 4, 'الإصدارات تُضاف ولا تُحذف');
+});

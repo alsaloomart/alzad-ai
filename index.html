@@ -2868,6 +2868,9 @@ body.menu-open .hdr{visibility:hidden}
 #tplVisBoxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}
 .tplimg img{display:block;max-width:100%;max-height:220px;margin:4px auto 10px;border-radius:12px}
 .tplvh{margin:16px 0 4px;font-size:14px;color:#222}
+.tplbuiltin-up .tplvh{display:flex;align-items:center;gap:6px;margin-top:6px}.tplvh-i{flex:none;color:#928888}
+.tplbuiltin-up .tplimg img{background:#F4F4F4;box-shadow:0 0 0 1px #E5E5E5}
+.tplart-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tplart-acts .stup{display:inline-flex;width:auto;margin:0}
 body.tpl-open{overflow:hidden}
 .tplcfm,.tplok{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(31,33,32,.4)}
 .tplcfm[hidden],.tplok[hidden]{display:none}
@@ -3064,7 +3067,7 @@ body.tpl-open{overflow:hidden}
 </section>
 <div class="tplbox" id="zlbBox" hidden><div class="tplcard" role="dialog" aria-modal="true" aria-labelledby="zlbTitle"><div class="tplhead"><h3 id="zlbTitle">شعار</h3><button type="button" class="tplclose" id="zlbClose" aria-label="إغلاق" title="إغلاق">×</button></div><div class="tplbody"><p class="sadm-hint" id="zlbHint"></p><p class="zlb-warn" id="zlbWarn" hidden></p><p class="sadm-hint" id="zlbBoxMsg" role="status" aria-live="polite"></p><label for="zlbName">العنوان</label><input id="zlbName" maxlength="120"><fieldset id="zlbVis"><legend>الظهور حسب القسم</legend><label><input type="checkbox" id="zlbVisAll" value="*"> كل الإدارات والموظفين</label><div id="zlbVisBoxes"></div></fieldset></div><div class="tplacts"><label class="stup" id="zlbFileLabel"><input type="file" id="zlbFile" accept="image/svg+xml,image/png,image/jpeg,.svg,.png,.jpg,.jpeg"><span class="sadm-btn" id="zlbFileText">اختر الملف: SVG أو PNG أو JPG حتى 10MB</span></label><button type="button" class="sadm-btn" id="zlbSave">حفظ</button><button type="button" class="sadm-btn danger" id="zlbArchive">أرشفة</button></div></div></div>
 <section class="view wrap" id="v-upload-tpl" hidden><div class="tplstage" id="uploadTplStage"><img id="uploadTplImg" alt=""><div id="uploadTplFields"></div></div></section>
-<div class="tplbox" id="tplBox" hidden><div class="tplcard" role="dialog" aria-modal="true" aria-labelledby="tplTitle"><div class="tplhead"><h3 id="tplTitle">القالب</h3><button type="button" class="tplclose" id="tplClose" aria-label="إغلاق" title="إغلاق">×</button></div><div class="tplbody"><p class="sadm-hint" id="tplStatus"></p><p class="sadm-hint" id="tplMsg" role="status" aria-live="polite"></p><div id="tplNameWrap"><label for="tplName">العنوان</label><input id="tplName" maxlength="120"></div><div class="tplimg" id="tplPreviewWrap" hidden><img id="tplPreview" alt="صورة القالب الحالية"></div><div class="tplbuiltin-up" id="tplBuiltinUp" hidden><p class="sadm-hint">صورة هذا التصميم المدمج ثابتة في المنصة. لتحديث الصورة ارفع قالبًا جديدًا بصورتك، فيظهر في «القوالب المرفوعة» وله قلم لتحديث الصورة والظهور.</p><button type="button" class="sadm-btn" id="tplBuiltinUpBtn">رفع قالب جديد بصورة محدّثة</button></div><fieldset id="tplVis"><legend>الظهور حسب القسم</legend><label><input type="checkbox" id="tplVisAll" value="*"> كل الموظفين</label><div id="tplVisBoxes"></div></fieldset><div id="tplVersWrap" hidden><h4 class="tplvh">الإصدارات</h4><ul class="tplvers" id="tplVers"></ul></div></div><div class="tplacts"><label class="stup" id="tplUploadLabel"><input type="file" id="tplFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع صورة القالب PNG أو JPG أو WebP (حتى 5MB)</span></label><label class="stup" id="tplNewLabel" hidden><input type="file" id="tplNewFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn alt">تعديل</span></label><button type="button" class="sadm-btn" id="tplSave">حفظ</button><button type="button" class="sadm-btn alt" id="tplPublish" hidden>نشر</button><button type="button" class="sadm-btn alt" id="tplDraft" hidden>مسودة</button><button type="button" class="sadm-btn danger" id="tplArchive" hidden>أرشفة</button></div></div>
+<div class="tplbox" id="tplBox" hidden><div class="tplcard" role="dialog" aria-modal="true" aria-labelledby="tplTitle"><div class="tplhead"><h3 id="tplTitle">القالب</h3><button type="button" class="tplclose" id="tplClose" aria-label="إغلاق" title="إغلاق">×</button></div><div class="tplbody"><p class="sadm-hint" id="tplStatus"></p><p class="sadm-hint" id="tplMsg" role="status" aria-live="polite"></p><div id="tplNameWrap"><label for="tplName">العنوان</label><input id="tplName" maxlength="120"></div><div class="tplimg" id="tplPreviewWrap" hidden><img id="tplPreview" alt="صورة القالب الحالية"></div><div class="tplbuiltin-up" id="tplBuiltinUp" hidden><h4 class="tplvh"><svg class="tplvh-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-4.8-4.8L6.5 19.5"/></svg><span>تصميم القالب</span></h4><div class="tplimg"><img id="tplArtImg" alt="تصميم القالب الحالي"></div><p class="sadm-hint" id="tplArtHint"></p><div class="tplart-acts"><label class="stup" id="tplArtLabel"><input type="file" id="tplArtFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn alt">تحديث التصميم</span></label><button type="button" class="sadm-btn alt" id="tplArtRevert" hidden>الرجوع للتصميم الأصلي</button></div></div><fieldset id="tplVis"><legend>الظهور حسب القسم</legend><label><input type="checkbox" id="tplVisAll" value="*"> كل الموظفين</label><div id="tplVisBoxes"></div></fieldset><div id="tplVersWrap" hidden><h4 class="tplvh">الإصدارات</h4><ul class="tplvers" id="tplVers"></ul></div></div><div class="tplacts"><label class="stup" id="tplUploadLabel"><input type="file" id="tplFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع صورة القالب PNG أو JPG أو WebP (حتى 5MB)</span></label><label class="stup" id="tplNewLabel" hidden><input type="file" id="tplNewFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn alt">تعديل</span></label><button type="button" class="sadm-btn" id="tplSave">حفظ</button><button type="button" class="sadm-btn alt" id="tplPublish" hidden>نشر</button><button type="button" class="sadm-btn alt" id="tplDraft" hidden>مسودة</button><button type="button" class="sadm-btn danger" id="tplArchive" hidden>أرشفة</button></div></div>
 <div class="tplcfm" id="tplCfm" hidden role="dialog" aria-modal="true" aria-labelledby="tplCfmQ"><div class="tplcfm-card"><p id="tplCfmQ">هل أنت متأكد من نشر هذا القالب؟</p><p class="tplcfm-hint" id="tplCfmHint">سيظهر القالب للموظفين في الأقسام المحددة.</p><div class="tplcfm-acts"><button type="button" class="sadm-btn" id="tplCfmYes">نعم، انشر</button><button type="button" class="sadm-btn alt" id="tplCfmNo">إلغاء</button></div></div></div>
 <div class="tplok" id="tplOk" hidden role="status" aria-live="polite"><div class="tplok-card"><svg class="tplok-mark" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none"/><path d="M15 27l7.5 7.5L37 18" fill="none"/></svg><p id="tplOkMsg">تم نشر القالب</p></div></div>
 </div>
@@ -5972,6 +5975,23 @@ const ZadTitleIcons=(()=>{
   return {svg,decorate,map:I};
 })();
 window.ZadTitleIcons=ZadTitleIcons;
+/* T-44: تصميم القالب المدمج (صورة الخلفية) يُستبدل في مكانه من القلم، والخيارات كلها تبقى في الكود.
+   الصورة البديلة تأتي من /api/templates (render.artwork)؛ بدونها تبقى صورة المنصة الأصلية. */
+const ZadArtwork=(()=>{
+  const DEF={cert:'assets/cert-bg.jpg',condo:'assets/condo-bg.jpg','welcome-back':'assets/welcome-back-base.png',newborn:'assets/newborn-base.png'};
+  const SIZE={cert:[3508,2480],condo:[1821,2576],'welcome-back':[1920,1080],newborn:[1080,1920]};
+  let over={};
+  const url=(id,def)=>over[id]||def||DEF[id];
+  function setRows(rows){const next={};(rows||[]).forEach(t=>{if(t&&DEF[t.id]&&t.render&&typeof t.render.artwork==='string'&&t.render.artwork.startsWith('/api/templates/'))next[t.id]=t.render.artwork});
+    const ids=Object.keys(DEF).filter(k=>next[k]!==over[k]);over=next;if(ids.length)document.dispatchEvent(new CustomEvent('zad-artwork',{detail:{ids}}))}
+  function img(u){return new Promise((ok,no)=>{const m=new Image();m.onload=()=>{m.__u=u;ok(m)};m.onerror=no;m.src=u})}
+  /* إن تعذّر تحميل البديل نرجع للأصل بصمت حتى لا يتعطل القالب */
+  function load(id,def){const u=url(id,def);return u===def?img(def):img(u).catch(()=>img(def).then(m=>{m.__u=u;return m}))}
+  const stale=(id,def,m)=>!m||m.__u!==url(id,def);
+  const fits=(id,w,h)=>{const z=SIZE[id];if(!z||!(w>0)||!(h>0))return false;const r=z[0]/z[1];return Math.abs(w/h-r)<=0.02*r};
+  return{DEF,SIZE,url,setRows,load,stale,fits,has:id=>!!over[id],supports:id=>!!DEF[id]};
+})();
+window.ZadArtwork=ZadArtwork;
 
 /* ===== ZadBtnIcons: أيقونة خطية لكل زر في المنصة (بنمط ZadTitleIcons: 18px، خط 1.75، أطراف دائرية، currentColor) =====
    تُضاف تلقائيًا قبل نص كل زر .btn / .sadm-btn (الحالي والمستقبلي) حسب معنى النص، وتعود إن غيّر الكود نص الزر مؤقتًا. */
@@ -6017,7 +6037,7 @@ const ZadBtnIcons=(()=>{
   };
   /* القاعدة: أول تطابق يفوز (الترتيب مهم) */
   const R=[
-    [/فك الربط/,'unlink'],[/ربط/,'link'],[/^رفض|إلغاء|أُلغي/,'cancel'],[/اعتماد|اعتمد|نعم/,'check'],[/إيقاف/,'pause'],
+    [/تحديث التصميم/,'upload'],[/الرجوع للتصميم/,'reset'],[/فك الربط/,'unlink'],[/ربط/,'link'],[/^رفض|إلغاء|أُلغي/,'cancel'],[/اعتماد|اعتمد|نعم/,'check'],[/إيقاف/,'pause'],
     [/أعد التشغيل|أعد الحركة|أعد العرض/,'replay'],[/شغّل|تشغيل|شغل/,'play'],
     [/انسخ|نسخ/,'copy'],[/البرومبت/,'doc'],[/المفضلة/,'star'],[/ضبط تلقائي/,'auto'],[/توسيط/,'center'],[/كليشة الختام/,'video'],[/تصدير/,'exportf'],[/مشاركة/,'share'],
     [/ارفع|رفع|اختر ملف|اختر الملف/,'upload'],[/صوت|🔊/,'sound'],[/معاينة فوق صورة/,'image'],[/معاينة فوق فيديو/,'video'],
@@ -6242,7 +6262,7 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#92
       if(gap>sp*1.9){x.textAlign='right';x.fillText(text,B.R,y);return}let cx=B.R;x.textAlign='right';words.forEach((w,i)=>{x.fillText(w,cx,y);cx-=ws[i]+gap});return}
     const b=ZadTextFX.boxOf(B.L,B.R,[text],[x.measureText(text).width],{align:S.align,boxCenter:false});
     x.textAlign=b.align;x.fillText(text,b.x,y)}
-  async function ready(){if(!bg)bg=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=BG});
+  async function ready(){if(ZadArtwork.stale('cert',BG,bg))bg=await ZadArtwork.load('cert',BG);
     try{await Promise.all([document.fonts.load('400 62px "Itf Huwiya Arabic"'),document.fonts.load('400 100px "Itf Huwiya Arabic"'),TX?TX.load():0])}catch(e){}}
   /* d = {name, p1, p2, p3}; returns true when the text fits */
   let hits=[];
@@ -6293,6 +6313,7 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#92
     $$('#ceTypes button').forEach(b=>{const on=b.dataset.type===t.id;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});draw()}
   /* ---- شعار البرنامج أو المشروع: بجانب شعار الزاد في الترويسة، مطفأ افتراضيًا ---- */
   const formData=()=>({intro:$('#ceIntro').value,name:$('#ceName').value,p1:$('#ceP1').value,p2:$('#ceP2').value,p3:$('#ceP3').value});
+  document.addEventListener('zad-artwork',e=>{if(bg&&e.detail.ids.includes('cert'))draw()});
   async function draw(){await ready();const fit=render($('#ceCv').getContext('2d'),formData());$('#ceWarn').hidden=fit;
     $('#ceNameV').textContent=Z.name;$('#ceBodyV').textContent=Z.body;hexSync();$('#ceLhV').textContent=Z.lh.toFixed(2);if(rows.length)checkRows()}
   function setG(v){const p1=$('#ceP1');if(!p1.value.trim()||p1.value===TXT.m[0]||p1.value===TXT.f[0])p1.value=TXT[v][0];g=v;$('#ceP2').value=TXT[g][1];$$('#ceG button').forEach(b=>{const on=b.dataset.g===g;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});draw()}
@@ -6479,7 +6500,7 @@ const CONDO=(()=>{const CT={ink:'#4B4B4B',pill:'#4B4B4B'};const CO_ROT={ang:270,
     $('#coFam').value=g==='f'?'وجميع أسرتها وأحبابها':'وجميع أسرته وأحبابه';
     $('#coLine').value=`في وفاة ${relWord($('#coRel').value)} المغفور ${dl} بإذن الله`;
     $('#coPray').value=`سائلين الله ${dl} الرحمة والمغفرة وأن يسكن${dg==='f'?'ها':'ه'} فسيح جناته ويلهم ذوي${dg==='f'?'ها':'ه'} الصبر والسلوان`}
-  async function ready(){if(!bg)bg=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=BG});
+  async function ready(){if(ZadArtwork.stale('condo',BG,bg))bg=await ZadArtwork.load('condo',BG);
     try{await Promise.all(['300','400','700'].map(w=>document.fonts.load(w+' 60px "Itf Huwiya Arabic"')).concat(TX?TX.load():[]))}catch(e){}}
   let warn=false;
   function fitFont(x,txt,w,size,max){let s=size;x.font=`${w} ${s}px ${FONT}`;while(s>20&&x.measureText(txt).width>max){s-=2;x.font=`${w} ${s}px ${FONT}`;warn=true}return s}
@@ -6509,6 +6530,7 @@ const CONDO=(()=>{const CT={ink:'#4B4B4B',pill:'#4B4B4B'};const CO_ROT={ang:270,
     x.fillStyle='#6D6B6C';x.font=`${bw(300)} ${Math.round(48*ST)}px ${FONT}`;let pr=wrapC(x,$('#coPray').value,800);
     if(pr.length>2){let s=48*ST;while(pr.length>2&&s>26){s-=2;x.font=`${bw(300)} ${s}px ${FONT}`;pr=wrapC(x,$('#coPray').value,800)}warn=true}
     const np=ND.get('coPray'),pp=88*lhs(),py=pr.length===1?1978:1978-(pr.length-1)*pp/2;rO=OP.on(x,'coPray');putLines(x,pr,py,pp,800,st,np);rO();hitLines(x,pr,py,pp,800,st,Math.round(48*ST),'coPray',openPhrases,np)}
+  document.addEventListener('zad-artwork',e=>{if(bg&&e.detail.ids.includes('condo'))draw()});
   async function draw(){await ready();render($('#coCv').getContext('2d'));$('#coWarn').hidden=!warn;$('#coNV').textContent=Math.round(SN*100);$('#coTV').textContent=Math.round(ST*100)}
   const safe=n=>(n.trim()||'دون اسم').replace(/[\/\\:*?"<>|]/g,'-');
   const loadPDF=()=>window.jspdf?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)});
@@ -6793,7 +6815,7 @@ const WELCOME=(()=>{
     onChange:()=>queue(),onDraw:()=>draw(),
     onPhoto:has=>{zoom=1;px=50;py=50;$('#wbZoom').value=100;$('#wbX').value=50;$('#wbY').value=50;setEnabled(has);draw()}});
   const ST=ZadPhotoFX.ST;
-  async function ready(){if(!base)base=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=BASE});
+  async function ready(){if(ZadArtwork.stale('welcome-back',BASE,base))base=await ZadArtwork.load('welcome-back',BASE);
     try{await document.fonts.load(titleWeight+' 100px "Itf Huwiya Arabic"',titleText||'عودًا')}catch(e){}}
   /* العنوان المخصص: تغطية العنوان الأصلي بلون الخلفية ثم رسم الأسطر بخط الزاد وفق شريط المحاذاة (الافتراضي لليمين كما في التصميم الأصلي) */
   function titleLines(){return titleText.split(/\r?\n/).map(l=>l.trim()).filter((l,i,a)=>l||a.some(v=>v)).slice(0,3)}
@@ -6826,6 +6848,7 @@ const WELCOME=(()=>{
     x.drawImage(inside,g.dx,g.dy,g.dw,g.dh);x.restore();
     x.fillStyle=BAR.c;x.fillRect(BAR.x,BAR.y,BAR.w,BAR.h)}
   const zv=()=>{$('#wbZV').textContent=Math.round(zoom*100)};
+  document.addEventListener('zad-artwork',e=>{if(base&&e.detail.ids.includes('welcome-back'))draw()});
   async function draw(){await ready();if(raf){cancelAnimationFrame(raf);raf=0}render($('#wbCv').getContext('2d'),'full');zv()}
   /* رسم مؤجل لإطار واحد لكل تحديث شاشة أثناء السحب والتمرير */
   function queue(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(base)render($('#wbCv').getContext('2d'),'auto');zv()})}
@@ -6893,7 +6916,7 @@ const NEWBORN=(()=>{
   const slot=ZadPhotoFX.createSlot({prefix:'nb',
     onChange:()=>queue(),onDraw:()=>draw(),
     onPhoto:has=>{zoom=1;px=50;py=50;$i('nbZoom').value=100;$i('nbX').value=50;$i('nbY').value=50;setEnabled(has);draw()}});
-  async function ready(){if(!base)base=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=BASE});if(!femImg)femImg=await new Promise(ok=>{const m=new Image();m.onload=()=>ok(m);m.onerror=()=>ok(null);m.src=FEM});
+  async function ready(){if(ZadArtwork.stale('newborn',BASE,base))base=await ZadArtwork.load('newborn',BASE);if(!femImg)femImg=await new Promise(ok=>{const m=new Image();m.onload=()=>ok(m);m.onerror=()=>ok(null);m.src=FEM});
     const w=TX&&TX.weight();const ws=w?[w]:[WDEF.title,WDEF.name,WDEF.bless];
     try{await Promise.all(ws.map(v=>document.fonts.load(v+' 60px "Itf Huwiya Arabic"',S.title+S.name+S.bless)))}catch(e){}}
   const wt=k=>(TX&&TX.weight())||WDEF[k];
@@ -6971,6 +6994,7 @@ const NEWBORN=(()=>{
       if(!Sr){x.save();domePath(x);x.lineWidth=3;x.strokeStyle='rgba(255,255,255,0.75)';x.stroke();x.restore()}}
     drawTexts(x)}
   const zv=()=>{$i('nbZV').textContent=Math.round(zoom*100)};
+  document.addEventListener('zad-artwork',e=>{if(base&&e.detail.ids.includes('newborn'))draw()});
   async function draw(){await ready();if(raf){cancelAnimationFrame(raf);raf=0}render($i('nbCv').getContext('2d'),'full');zv()}
   function queue(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(base)render($i('nbCv').getContext('2d'),'auto');zv()})}
   function setEnabled(on){['nbZoom','nbX','nbY'].forEach(id=>$i(id).disabled=!on);$i('nbCv').classList.toggle('wb-drag',on&&photoMode())}
@@ -12532,7 +12556,7 @@ const tplBuiltinPensHtml=function(rows, canEdit){
   return (rows||[]).filter(function(t){return !!t&&t.kind==='builtin'&&!t.archivedAt;}).map(function(t){return tplPenHtml(t,{visibilityOnly:true});}).join('');
 };
 window.ZadTemplates = (() => {
-  let rows = [], canEdit = false, current = null, editing = '', loaded = false, pendingFile = null, okTimer = 0;
+  let rows = [], canEdit = false, canArt = false, current = null, editing = '', loaded = false, pendingFile = null, pendingArt = null, okTimer = 0;
   const REGISTRY_IDS = new Set(['cert','condo','welcome-back','newborn','prof-cert','wa-dp','endcard','qr','about','lguide','colors','font','logo','icons','lgm','motion','mlib','counter','pptx','prompt']);
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12645,6 +12669,8 @@ window.ZadTemplates = (() => {
       ]);
       rows = d.templates || [];
       canEdit = !!d.canEdit || !!(me.capabilities && me.capabilities.manageTemplates);
+      canArt = !!(me.capabilities && me.capabilities.manageArtwork);
+      if (window.ZadArtwork) ZadArtwork.setRows(rows);
       loaded = true; paintMenu();
     } catch { rows = []; }
   };
@@ -12659,6 +12685,8 @@ window.ZadTemplates = (() => {
     current = d; const isNew = !d.id;
     $('tplTitle').textContent = isNew ? 'رفع قالب جديد' : (d.title || '');
     const isBuiltin = d.kind === 'builtin';
+    /* T-44: القالب المدمج بتصميم صورة يُحدَّث في مكانه؛ المرسوم بالكود بلا صورة تُستبدل */
+    const art = !isNew && isBuiltin && typeof ZadArtwork !== 'undefined' && ZadArtwork.supports(d.id);
     $('tplName').value = d.title || ''; $('tplNameWrap').hidden = false;
     const boxes = $('tplVisBoxes');
     boxes.innerHTML = depts().map((x) => '<label><input type="checkbox" value="' + esc(x.id) + '"> ' + esc(x.name) + '</label>').join('');
@@ -12666,19 +12694,30 @@ window.ZadTemplates = (() => {
     const chosen = new Set(Array.isArray(d.visibility) ? d.visibility : []);
     all.checked = d.visibility === '*';
     boxes.querySelectorAll('input').forEach((i) => { i.checked = !all.checked && chosen.has(i.value); });
-    $('tplStatus').textContent = isNew ? 'اختر الظهور ثم الصورة، ثم اضغط حفظ لنشر القالب.' : (isBuiltin ? 'تحديد الظهور حسب القسم. صورة التصميم المدمج لا تُستبدل من هنا.' : (d.status === 'draft' ? 'الحالة: مسودة. اضغط حفظ لنشره.' : 'الحالة: منشور'));
+    $('tplStatus').textContent = isNew ? 'اختر الظهور ثم الصورة، ثم اضغط حفظ لنشر القالب.' : (isBuiltin ? (art ? 'حدّد الظهور حسب القسم، وحدّث تصميم القالب في مكانه وتبقى كل الخيارات.' : 'تحديد الظهور حسب القسم. تصميم هذا القالب مرسوم بالكود فلا يُستبدل بصورة.') : (d.status === 'draft' ? 'الحالة: مسودة. اضغط حفظ لنشره.' : 'الحالة: منشور'));
     $('tplUploadLabel').hidden = !isNew;
     $('tplNewLabel').hidden = isNew || d.kind !== 'upload';
-    $('tplBuiltinUp').hidden = isNew || !isBuiltin;
+    $('tplBuiltinUp').hidden = !art;
+    if (art && typeof paintArt === 'function') paintArt(d);
     $('tplSave').hidden = false; $('tplPublish').hidden = true; $('tplDraft').hidden = true;
     $('tplArchive').hidden = isNew || d.kind !== 'upload';
     const pv = $('tplPreview');
-    if (!isNew && d.hasFile) { pv.src = '/api/templates/' + encodeURIComponent(d.id) + '/file?v=' + encodeURIComponent(d.versionId || ''); $('tplPreviewWrap').hidden = false; }
+    if (!isNew && d.hasFile && !isBuiltin) { pv.src = '/api/templates/' + encodeURIComponent(d.id) + '/file?v=' + encodeURIComponent(d.versionId || ''); $('tplPreviewWrap').hidden = false; }
     else { pv.removeAttribute('src'); $('tplPreviewWrap').hidden = true; }
     const vers = d.versions || [];
     $('tplVersWrap').hidden = isNew || !vers.length;
     /* قائمة الإصدارات للعرض فقط: بلا زر رجوع لإصدار سابق في الواجهة (ART/161) */
     $('tplVers').innerHTML = vers.map((v) => '<li><span>' + esc(v.title) + '</span><small>' + (v.createdAt ? esc(new Date(v.createdAt).toLocaleDateString('ar-SA-u-ca-gregory')) : '') + (v.byteSize ? ' · ' + esc(Math.max(1, Math.round(v.byteSize / 1024))) + 'KB' : '') + '</small></li>').join('');
+  };
+  const SZ = (id) => (typeof ZadArtwork !== 'undefined' && ZadArtwork.SIZE[id]) || [0, 0];
+  const dropArt = () => { pendingArt = null; const im = $('tplArtImg'); if (im && im._u) { URL.revokeObjectURL(im._u); im._u = ''; } };
+  const paintArt = (d) => {
+    dropArt();
+    const has = !!d.hasFile, z = SZ(d.id);
+    $('tplArtImg').src = has ? '/api/templates/' + encodeURIComponent(d.id) + '/file?v=' + encodeURIComponent(d.versionId || '') : ZadArtwork.DEF[d.id];
+    $('tplArtLabel').hidden = !canArt;
+    $('tplArtRevert').hidden = !canArt || !has;
+    $('tplArtHint').textContent = (has ? 'الحالي: تصميم محدّث. ' : 'الحالي: التصميم الأصلي. ') + (canArt ? 'ارفع صورة التصميم بمقاس ' + z[0] + '×' + z[1] + ' أو بالنسبة نفسها، فتُستبدل في مكانها وتبقى كل الخيارات.' : 'تحديث التصميم لمدير المنصة فقط.');
   };
   const visOf = () => {
     if ($('tplVisAll').checked) return '*';
@@ -12688,13 +12727,13 @@ window.ZadTemplates = (() => {
   const showBox = () => { $('tplBox').hidden = false; document.body.classList.add('tpl-open'); setTimeout(() => { const x = $('tplClose'); if (x) x.focus(); }, 0); };
   const hideCfm = () => { const c = $('tplCfm'); if (c) c.hidden = true; const y = $('tplCfmYes'), n = $('tplCfmNo'); if (y) y.disabled = false; if (n) n.disabled = false; };
   const hideOk = () => { const o = $('tplOk'); if (o) { o.hidden = true; o.classList.remove('on'); } };
-  const closeBox = () => { hideCfm(); hideOk(); if (pendingFile) pendingFile = null; const pv = $('tplPreview'); if (pv && pv._u) { URL.revokeObjectURL(pv._u); pv._u = ''; } $('tplBox').hidden = true; document.body.classList.remove('tpl-open'); };
-  const errAr = (e) => { const m = String((e && e.message) || ''); return ({ bad_title: 'أدخل عنوانًا صالحًا للقالب.', bad_visibility: 'اختر الظهور حسب القسم.', bad_status: 'تعذّر تحديث حالة القالب.', bad_body: 'تعذّر إرسال الطلب.', forbidden: 'ليست لديك صلاحية تنفيذ هذا الإجراء.', unauthenticated: 'سجّل الدخول ثم حاول مرة أخرى.', not_found: 'لم يُعثر على هذا القالب.', builtin: 'لا يمكن تنفيذ هذا الإجراء على قالب مدمج.', })[m] || (m && !/^[a-z_]+$/.test(m) ? m : 'تعذّر الحفظ. حاول مرة أخرى.'); };
+  const closeBox = () => { hideCfm(); hideOk(); if (pendingFile) pendingFile = null; dropArt(); const pv = $('tplPreview'); if (pv && pv._u) { URL.revokeObjectURL(pv._u); pv._u = ''; } $('tplBox').hidden = true; document.body.classList.remove('tpl-open'); };
+  const errAr = (e) => { const m = String((e && e.message) || ''); return ({ bad_title: 'أدخل عنوانًا صالحًا للقالب.', bad_visibility: 'اختر الظهور حسب القسم.', bad_status: 'تعذّر تحديث حالة القالب.', bad_body: 'تعذّر إرسال الطلب.', forbidden: 'ليست لديك صلاحية تنفيذ هذا الإجراء.', unauthenticated: 'سجّل الدخول ثم حاول مرة أخرى.', not_found: 'لم يُعثر على هذا القالب.', builtin: 'لا يمكن تنفيذ هذا الإجراء على قالب مدمج.', bad_size: 'مقاس التصميم لا يطابق هذا القالب.', no_artwork: 'تصميم هذا القالب مرسوم بالكود فلا يُستبدل بصورة.', })[m] || (m && !/^[a-z_]+$/.test(m) ? m : 'تعذّر الحفظ. حاول مرة أخرى.'); };
   const showCfm = (kind) => {
-    const pub = kind !== 'vis';
-    $('tplCfmQ').textContent = pub ? 'هل أنت متأكد من نشر هذا القالب؟' : 'هل أنت متأكد من حفظ ظهور هذا القالب؟';
-    $('tplCfmHint').textContent = visOf() === '*' ? 'سيظهر القالب لجميع الموظفين.' : 'سيظهر القالب للموظفين في الأقسام المحددة.';
-    $('tplCfmYes').textContent = pub ? 'نعم، انشر' : 'نعم، احفظ';
+    const pub = kind === 'pub';
+    $('tplCfmQ').textContent = kind === 'art' ? 'هل أنت متأكد من تحديث تصميم هذا القالب؟' : kind === 'revert' ? 'هل أنت متأكد من الرجوع للتصميم الأصلي؟' : pub ? 'هل أنت متأكد من نشر هذا القالب؟' : 'هل أنت متأكد من حفظ ظهور هذا القالب؟';
+    $('tplCfmHint').textContent = kind === 'art' ? 'يُستبدل التصميم في مكانه لكل الموظفين وتبقى الخيارات كما هي، ويمكن الرجوع للتصميم الأصلي.' : kind === 'revert' ? 'يعود القالب لتصميم المنصة الأصلي وتبقى الخيارات كما هي.' : visOf() === '*' ? 'سيظهر القالب لجميع الموظفين.' : 'سيظهر القالب للموظفين في الأقسام المحددة.';
+    $('tplCfmYes').textContent = kind === 'art' ? 'نعم، حدّث' : kind === 'revert' ? 'نعم، ارجع' : pub ? 'نعم، انشر' : 'نعم، احفظ';
     $('tplCfm').dataset.kind = kind;
     hideOk(); $('tplCfm').hidden = false; $('tplCfmYes').focus();
   };
@@ -12707,7 +12746,7 @@ window.ZadTemplates = (() => {
   /* القلم يفتح نافذة القالب: المدمج للعنوان والظهور فقط، والمرفوع لتحديث الصورة والظهور */
   const openId = async (id, seed) => {
     editing = id || '';
-    $('tplMsg').textContent = ''; hideCfm(); hideOk(); pendingFile = null;
+    $('tplMsg').textContent = ''; hideCfm(); hideOk(); pendingFile = null; dropArt();
     const row = rows.find((t) => t.id === editing);
     if (editing && (!canEdit || !row)) return;
     if (!editing && !canEdit) return;
@@ -12736,7 +12775,20 @@ window.ZadTemplates = (() => {
       const n = e.target.closest && e.target.closest('#tplNewBtn');
       if (n) { e.preventDefault(); openId(''); }
     });
-    $('tplBuiltinUpBtn').addEventListener('click', () => { const c = current || {}; openId('', { title: c.title ? c.title + ' (محدّث)' : '', visibility: c.visibility }); });
+    /* T-44: تحديث التصميم في مكانه: اختيار الصورة ومعاينتها، ثم حفظ وتأكيد (مدير المنصة فقط) */
+    $('tplArtFile').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!f || !current || !current.id || !canArt) return;
+      if (f.size > 5 * 1024 * 1024) { $('tplMsg').textContent = 'الحد 5MB.'; return; }
+      const u = URL.createObjectURL(f);
+      const ok = await new Promise((r) => { const im = new Image(); im.onload = () => r(ZadArtwork.fits(current.id, im.naturalWidth, im.naturalHeight)); im.onerror = () => r(null); im.src = u; });
+      if (ok !== true) { URL.revokeObjectURL(u); const z = SZ(current.id); $('tplMsg').textContent = ok === null ? 'تعذّرت قراءة الصورة.' : 'مقاس التصميم يجب أن يكون ' + z[0] + '×' + z[1] + ' أو بالنسبة نفسها.'; return; }
+      dropArt(); pendingArt = f;
+      const im = $('tplArtImg'); im._u = u; im.src = u;
+      $('tplMsg').textContent = '';
+      $('tplArtHint').textContent = 'التصميم الجديد جاهز للمعاينة. اضغط «حفظ» ثم أكّد للتحديث.';
+    });
+    $('tplArtRevert').addEventListener('click', () => { if (!canArt || !current || !current.id) return; $('tplMsg').textContent = ''; showCfm('revert'); });
     $('tplVisAll').addEventListener('change', () => { if ($('tplVisAll').checked) document.querySelectorAll('#tplVisBoxes input').forEach((i) => { i.checked = false; }); });
     $('tplVisBoxes').addEventListener('change', () => { if (document.querySelector('#tplVisBoxes input:checked')) $('tplVisAll').checked = false; });
     $('tplSave').addEventListener('click', () => {
@@ -12747,7 +12799,7 @@ window.ZadTemplates = (() => {
       const title = $('tplName').value;
       if (!String(title || '').trim()) { $('tplMsg').textContent = 'أدخل عنوان القالب.'; return; }
       $('tplMsg').textContent = '';
-      showCfm((!isNew && current.kind === 'builtin') ? 'vis' : 'pub');
+      showCfm((!isNew && current.kind === 'builtin') ? (pendingArt ? 'art' : 'vis') : 'pub');
     });
     const failSave = (e) => { hideCfm(); hideOk(); $('tplMsg').textContent = errAr(e); };
     const confirmSave = async () => {
@@ -12757,6 +12809,11 @@ window.ZadTemplates = (() => {
       const visibility = visOf();
       const title = $('tplName').value;
       try {
+        if ($('tplCfm').dataset.kind === 'revert') {
+          await call('/api/templates/' + encodeURIComponent(editing) + '/artwork/revert', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+          await showOk('تمت استعادة التصميم الأصلي');
+          closeBox(); await load(); return;
+        }
         if (!visibility) throw new Error('اختر الظهور حسب القسم.');
         if (!String(title || '').trim()) throw new Error('أدخل عنوان القالب.');
         if (!editing || !current || !current.id) {
@@ -12770,8 +12827,10 @@ window.ZadTemplates = (() => {
           await showOk('تم نشر القالب');
           closeBox(); await load(); location.hash = '#' + r.id;
         } else if (current.kind === 'builtin') {
+          const f = pendingArt;
+          if (f) await call('/api/templates/' + encodeURIComponent(editing) + '/artwork', { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f });
           await call('/api/templates/' + encodeURIComponent(editing), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, visibility }) });
-          await showOk('تم حفظ الظهور');
+          await showOk(f ? 'تم تحديث التصميم' : 'تم حفظ الظهور');
           closeBox(); await load();
         } else {
           const id = editing;

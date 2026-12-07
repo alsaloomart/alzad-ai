@@ -36,6 +36,28 @@ export const BUILTINS = [
 
 const BUILTIN_IDS = new Set(BUILTINS.map((t) => t.id));
 
+/**
+ * T-44: القوالب المدمجة التي تصميمها صورة واحدة تُستبدل في مكانها (والخيارات كلها تبقى في الكود).
+ * المقاس هو مقاس صورة التصميم الأصلية؛ يُقبل أي مقاس بالنسبة نفسها (±2٪). البقية مرسومة بالكود.
+ */
+export const ARTWORK = {
+  cert: { w: 3508, h: 2480 },
+  condo: { w: 1821, h: 2576 },
+  'welcome-back': { w: 1920, h: 1080 },
+  newborn: { w: 1080, h: 1920 }
+};
+
+/** تبديل التصميم لمدير المنصة فقط. O(1). */
+export function canManageArtwork(staff) {
+  return !!(staff && staff.isActive !== false && staff.role === 'admin');
+}
+
+export function artworkFits(id, width, height) {
+  const a = ARTWORK[id];
+  if (!a || !(width > 0) || !(height > 0)) return false;
+  return Math.abs(width / height - a.w / a.h) <= 0.02 * (a.w / a.h);
+}
+
 export function cleanFields(v) {
   if (v == null) return [];
   if (!Array.isArray(v) || v.length > 20) return null;
@@ -63,6 +85,8 @@ export function renderModel(tpl) {
       fields: Array.isArray(tpl.fields) ? tpl.fields : []
     };
   }
+  /* القالب المدمج بتصميم بديل: الخيارات من الكود والصورة من آخر إصدار */
+  if (tpl.hasFile && ARTWORK[tpl.id]) return { engine: 'builtin', id: tpl.id, artwork: '/api/templates/' + tpl.id + '/file?v=' + (tpl.versionId || '') };
   return { engine: 'builtin', id: tpl.id };
 }
 
@@ -215,6 +239,33 @@ export async function handleTemplates(p, method, deps) {
     if (BUILTIN_IDS.has(arch[1])) { json(409, { error: 'builtin' }); return true; }
     const r = await store.archiveTemplate(arch[1], actor);
     json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
+    return true;
+  }
+
+  /* T-44: تحديث تصميم قالب مدمج في مكانه (إصدار جديد بالصورة)، والرجوع للتصميم الأصلي (إصدار بلا صورة). مدير المنصة فقط. */
+  const art = /^\/api\/templates\/([a-z0-9-]+)\/artwork(\/revert)?$/.exec(p);
+  if (art) {
+    const id = art[1];
+    if (!canManageArtwork(staff)) { json(403, { error: 'forbidden' }); return true; }
+    if (!BUILTIN_IDS.has(id) || !ARTWORK[id]) { json(409, { error: 'no_artwork' }); return true; }
+    const row = await store.getTemplateRow(id);
+    if (!row || row.archivedAt) { json(404, { error: 'not_found' }); return true; }
+    if (art[2]) {
+      if (!row.hasFile) { json(200, { ok: true, id, versionId: row.versionId, unchanged: true }); return true; }
+      if (typeof store.clearTemplateFile !== 'function') { json(503, { error: 'unavailable' }); return true; }
+      const r = await store.clearTemplateFile(id, actor);
+      json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
+      return true;
+    }
+    const made = await readPrepared(deps, json);
+    if (!made) return true;
+    if (!artworkFits(id, made.width, made.height)) { json(400, { error: 'bad_size', expected: ARTWORK[id] }); return true; }
+    const r = await store.addTemplateVersion({
+      templateId: id, title: row.title, visibility: row.visibility,
+      mime: made.mime, byteSize: made.content.length, content: made.content,
+      width: made.width, height: made.height, fields: row.fields, actor
+    });
+    json(r.ok ? 200 : 409, r);
     return true;
   }
 
