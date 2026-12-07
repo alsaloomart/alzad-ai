@@ -688,6 +688,12 @@ body.paused .tile *{animation-play-state:paused!important}
 .gbbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .gbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}.rbgrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.rbgrid canvas{max-height:300px;box-shadow:0 0 0 1px #E5E5E5}
 .gbc{margin:0;display:grid;gap:8px;border:1px solid var(--zad-gray-l);border-radius:20px;padding:10px;justify-items:center}.gbc canvas{max-width:100%;max-height:240px;border-radius:12px;width:auto;height:auto}
+.gbone{display:grid;gap:16px;align-items:start}
+.gbopts{display:grid;gap:14px;align-content:start;min-width:0}
+.gbsolo{position:sticky;top:calc(var(--hdr-h,58px) + 8px);z-index:3;background:var(--zad-white)}
+.gbsolo canvas{max-height:34vh;box-shadow:0 0 0 1px #E5E5E5}
+.gbacts{gap:10px}.gbacts .btn{padding:10px 18px;font-size:15px;min-height:44px}
+@media (min-width:821px){.gbone{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.gbsolo canvas{max-height:calc(100dvh - var(--hdr-h,58px) - 60px)}}
 .gbc figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;width:100%}.gbbtns{display:flex;gap:6px;flex-wrap:wrap}.gbbtns .btn{padding:5px 10px;font-size:13px}.gbc b{color:var(--zad-burgundy);font-size:14px}
 .abg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}.abc{border:1px solid var(--zad-gray-l);border-radius:20px;padding:16px 18px;display:grid;gap:8px;align-content:start;background:var(--zad-white)}.abc.wide{grid-column:1/-1}
 .abc header{display:flex;justify-content:space-between;align-items:center;gap:8px}.abc h3{margin:0;font-size:18px;font-weight:900;color:var(--zad-burgundy)}.abc p{margin:0;line-height:1.9}.cpyb{padding:4px 14px;font-size:13px}
@@ -3330,11 +3336,18 @@ body.tpl-open{overflow:hidden}
   <h3 class="sosh">نسب الاستخدام</h3>
   <div class="ratio"><span style="flex:55;background:#fff;color:#383838">أبيض وفاتح <bdi dir="ltr">55%</bdi></span><span style="flex:35;background:#951A41">عنابي <bdi dir="ltr">35%</bdi></span><span style="flex:5;background:#E6B022;color:#383838" title="ذهبي 5%"><bdi dir="ltr">5%</bdi></span><span style="flex:5;background:#928888" title="رصاصي 5%"><bdi dir="ltr">5%</bdi></span></div>
   <p class="dlnote">توزيع تقريبي للألوان في أي تصميم: أبيض وفاتح 55%، وعنابي 35%، وذهبي 5%، ورصاصي 5%. الخلفيات العنابية مصمتة أو بتدرّج أصفر الزاد المعتمد فقط.</p>
-  <h3 class="sosh">خلفيات التدرّج المعتمدة</h3>
-  <p class="dlnote">تسع خلفيات: العنابي أساس يغطي أغلب المساحة، ولمسة أصفر الزاد تذوب منه بنعومة من جهة واحدة. النص والشعار والكليشة بالأبيض، والمحتوى فوق الجزء العنابي الصافي.</p>
-  <span class="chk"><input type="checkbox" id="gbBrand" checked><label for="gbBrand" style="display:inline"><b>إضافة الشعار والكليشة</b> (الشعار أسفل اليمين، والكليشة أسفل اليسار)</label></span>
-  <div class="gbbar"><div class="seg" id="gbSize" role="radiogroup"><button type="button" data-c="s" role="radio" aria-pressed="true" aria-checked="true">1080×1080</button><button type="button" data-c="v" role="radio" aria-pressed="false" aria-checked="false">1080×1920</button><button type="button" data-c="t" role="radio" aria-pressed="false" aria-checked="false">1080×2550</button><button type="button" data-c="h" role="radio" aria-pressed="false" aria-checked="false">عرضي 1920×1080</button><button type="button" data-c="a4" role="radio" aria-pressed="false" aria-checked="false">A4</button></div><button class="btn pri" id="gbAll" type="button">تحميل الخلفيات التسع (ZIP)</button></div>
-  <div class="gbgrid" id="gbGrid"></div>
+  <h3 class="sosh">خلفية الزاد</h3>
+  <p class="dlnote">خلفية بيضاء وعليها الشعار الملوّن أسفل اليمين والكليشة أسفل اليسار. غيّر لون الخلفية أو لون الشعار والكليشة من ألوان الزاد الخمسة، ومتدرج الزاد بدوران 360°.</p>
+  <div class="gbone">
+    <figure class="gbc gbsolo"><canvas id="gbCv" aria-label="معاينة خلفية الزاد"></canvas></figure>
+    <div class="gbopts">
+      <div class="cpick"><span class="cpl">لون الخلفية</span><div class="cdots" id="gbBg" role="radiogroup" aria-label="لون الخلفية"><button type="button" class="cdot" data-c="white" role="radio" aria-checked="true"><i style="background:#fff"></i><span>أبيض</span></button></div></div>
+      <div class="cpick"><span class="cpl">لون الشعار والكليشة</span><div class="cdots" id="gbLogo" role="radiogroup" aria-label="لون الشعار والكليشة"><button type="button" class="cdot" data-c="orig" role="radio" aria-checked="true"><i style="background:conic-gradient(#951A41 0 50%,#E6B022 0 75%,#928888 0)"></i><span>الأصلي</span></button></div></div>
+      <span class="chk"><input type="checkbox" id="gbBrand" checked><label for="gbBrand" style="display:inline"><b>إضافة الشعار والكليشة</b> (الشعار أسفل اليمين، والكليشة أسفل اليسار)</label></span>
+      <div class="cpick"><span class="cpl">المقاس</span><div class="seg" id="gbSize" role="radiogroup"><button type="button" data-c="s" role="radio" aria-pressed="true" aria-checked="true">1080×1080</button><button type="button" data-c="v" role="radio" aria-pressed="false" aria-checked="false">1080×1920</button><button type="button" data-c="t" role="radio" aria-pressed="false" aria-checked="false">1080×2550</button><button type="button" data-c="h" role="radio" aria-pressed="false" aria-checked="false">عرضي 1920×1080</button><button type="button" data-c="a4" role="radio" aria-pressed="false" aria-checked="false">A4</button></div></div>
+      <div class="gbbtns gbacts"><button type="button" class="btn" id="gbPrompt">انسخ البرومبت</button><button type="button" class="btn pri" id="gbDl">تحميل PNG</button></div>
+    </div>
+  </div>
 </section>
 
 <section class="view wrap icv aboutv" id="v-about" hidden>
@@ -5564,7 +5577,12 @@ ffmpeg -i [الفيديو.mp4] -i "${f.name}" -filter_complex "[0:v]scale=${f.w}
     $('#soIntroDl').onclick=e=>save(e.currentTarget,async()=>{const r=await fetch(F[o].intro);if(!r.ok)throw new Error('fetch');return r.blob()},'فاصل شعار الزاد '+F[o].lbl+'.mp4');
     $$('.sopr .btn').forEach(b=>b.onclick=async()=>{const pre=$('#'+b.dataset.p),ok=await copyText(pre.textContent);flash(b,ok,'انسخ البرومبت')});
     upd()}
-  return{init,brand:(x,W,H,k)=>rbBrand(x,W,H,k)}})();
+  /* T-42: الشعار والكليشة بلون الزاد المختار: {mode:'orig'} الألوان الأصلية، {mode:'solid',hex}، {mode:'grad',ang,span} */
+  function rbBrandC(x,W,H,c){if(!c||c.mode==='orig')return rbBrand(x,W,H,'white');const PP=paths(),LV=LOGOUI.LV,u=Math.min(W,H)/1080,sc=428/1679*u,lk=223/LV.w*u;const sx=46*u-8*sc,sy=H-64*u-201*sc,lx=W-46*u-223*u,ly=H-46*u-LV.h*lk;
+    const f=(bw,bh)=>c.mode==='grad'?ZadColorFX.gradient(x,0,0,bw,bh,c.ang,(c.span==null?58:c.span)/100):c.hex;
+    x.save();x.translate(sx,sy);x.scale(sc,sc);const sf=f(1679,201);PP.sv.forEach(e=>{x.fillStyle=sf;x.fill(e.p,'evenodd')});x.restore();
+    x.save();x.translate(lx,ly);x.scale(lk,lk);const lf=f(LV.w,LV.h);['burg','gold','gray'].forEach(k=>{x.fillStyle=lf;x.fill(PP.lv[k],'evenodd')});x.restore()}
+  return{init,brand:(x,W,H,k)=>rbBrand(x,W,H,k),brandC:(x,W,H,c)=>rbBrandC(x,W,H,c)}})();
 
 /* certificate template */
 /* ===== ZadTextFX: المحرك المشترك لسماكة النص وحجمه ومحاذاته في كل قالب فيه نص قابل للتعديل =====
@@ -6045,33 +6063,21 @@ const ZadFrameFX=(()=>{
   const PAL=[['#951A41','عنابي الزاد'],['#E6B022','أصفر الزاد'],['#928888','رصاصي الزاد'],['#FFFFFF','أبيض']];
   const GRAD_SW='linear-gradient(270deg,#941A41 0%,#C4693D 100%)';
   const SPAN0=58;let uid=0;
-  const BG=()=>window.ZAD_BG_GRADS||{GB:{},NAMES:{}};
-  const styleIds=()=>Object.keys(BG().GB).map(Number).sort((a,b)=>a-b);
-  const baseAng=g=>{if(!g||g.t!=='lin')return 0;return (Math.round(Math.atan2(g.a[2]-g.a[0],-(g.a[3]-g.a[1]))*180/Math.PI)+360)%360};
-  const stopCss=g=>g.s.map(([t,c],k)=>(k===0&&g.t==='lin'?'#951A41':c)+' '+Math.round(t*1000)/10+'%').join(',');
-  const styleCss=g=>g.t==='lin'?`linear-gradient(${baseAng(g)}deg,${stopCss(g)})`:`radial-gradient(circle farthest-corner at ${g.c[0]*100}% ${g.c[1]*100}%,${stopCss(g)})`;
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ROT_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>';
-  /* تدرّج الزاد على مستطيل: خطي بزاوية (0° من الأسفل للأعلى، 270° من اليمين لليسار) أو شعاعي يدور مركزه حول مركز الشكل */
-  function gradStyle(x,bx,by,bw,bh,st){const g=BG().GB[st.style]||BG().GB[1];if(!g)return '#941A41';const span=Math.min(1,Math.max(.2,st.span/100));
-    if(g.t==='lin'){const a=st.ang*Math.PI/180,dx=Math.sin(a),dy=-Math.cos(a),R=(Math.abs(dx)*bw+Math.abs(dy)*bh)/2,cx=bx+bw/2,cy=by+bh/2,hold=Math.max(0,1-span);
-      const gr=x.createLinearGradient(cx-dx*R,cy-dy*R,cx+dx*R,cy+dy*R);
-      g.s.forEach(([t,c],k)=>{const u=t<=.417?(t/.417)*hold:hold+(t-.417)/.583*(1-hold);gr.addColorStop(Math.min(1,Math.max(0,u)),k===0?'#951A41':c)});return gr}
-    const mx=bx+bw/2,my=by+bh/2,a=st.ang*Math.PI/180,px=bx+g.c[0]*bw-mx,py=by+g.c[1]*bh-my,cx=mx+px*Math.cos(a)-py*Math.sin(a),cy=my+px*Math.sin(a)+py*Math.cos(a);
-    const r=g.r*Math.max(bw,bh)*span/(SPAN0/100),gr=x.createRadialGradient(cx,cy,0,cx,cy,r);g.s.forEach(([t,c])=>gr.addColorStop(t,c));return gr}
+  /* T-42: تدرّج الزاد الرسمي فقط (ZadColorFX) بدوران 0–360° وامتداد؛ الافتراضي 270° = «لمسة يسار» السابقة نفسها */
+  function gradStyle(x,bx,by,bw,bh,st){return ZadColorFX.gradient(x,bx,by,bw,bh,st.ang,Math.min(1,Math.max(.2,st.span/100)))}
+  const ANG0=270;
   function create(o){
     const id='zfr'+(++uid),pal=PAL.slice();if(o.extra)o.extra.forEach(e=>{if(!pal.some(p=>p[0].toLowerCase()===e[0].toLowerCase()))pal.unshift(e)});
-    const def0={mode:o.orig?'orig':'solid',color:o.def||'#941A41',style:o.style==null?1:o.style,ang:null,span:SPAN0,custom:'#FFFFFF'};
-    const ids=styleIds(),firstId=BG().GB[def0.style]?def0.style:(ids[0]==null?1:ids[0]);def0.style=firstId;def0.ang=baseAng(BG().GB[firstId]);
+    const def0={mode:o.orig?'orig':'solid',color:o.def||'#941A41',ang:o.ang==null?ANG0:o.ang,span:SPAN0,custom:'#FFFFFF'};
     let S=Object.assign({},def0);
     const el=document.createElement('div');el.className='zfr'+(o.inline?' zfr-inline':'');el.id=id;
     const sw=(c,css,t,extra)=>`<button type="button" class="cdot sm" data-c="${esc(c)}" role="radio" aria-checked="false"${extra||''}><i style="background:${css}"></i><span>${esc(t)}</span></button>`;
     let h=`<div class="cpick"><span class="cpl">${esc(o.label||'لون الإطار')}</span><div class="cdots" data-r="c" role="radiogroup" aria-label="${esc(o.label||'لون الإطار')}">`;
     if(o.orig)h+=sw('orig',o.orig.css,o.orig.label||'الأصلي');
     h+=sw('grad',GRAD_SW,'متدرج الزاد')+pal.map(([c,t])=>sw(c,c,t)).join('');
-    h+='</div></div><div class="zfr-g" hidden><div class="cpick zfr-st"><span class="cpl">تدرجات خلفيات الزاد</span><div class="cdots" data-r="s" role="radiogroup" aria-label="تدرجات خلفيات الزاد">';
-    h+=ids.map(i=>`<button type="button" class="cdot sm" data-s="${i}" role="radio" aria-checked="false"><i style="background:${styleCss(BG().GB[i])}"></i><span>${esc(BG().NAMES[i]||('تدرج '+i))}</span></button>`).join('');
-    h+=`</div></div><div class="nbgrad"><div class="nbgrad-sl"><div class="nbgrad-ang"><label class="mlf"><span>دوران التدرج <b data-av>0°</b></span><input type="range" data-ang min="0" max="360" step="1" value="0" aria-label="دوران التدرج"></label><button type="button" class="nbgrad-rot" data-rot aria-label="تدوير 45 درجة" title="تدوير 45°">${ROT_SVG}<span>تدوير 45°</span></button></div><label class="mlf"><span>امتداد التدرج <b data-sv>${SPAN0}</b>٪</span><input type="range" data-span min="20" max="100" step="1" value="${SPAN0}" aria-label="امتداد التدرج"></label></div></div></div>`;
+    h+=`</div></div><div class="zfr-g" hidden><div class="nbgrad"><div class="nbgrad-sl"><div class="nbgrad-ang"><label class="mlf"><span>دوران التدرج <b data-av>0°</b></span><input type="range" data-ang min="0" max="360" step="1" value="0" aria-label="دوران التدرج"></label><button type="button" class="nbgrad-rot" data-rot aria-label="تدوير 45 درجة" title="تدوير 45°">${ROT_SVG}<span>تدوير 45°</span></button></div><label class="mlf"><span>امتداد التدرج <b data-sv>${SPAN0}</b>٪</span><input type="range" data-span min="20" max="100" step="1" value="${SPAN0}" aria-label="امتداد التدرج"></label></div></div></div>`;
     el.innerHTML=h;
     if(window.ZadTitleIcons)ZadTitleIcons.decorate(el);
     const q=s=>el.querySelector(s);
@@ -6080,13 +6086,11 @@ const ZadFrameFX=(()=>{
       el.querySelectorAll('[data-r="c"] .cdot').forEach(d=>{const c=d.dataset.c;let on=false;
         if(S.mode==='orig')on=c==='orig';else if(S.mode==='grad')on=c==='grad';else on=S.mode==='solid'&&c.toLowerCase()===S.color.toLowerCase();
         d.setAttribute('aria-checked',String(on))});
-      el.querySelectorAll('[data-r="s"] .cdot').forEach(d=>d.setAttribute('aria-checked',String(+d.dataset.s===S.style)));
       q('.zfr-g').hidden=S.mode!=='grad';
       q('[data-ang]').value=S.ang;q('[data-av]').textContent=S.ang+'°';q('[data-span]').value=S.span;q('[data-sv]').textContent=S.span}
     function get(){norm();return Object.assign({},S)}
     el.querySelectorAll('[data-r="c"] button.cdot').forEach(d=>d.addEventListener('click',()=>{const c=d.dataset.c;
       if(c==='orig')S.mode='orig';else if(c==='grad')S.mode='grad';else{S.mode='solid';S.color=c}emit()}));
-    el.querySelectorAll('[data-r="s"] .cdot').forEach(d=>d.addEventListener('click',()=>{S.style=+d.dataset.s;S.ang=baseAng(BG().GB[S.style]);S.span=SPAN0;emit()}));
     q('[data-ang]').addEventListener('input',e=>{S.ang=Math.min(360,Math.max(0,Math.round(+e.target.value)));emit()});
     q('[data-rot]').addEventListener('click',()=>{S.ang=(S.ang+45)%360;emit()});
     q('[data-span]').addEventListener('input',e=>{S.span=Math.min(100,Math.max(20,Math.round(+e.target.value)));emit()});
@@ -7397,12 +7401,18 @@ const COLP=(()=>{let done=false,withBrand=true;const GB={"0": {"t": "lin", "a": 
 const SZ={s:[1080,1080,'مربع 1080×1080'],v:[1080,1920,'ستوري 1080×1920'],t:[1080,2550,'جوال طويل 1080×2550'],h:[1920,1080,'عرضي 1920×1080'],a4:[2480,3508,'A4 طولي 300dpi']};let size='s';
 const NAMES={0:'لمسة يمين',1:'لمسة يسار',2:'لمسة علوية',3:'لمسة سفلية',4:'ركن أعلى يمين',5:'ركن أعلى يسار',6:'هالة علوية',7:'هالة سفلية',8:'لمسة يمين ممتدة'};
 window.ZAD_BG_GRADS={GB,NAMES};
-const ORDER=[0,1,2,3,4,5,6,7,8];const LOOK={"0": "عنابي #951A41 يغطي أغلب المساحة، ولمسة أصفر الزاد النحاسي تذوب بنعومة من الجهة اليمنى", "1": "عنابي يغطي أغلب المساحة، ولمسة نحاسية تذوب من الجهة اليسرى", "2": "عنابي، ولمسة نحاسية خفيفة تذوب من الأعلى", "3": "عنابي، ولمسة نحاسية خفيفة تذوب من الأسفل", "4": "عنابي، وهالة نحاسية ناعمة في الركن الأعلى الأيمن", "5": "عنابي، وهالة نحاسية ناعمة في الركن الأعلى الأيسر", "6": "عنابي، وهالة نحاسية ناعمة في أعلى المنتصف", "7": "عنابي، وهالة نحاسية ناعمة في أسفل المنتصف", "8": "عنابي، ولمسة نحاسية ممتدة من الجهة اليمنى"};
-function paint(x,W,H,i){const g=GB[i];let gr;if(g.t==='lin'){const[a,b,c,d]=g.a;gr=x.createLinearGradient(a*W,b*H,c*W,d*H)}else{const[cx,cy]=g.c;gr=x.createRadialGradient(cx*W,cy*H,0,cx*W,cy*H,g.r*Math.max(W,H))}
-  g.s.forEach(([t,c],k)=>gr.addColorStop(t,k===0&&g.t==='lin'?'#951A41':c));x.fillStyle=gr;x.fillRect(0,0,W,H);if(withBrand)SOCIAL.brand(x,W,H,'grad')}
-const blob=(i)=>{const[W,H]=SZ[size];const c=document.createElement('canvas');c.width=W;c.height=H;paint(c.getContext('2d'),W,H,i);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'))};
-const fname=i=>`خلفية الزاد ${i+1} - ${NAMES[i]}${withBrand?' - مع الشعار والكليشة':''} - ${SZ[size][0]}x${SZ[size][1]}.png`;
-function thumbs(){$$('#gbGrid canvas').forEach(cv=>{const i=+cv.dataset.i;const[W,H]=SZ[size];const k=420/Math.max(W,H);cv.width=Math.round(W*k);cv.height=Math.round(H*k);const x=cv.getContext('2d');x.setTransform(k,0,0,k,0,0);paint(x,W,H,i)})}
+/* T-42: خلفية واحدة بيضاء وعليها الشعار الملوّن؛ لون الخلفية ولون الشعار والكليشة من ألوان الزاد الخمسة (ZadColorFX) */
+const GBS={bg:{key:'white',ang:90,span:58},logo:{key:'orig',ang:90,span:58}};
+const HX={burg:'#951A41',gold:'#E6B022',gray:'#928888',white:'#FFFFFF'};
+const BGN={white:'بيضاء',burg:'عنابي الزاد',gold:'أصفر الزاد',gray:'رصاصي الزاد',grad:'متدرج الزاد'},LGN={orig:'الألوان الأصلية',white:'الأبيض',burg:'عنابي الزاد',gold:'أصفر الزاد',gray:'رصاصي الزاد',grad:'متدرج الزاد'};
+const bgName=()=>'خلفية الزاد '+BGN[GBS.bg.key];
+const look=()=>{const b=GBS.bg.key==='grad'?`تدرّج الزاد الرسمي (عنابي #951A41 يذوب إلى نحاسي #C4693D) بزاوية ${GBS.bg.ang}°`:`لون مصمت ${HX[GBS.bg.key]} (${BGN[GBS.bg.key]})`;
+  const l=GBS.logo.key==='orig'?'الشعار والكليشة بألوانهما الأصلية':GBS.logo.key==='grad'?`الشعار والكليشة بتدرّج الزاد بزاوية ${GBS.logo.ang}°`:`الشعار والكليشة بلون ${HX[GBS.logo.key]}`;return b+(withBrand?'، و'+l:'')};
+function paint(x,W,H){const k=GBS.bg.key;x.fillStyle=k==='grad'?ZadColorFX.gradient(x,0,0,W,H,GBS.bg.ang,GBS.bg.span/100):(HX[k]||'#FFFFFF');x.fillRect(0,0,W,H);
+  if(withBrand)SOCIAL.brandC(x,W,H,GBS.logo.key==='orig'?{mode:'orig'}:GBS.logo.key==='grad'?{mode:'grad',ang:GBS.logo.ang,span:GBS.logo.span}:{mode:'solid',hex:HX[GBS.logo.key]})}
+const blob=()=>{const[W,H]=SZ[size];const c=document.createElement('canvas');c.width=W;c.height=H;paint(c.getContext('2d'),W,H);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'))};
+const fname=()=>`${bgName()}${withBrand?' - الشعار '+LGN[GBS.logo.key]:''} - ${SZ[size][0]}x${SZ[size][1]}.png`;
+function thumbs(){const cv=$('#gbCv');if(!cv)return;const[W,H]=SZ[size];const k=900/Math.max(W,H);cv.width=Math.round(W*k);cv.height=Math.round(H*k);const x=cv.getContext('2d');x.setTransform(k,0,0,k,0,0);paint(x,W,H)}
 const copyBtn=(v)=>`<button type="button" class="cpy" data-v="${v}">${v}</button>`;
 function build(){
  const P=[['العنابي','اللون القائد','#951A41','149 | 26 | 65','0 | 95 | 47 | 31',['#AA4867','#BF768D','#D4A3B3','#EAD1D9']],['الذهبي','داعم ومميّز','#E6B022','230 | 176 | 34','0 | 28 | 90 | 7',null],['الرمادي','للنصوص الثانوية','#928888','146 | 136 | 136','0 | 7 | 7 | 43',['#A8A0A0','#BEB8B8','#D3CFCF','#E9E7E7']]];
@@ -7410,16 +7420,17 @@ function build(){
   ${t?`<div class="pct">${t.map((c,k)=>`<button type="button" class="cpy pctc" data-v="${c}" style="background:${c}"><span>${[80,60,40,20][k]}%</span><em>${c}</em></button>`).join('')}</div>`:'<p class="pcn">يُستخدم بقيمته الكاملة فقط، بلا درجات فاتحة.</p>'}</div>`).join('');
  const S=[['الرصاصي الفاتح','#E5E5E5','فريمات وكتل وصناديق في التصاميم البيضاء'],['الرصاصي الداكن','#383838','فاصلة وعناصر مساعدة'],['نص أساسي','#4B4B4B','النصوص الطويلة'],['نص ثانوي','#6D6B6C','الحواشي والتسميات'],['الأبيض','#FFFFFF','الخلفية الأساسية']];
  $('#colSup').innerHTML=S.map(([n,h,u])=>`<div class="sc"><span class="scs" style="background:${h}"></span><b>${n}</b>${copyBtn(h)}<small>${u}</small></div>`).join('');
- $('#gbGrid').innerHTML=ORDER.map(i=>`<figure class="gbc"><canvas data-i="${i}"></canvas><figcaption><b>${i+1}. ${NAMES[i]}</b><span class="gbbtns"><button type="button" class="btn" data-gbp="${i}">انسخ البرومبت</button><button type="button" class="btn" data-gb="${i}">تحميل PNG</button></span></figcaption></figure>`).join('');
+ const up=(id,g)=>ZadColorFX.upgrade($(id),{ang:90,onChange:(st,kind)=>{g.key=st.key;g.ang=st.ang;g.span=st.span;thumbs()}});up('#gbBg',GBS.bg);up('#gbLogo',GBS.logo);
  thumbs()}
 async function save(b,make,name){const t=b.textContent;b.disabled=true;b.textContent='جارٍ التجهيز…';try{await dlReady;if(!dlNS){b.textContent='التحميل غير متاح هنا';return}await dlNS.save({filename:name,data:await make()});b.textContent='تم ✓'}catch(e){b.textContent=e&&e.code==='declined'?'أُلغي':'تعذّر'}finally{setTimeout(()=>{b.textContent=t;b.disabled=false},1800)}}
 function init(){if(done)return;done=true;build();
  document.addEventListener('click',async e=>{const c=e.target.closest('.cpy');if(c){const v=c.dataset.v;const ok=await copyText(v);const em=c.querySelector('em')||c;const old=em.textContent;em.textContent=ok?'نُسخ ✓':'تعذّر النسخ';setTimeout(()=>em.textContent=old,1200);return}
-  const g=e.target.closest('[data-gb]');if(g){const i=+g.dataset.gb;save(g,()=>blob(i),fname(i))}
-  const gp=e.target.closest('[data-gbp]');if(gp){const i=+gp.dataset.gbp;const[W,H]=SZ[size];const ok=await copyText(bgPrompt({W,H,name:NAMES[i],look:LOOK[i],brand:withBrand,file:fname(i)}));flash(gp,ok,'انسخ البرومبت')}});
+});
+ $('#gbDl').onclick=e=>save(e.currentTarget,()=>blob(),fname());
+ $('#gbPrompt').onclick=async e=>{const b=e.currentTarget;const[W,H]=SZ[size];const ok=await copyText(bgPrompt({W,H,name:bgName(),look:look(),brand:withBrand,file:fname(),white:GBS.bg.key!=='burg'&&GBS.bg.key!=='grad'}));flash(b,ok,'انسخ البرومبت')};
  $$('#gbSize [data-c]').forEach(d=>d.onclick=()=>{size=d.dataset.c;$$('#gbSize [data-c]').forEach(x=>{const on=x.dataset.c===size;x.setAttribute('aria-pressed',on);x.setAttribute('aria-checked',on)});thumbs()});
  $('#gbBrand').onchange=e=>{withBrand=e.target.checked;thumbs()};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(thumbs);
- $('#gbAll').onclick=e=>save(e.currentTarget,async()=>{if(!window.JSZip)throw new Error('zip');const z=new JSZip();for(const i of ORDER)z.file(fname(i),await blob(i));return z.generateAsync({type:'blob'})},`خلفيات التدرج - الزاد - ${SZ[size][0]}x${SZ[size][1]}.zip`)}
+ thumbs()}
 return{init}})();
 const ABOUT=(()=>{let done=false;function init(){if(done)return;done=true;
  document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const t=$('#'+b.dataset.copy).innerText.trim();const ok=await copyText(t);flash(b,ok,'نسخ')})}return{init}})();
