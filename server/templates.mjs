@@ -19,6 +19,7 @@ export const BUILTINS = [
   { id: 'prof-cert', title: 'الحصول على شهادة مهنية', visibility: ['sec-hr', 'sec-media'] },
   { id: 'endcard', title: 'كليشة الختام', visibility: ['sec-media'] },
   { id: 'qr', title: 'حركة الباركود', visibility: ['sec-media'] },
+  { id: 'wa-dp', title: 'صورة عرض واتس اب', visibility: ['sec-media'] },
   { id: 'about', title: 'عن الجمعية ونبرة الكتابة', visibility: '*' },
   { id: 'lguide', title: 'استخدام الشعار', visibility: '*' },
   { id: 'colors', title: 'الألوان', visibility: '*' },

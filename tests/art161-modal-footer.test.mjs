@@ -71,7 +71,7 @@ test('نافذة مكتبة الشعارات: زر إضافة الملف وزر 
   const body = card.slice(card.indexOf('class="tplbody"'), actsAt);
   assert.doesNotMatch(body, /id="zlbFileLabel"|id="zlbSave"/);
   assert.match(body, /id="zlbVis"/);
-  assert.match(body, /id="zlbColorWrap"/);
+  assert.doesNotMatch(card, /id="zlbColorWrap"|type="color"|zlb-hex/, 'ألوان الشعار تُختار من بطاقته بخمسة ألوان الزاد');
 });
 
 test('شريط الأفعال خارج التمرير، مثبت أسفل يسار النافذة (نهاية السطر في RTL)', () => {
