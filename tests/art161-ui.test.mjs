@@ -17,7 +17,7 @@ function extract(name) {
   }
   throw new Error('unclosed ' + name);
 }
-const cardsHtml = new Function(extract('tplEsc') + extract('tplPenHtml') + extract('tplCardsHtml') + '; return tplCardsHtml;')();
+const { cardsHtml, penHtml, builtinPens } = new Function(extract('tplEsc') + extract('tplPenKind') + extract('tplPenHtml') + extract('tplCardsHtml') + extract('tplBuiltinPensHtml') + '; return { cardsHtml: tplCardsHtml, penHtml: tplPenHtml, builtinPens: tplBuiltinPensHtml };')();
 
 const rows = [
   { id: 'cert', kind: 'builtin', title: 'شهادة شكر وتقدير', visibility: ['sec-hr'] },
@@ -38,19 +38,35 @@ test('غير المحرّر لا يرى قلمًا على بطاقات القو�
   assert.doesNotMatch(out, /tpl-pen/);
 });
 
-test('المحرّر يرى قلمًا واحدًا لكل قالب مرفوع فقط، لا للتصاميم المدمجة ولا للمؤرشف', () => {
+test('شبكة القوالب المرفوعة: قلم صورة لكل قالب مرفوع فقط، بلا مؤرشف ولا مدمج في هذه الشبكة', () => {
   const out = cardsHtml(rows, true);
   assert.equal((out.match(/class="tpl-pen"/g) || []).length, 1);
   assert.match(out, /data-tpl="up-0123456789abcdef"/);
+  assert.match(out, /تحديث صورة القالب: غلاف &lt;رمضان&gt;/);
   assert.doesNotMatch(out, /data-tpl="cert"|data-tpl="logo"|up-fedcba9876543210/);
-  assert.match(out, /غلاف &lt;رمضان&gt;/);
   assert.match(out, /مسودة/);
+});
+
+test('المحرّر يرى قلم ظهور فقط على القوالب المدمجة، وغير المحرّر لا يرى أي قلم', () => {
+  assert.equal(builtinPens(rows, false), '');
+  const out = builtinPens(rows, true);
+  assert.equal((out.match(/class="tpl-pen"/g) || []).length, 2);
+  assert.match(out, /data-tpl="cert"[^>]*data-kind="builtin"/);
+  assert.match(out, /data-tpl="logo"[^>]*data-kind="builtin"/);
+  assert.match(out, /تعديل ظهور القالب: شهادة شكر وتقدير/);
+  assert.doesNotMatch(out, /تحديث صورة القالب/);
+  assert.doesNotMatch(out, /up-0123456789abcdef|up-fedcba9876543210/);
+  const upload = penHtml(rows[2]);
+  assert.match(upload, /تحديث صورة القالب/);
+  assert.doesNotMatch(upload, /تعديل ظهور القالب/);
 });
 
 test('القلم في زاوية البطاقة أعلى اليمين', () => {
   assert.match(html, /\.tpl-pen(,\.aud-pen)?\{position:absolute;top:10px;right:10px;/);
   assert.match(html, /\.tplx\{position:relative;/);
   assert.match(html, /\.tplstage\{position:relative;/);
+  assert.match(html, /\.dept-jump\{\s*position:relative;/);
+  assert.match(html, /\.view\.tpl-page\{position:relative\}/);
 });
 
 test('النافذة العائمة في الوسط بزر إغلاق واضح، وبلا زر استرجاع وبلا «إضافة حقل»', () => {
@@ -63,11 +79,17 @@ test('النافذة العائمة في الوسط بزر إغلاق واضح،
   assert.match(html, /e\.key === 'Escape'/);
 });
 
-test('نافذة القلم لتحديث الصورة والظهور فقط ولا ترسل الحقول', () => {
+test('نافذة القلم: المدمج للعنوان والظهور فقط، والمرفوع للصورة والظهور، ولا تُرسل الحقول', () => {
   const mod = html.slice(html.indexOf('window.ZadTemplates = (() => {'), html.indexOf('window.ZadAuth=ZadAuth;'));
   assert.doesNotMatch(mod, /fields: readFields|fields:/);
-  assert.match(mod, /JSON\.stringify\(\{ title: current\.title, visibility \}\)/);
-  assert.match(mod, /row\.kind !== 'upload'/);
+  assert.match(mod, /JSON\.stringify\(\{ title, visibility \}\)/);
+  assert.match(mod, /paintPagePen/);
+  assert.match(mod, /paintJumpPens/);
+  assert.match(mod, /isBuiltin \? 'تحديد الظهور حسب القسم/);
+  assert.match(mod, /tplNewLabel'\)\.hidden = isNew \|\| d\.kind !== 'upload'/);
+  assert.match(mod, /tplArchive'\)\.hidden = isNew \|\| d\.kind !== 'upload'/);
+  assert.doesNotMatch(mod, /row\.kind !== 'upload'\)\) return/);
+  assert.match(html, /toLocaleDateString\('ar-SA-u-ca-gregory'\)/);
 });
 
 test('إدارة الموظفين: بطاقة القائمة بكشيدة ورأس لوحة القيادة', () => {

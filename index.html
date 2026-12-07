@@ -2196,7 +2196,7 @@ body.home .hglass>*{animation:none}
 .dept-block h3{margin:0 0 10px;font-size:15px;font-weight:700;color:#951A41}
 .dept-jumps{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px}
 .dept-jump{
-  display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:16px;text-decoration:none;
+  position:relative;display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:16px;text-decoration:none;
   color:#1F2120;background:rgba(255,255,255,.64);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   border:1px solid rgba(31,33,32,.08);
@@ -2681,6 +2681,11 @@ body.menu-open .hdr{visibility:hidden}
 /* ART/161: قلم القالب المرفوع في زاوية بطاقته أعلى اليمين، لمن يملك صلاحية التعديل فقط */
 .tpl-pen,.aud-pen{position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#941A41;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(148,26,65,.3)}
 .tpl-pen:hover,.aud-pen:hover{filter:brightness(1.08)}.tpl-pen:focus-visible,.aud-pen:focus-visible{outline:2px solid #E6B022;outline-offset:2px}
+.dept-jump .tpl-pen{width:28px;height:28px;top:6px;right:6px}
+.dept-jump:has(.tpl-pen){padding-top:36px}
+.tplacts{position:sticky;bottom:0;background:#fff;padding-top:10px;padding-bottom:2px;z-index:1}
+.view.tpl-page{position:relative}
+.view.tpl-page > .tpl-page-pen{z-index:6}
 .tplhub-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.tplhub-bar h3{margin:0}
 .tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
 .tplx{position:relative;background:#fff;border:1px solid rgba(31,33,32,.08);border-radius:18px;padding:10px;display:grid;gap:8px;box-shadow:0 2px 10px rgba(31,33,32,.04)}
@@ -11596,8 +11601,15 @@ window.ZadStaffAdmin = (() => {
 })();
 /* ART/161: بطاقات القوالب المرفوعة وقلمها. القلم لكل قالب مرفوع وحده، ولمن يملك التعديل فقط. */
 const tplEsc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
-const tplPenHtml=function(t){
-  return '<button type="button" class="tpl-pen" data-tpl="'+tplEsc(t.id)+'" aria-label="تحديث صورة القالب: '+tplEsc(t.title)+'" title="تحديث صورة القالب"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z"/></svg></button>';
+const tplPenKind=function(t){return t&&t.kind==='upload'?'upload':'builtin';};
+/* قلم الظهور للقوالب المدمجة (عنوان+ظهور فقط)، وقلم الصورة للمرفوعة. */
+const tplPenHtml=function(t, opt){
+  opt=opt||{};
+  if(!t||!t.id) return '';
+  const vis=opt.visibilityOnly!=null?!!opt.visibilityOnly:tplPenKind(t)!=='upload';
+  const label=vis?('تعديل ظهور القالب: '+tplEsc(t.title)):('تحديث صورة القالب: '+tplEsc(t.title));
+  const cls='tpl-pen'+(opt.page?' tpl-page-pen':'');
+  return '<button type="button" class="'+cls+'" data-tpl="'+tplEsc(t.id)+'" data-kind="'+tplEsc(t.kind||'')+'" aria-label="'+label+'" title="'+label+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z"/></svg></button>';
 };
 const tplCardsHtml=function(rows, canEdit){
   return (rows||[]).filter(function(t){return !!t&&t.kind==='upload'&&!t.archivedAt;}).map(function(t){
@@ -11605,6 +11617,10 @@ const tplCardsHtml=function(rows, canEdit){
     return '<div class="tplx" data-tpl="'+id+'"><a class="tplx-thumb" href="#'+id+'">'+(t.hasFile?'<img loading="lazy" alt="" src="/api/templates/'+encodeURIComponent(t.id)+'/file">':'')+'</a>'+
       '<a class="tplx-name" href="#'+id+'">'+tplEsc(t.title)+'</a>'+(t.status==='draft'?'<span class="tplx-chip">مسودة</span>':'')+(canEdit?tplPenHtml(t):'')+'</div>';
   }).join('');
+};
+const tplBuiltinPensHtml=function(rows, canEdit){
+  if(!canEdit) return '';
+  return (rows||[]).filter(function(t){return !!t&&t.kind==='builtin'&&!t.archivedAt;}).map(function(t){return tplPenHtml(t,{visibilityOnly:true});}).join('');
 };
 window.ZadTemplates = (() => {
   let rows = [], canEdit = false, current = null, editing = '', loaded = false;
@@ -11655,6 +11671,36 @@ window.ZadTemplates = (() => {
     const row = rows.find((t) => t.id === window.ZAD_UPLOAD_TPL);
     if (canEdit && row && row.kind === 'upload') st.insertAdjacentHTML('beforeend', tplPenHtml(row));
   };
+  const pageViewOf = (id) => {
+    const v = regId(id);
+    if (v === 'logo' || v === 'social') return $('v-social');
+    return $('v-' + v);
+  };
+  /* أقلام بطاقات المراكز وأدوات الأقسام (المدمج: ظهور فقط) */
+  const paintJumpPens = () => {
+    document.querySelectorAll('#deptBody a.dept-jump').forEach((a) => {
+      a.querySelectorAll('.tpl-pen').forEach((b) => b.remove());
+      if (!canEdit) return;
+      const id = regId((a.getAttribute('href') || '').replace(/^#/, ''));
+      const row = rows.find((t) => t.id === id);
+      if (!row) return;
+      a.insertAdjacentHTML('beforeend', tplPenHtml(row, { visibilityOnly: row.kind !== 'upload' }));
+    });
+  };
+  /* قلم أعلى يمين صفحة كل قالب مدمج، لمن يملك التعديل فقط */
+  const paintPagePen = () => {
+    document.querySelectorAll('.tpl-page-pen').forEach((b) => b.remove());
+    document.querySelectorAll('.view.tpl-page').forEach((v) => v.classList.remove('tpl-page'));
+    if (!canEdit) return;
+    const raw = location.hash.slice(1);
+    const id = raw === 'upload-tpl' ? (window.ZAD_UPLOAD_TPL || '') : (raw.startsWith('up-') ? raw : regId(raw));
+    const row = rows.find((t) => t.id === id);
+    if (!row || row.kind === 'upload') return;
+    const view = pageViewOf(id);
+    if (!view || view.hidden) return;
+    view.classList.add('tpl-page');
+    view.insertAdjacentHTML('afterbegin', tplPenHtml(row, { page: true, visibilityOnly: true }));
+  };
   const load = async () => {
     try {
       const [d, me] = await Promise.all([
@@ -11666,7 +11712,7 @@ window.ZadTemplates = (() => {
       loaded = true; paintMenu();
     } catch { rows = []; }
   };
-  const sync = () => { paintMenu(); paintHub(); const h = location.hash.slice(1); if (h.startsWith('up-') || h === 'upload-tpl') paintStagePen(); };
+  const sync = () => { paintMenu(); paintHub(); paintJumpPens(); paintPagePen(); const h = location.hash.slice(1); if (h.startsWith('up-') || h === 'upload-tpl') paintStagePen(); };
   const sameVis = (a, b) => {
     if (a === '*' || b === '*') return a === b;
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
@@ -11676,17 +11722,18 @@ window.ZadTemplates = (() => {
   const fill = (d) => {
     current = d; const isNew = !d.id;
     $('tplTitle').textContent = isNew ? 'رفع قالب جديد' : (d.title || '');
-    $('tplName').value = d.title || ''; $('tplNameWrap').hidden = !isNew;
+    const isBuiltin = d.kind === 'builtin';
+    $('tplName').value = d.title || ''; $('tplNameWrap').hidden = !isNew && !isBuiltin;
     const boxes = $('tplVisBoxes');
     boxes.innerHTML = depts().map((x) => '<label><input type="checkbox" value="' + esc(x.id) + '"> ' + esc(x.name) + '</label>').join('');
     const all = $('tplVisAll');
     const chosen = new Set(Array.isArray(d.visibility) ? d.visibility : []);
     all.checked = d.visibility === '*';
     boxes.querySelectorAll('input').forEach((i) => { i.checked = !all.checked && chosen.has(i.value); });
-    $('tplStatus').textContent = isNew ? 'اختر الظهور ثم الصورة. يُحفظ القالب مسودة حتى تنشره.' : (d.status === 'draft' ? 'الحالة: مسودة' : 'الحالة: منشور');
+    $('tplStatus').textContent = isNew ? 'اختر الظهور ثم الصورة. يُحفظ القالب مسودة حتى تنشره.' : (isBuiltin ? 'تحديد الظهور حسب القسم. صورة التصميم المدمج لا تُستبدل من هنا.' : (d.status === 'draft' ? 'الحالة: مسودة' : 'الحالة: منشور'));
     $('tplUploadLabel').hidden = !isNew;
     $('tplNewLabel').hidden = isNew || d.kind !== 'upload';
-    $('tplSave').hidden = isNew; $('tplPublish').hidden = isNew; $('tplDraft').hidden = isNew;
+    $('tplSave').hidden = isNew; $('tplPublish').hidden = isNew || isBuiltin; $('tplDraft').hidden = isNew || isBuiltin;
     $('tplArchive').hidden = isNew || d.kind !== 'upload';
     const pv = $('tplPreview');
     if (!isNew && d.hasFile) { pv.src = '/api/templates/' + encodeURIComponent(d.id) + '/file?v=' + encodeURIComponent(d.versionId || ''); $('tplPreviewWrap').hidden = false; }
@@ -11694,7 +11741,7 @@ window.ZadTemplates = (() => {
     const vers = d.versions || [];
     $('tplVersWrap').hidden = isNew || !vers.length;
     /* قائمة الإصدارات للعرض فقط: بلا زر رجوع لإصدار سابق في الواجهة (ART/161) */
-    $('tplVers').innerHTML = vers.map((v) => '<li><span>' + esc(v.title) + '</span><small>' + (v.createdAt ? esc(new Date(v.createdAt).toLocaleDateString('ar-SA')) : '') + (v.byteSize ? ' · ' + esc(Math.max(1, Math.round(v.byteSize / 1024))) + 'KB' : '') + '</small></li>').join('');
+    $('tplVers').innerHTML = vers.map((v) => '<li><span>' + esc(v.title) + '</span><small>' + (v.createdAt ? esc(new Date(v.createdAt).toLocaleDateString('ar-SA-u-ca-gregory')) : '') + (v.byteSize ? ' · ' + esc(Math.max(1, Math.round(v.byteSize / 1024))) + 'KB' : '') + '</small></li>').join('');
   };
   const visOf = () => {
     if ($('tplVisAll').checked) return '*';
@@ -11703,12 +11750,12 @@ window.ZadTemplates = (() => {
   };
   const showBox = () => { $('tplBox').hidden = false; document.body.classList.add('tpl-open'); setTimeout(() => { const x = $('tplClose'); if (x) x.focus(); }, 0); };
   const closeBox = () => { $('tplBox').hidden = true; document.body.classList.remove('tpl-open'); };
-  /* القلم يفتح نافذة القالب المرفوع فقط؛ التصاميم المدمجة لا تُفتح من هنا */
+  /* القلم يفتح نافذة القالب: المدمج للعنوان والظهور فقط، والمرفوع لتحديث الصورة والظهور */
   const openId = async (id) => {
     editing = id || '';
     $('tplMsg').textContent = '';
     const row = rows.find((t) => t.id === editing);
-    if (editing && (!canEdit || !row || row.kind !== 'upload')) return;
+    if (editing && (!canEdit || !row)) return;
     if (!editing && !canEdit) return;
     showBox();
     if (!editing) { fill({ title: '', visibility: '*', kind: 'upload', versions: [] }); return; }
@@ -11743,7 +11790,7 @@ window.ZadTemplates = (() => {
       const visibility = visOf();
       if (!visibility) { $('tplMsg').textContent = 'اختر الظهور'; return; }
       if (!sameVis(visibility, current.visibility) && !confirm('تأكيد تغيير الظهور؟')) return;
-      try { await call('/api/templates/' + encodeURIComponent(id), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: current.title, visibility }) }); closeBox(); await load(); if (window.ZadAuth && ZadAuth.boot) location.reload(); }
+      try { const title = $('tplNameWrap').hidden ? current.title : $('tplName').value; await call('/api/templates/' + encodeURIComponent(id), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, visibility }) }); closeBox(); await load(); if (window.ZadAuth && ZadAuth.boot) location.reload(); }
       catch (e) { $('tplMsg').textContent = e.message; }
     });
     const setStatus = async (status) => {
