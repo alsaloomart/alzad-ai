@@ -144,3 +144,50 @@ test('الظهور حسب القسم من نافذة القلم يُصفّي ا�
   await call(s, '/api/templates/' + id, 'POST', { staff: media, json: { title: 'غلاف', visibility: '*' } });
   assert.ok((await seen(hr)).includes(id));
 });
+
+/* ART/161-و: قلم القالب المرفوع يعرض تحديث الصورة مع الظهور، والمدمج ظهور فقط مع طريق صريح لرفع قالب جديد */
+function runFill(d) {
+  const start = html.indexOf('  const fill = (d) => {');
+  assert.ok(start > 0);
+  const open = html.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < html.length; i++) {
+    if (html[i] === '{') depth += 1;
+    else if (html[i] === '}') { depth -= 1; if (depth === 0) { end = i + 1; break; } }
+  }
+  const src = html.slice(start, end).replace('const fill =', 'fillFn =');
+  const els = {};
+  const $ = (id) => (els[id] ||= { id, hidden: undefined, value: '', textContent: '', innerHTML: '', checked: false, removeAttribute() {}, querySelectorAll() { return []; }, set src(v) { this._s = v; } });
+  const esc = (s) => String(s ?? '');
+  const depts = () => [];
+  const f = new Function('$', 'esc', 'depts', 'let current;let fillFn;' + src + ';return fillFn;')($, esc, depts);
+  f(d);
+  return els;
+}
+
+test('نافذة قلم القالب المرفوع: تحديث الصورة ظاهر مع الظهور والنشر والأرشفة', () => {
+  const e = runFill({ id: 'up-0123456789abcdef', kind: 'upload', title: 'غلاف', hasFile: true, status: 'draft', visibility: '*', versions: [] });
+  assert.equal(e.tplNewLabel.hidden, false, 'زر تحديث الصورة ظاهر');
+  assert.equal(e.tplUploadLabel.hidden, true);
+  assert.equal(e.tplSave.hidden, false);
+  assert.equal(e.tplPublish.hidden, false);
+  assert.equal(e.tplArchive.hidden, false);
+  assert.equal(e.tplBuiltinUp.hidden, true);
+});
+
+test('نافذة قلم القالب المدمج: ظهور فقط، ومعها زر رفع قالب جديد بصورة محدّثة', () => {
+  const e = runFill({ id: 'cert', kind: 'builtin', title: 'شهادة شكر وتقدير', visibility: '*', versions: [] });
+  assert.equal(e.tplNewLabel.hidden, true, 'لا استبدال لصورة المدمج');
+  assert.equal(e.tplPublish.hidden, true);
+  assert.equal(e.tplArchive.hidden, true);
+  assert.equal(e.tplSave.hidden, false);
+  assert.equal(e.tplBuiltinUp.hidden, false, 'طريق صريح لتحديث الصورة برفع قالب جديد');
+  assert.match(html, /id="tplBuiltinUpBtn"/);
+});
+
+test('رفع قالب جديد: نموذج الرفع ظاهر بلا زر تحديث ولا طريق المدمج', () => {
+  const e = runFill({ title: '', visibility: '*', kind: 'upload', versions: [] });
+  assert.equal(e.tplUploadLabel.hidden, false);
+  assert.equal(e.tplNewLabel.hidden, true);
+  assert.equal(e.tplBuiltinUp.hidden, true);
+});
