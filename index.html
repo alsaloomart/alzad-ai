@@ -55,6 +55,10 @@
 .sadm-head{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin:8px 0 16px}
 .sadm-head h2{margin:0 0 6px;color:#941A41;font-size:24px}.sadm-head p{margin:0;color:#555;font-size:14px;line-height:1.7}
 .sadm-card{background:#fff;border:1px solid #EFEFEF;border-radius:18px;padding:18px;margin-bottom:16px}
+/* ART/161: صفحة إدارة الموظفين بنفس رأس لوحة القيادة وبطاقاتها ومسافاتها */
+#v-staff-admin .sadm-dhead{margin:0 0 18px}
+#v-staff-admin .sadm-card{border-color:rgba(31,33,32,.08);box-shadow:0 2px 10px rgba(31,33,32,.04);margin-bottom:18px}
+#v-staff-admin .sadm-card h3{color:#951A41;font-size:16px;line-height:1.35}
 .sadm-card h3{margin:0 0 6px;font-size:17px;color:#222;display:flex;align-items:center;gap:8px}
 .sadm-hint{margin:0 0 12px;color:#6d6b6c;font-size:13px}
 .sadm-count{background:#F2F2F2;color:#941A41;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700}
@@ -2024,7 +2028,7 @@ body.home .hglass>*{animation:none}
 
 /* توحيد لون جميع أيقونات القائمة الجانبية بعنابي الزاد */
 .mgrp .mic,.mgrp.mdepts a.msec .mic,.mgrp.mdepts a.mtool .mic,.mgrp details.msub2 summary .mic{color:#951A41!important}
-.mgrp a[aria-current="page"] .mic,.mgrp.mdash-card a.mdash .mic,.mgrp.mchat-card a.mchat .mic,.mgrp.mprompt-card a.mprompt .mic{color:#fff!important}
+.mgrp a[aria-current="page"] .mic,.mgrp.mdash-card a.mdash .mic,.mgrp.mchat-card a.mchat .mic,.mgrp.mprompt-card a.mprompt .mic,.mgrp.mstaff-card a.mstaff .mic{color:#fff!important}
 .mgrp.mdepts a.msec[aria-current="page"] .mic{color:#951A41!important}
 :root.zdark .mgrp .mic,:root[data-zt="dark"] .mgrp .mic,:root.zdark .mgrp.mdepts a.msec .mic,:root[data-zt="dark"] .mgrp.mdepts a.msec .mic{color:#E6B022!important}
 :root.zdark .mgrp a[aria-current="page"] .mic,:root[data-zt="dark"] .mgrp a[aria-current="page"] .mic{color:#fff!important}
@@ -2192,7 +2196,7 @@ body.home .hglass>*{animation:none}
 .dept-block h3{margin:0 0 10px;font-size:15px;font-weight:700;color:#951A41}
 .dept-jumps{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px}
 .dept-jump{
-  display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:16px;text-decoration:none;
+  position:relative;display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:16px;text-decoration:none;
   color:#1F2120;background:rgba(255,255,255,.64);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   border:1px solid rgba(31,33,32,.08);
@@ -2584,6 +2588,51 @@ body.home .hglass>*{animation:none}
   color:#FFFFFF!important;
 }
 
+/* ART/161: بند إدارة الموظفين بنفس بطاقة لوحة القيادة */
+.mgrp.mstaff-card{
+  background:linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%)!important;
+  border:0!important;
+  outline:none!important;
+  border-radius:18px!important;
+  box-shadow:0 3px 12px rgba(31,33,32,.12)!important;
+  padding:0!important;
+}
+.mgrp.mstaff-card a.mstaff,
+.mgrp.mstaff-card a.mstaff:hover,
+.mgrp.mstaff-card a.mstaff:focus-visible,
+.mgrp.mstaff-card a.mstaff[aria-current="page"]{
+  color:#FFFFFF!important;
+  background:transparent!important;
+  border:0!important;
+  justify-content:center!important;
+  text-align:center!important;
+  font-weight:700!important;
+  font-size:17px!important;
+  padding:15px 16px!important;
+  border-radius:18px!important;
+  outline:none!important;
+  box-shadow:none!important;
+}
+.mgrp.mstaff-card a.mstaff .mic,
+.mgrp.mstaff-card a.mstaff:hover .mic,
+.mgrp.mstaff-card a.mstaff[aria-current="page"] .mic{
+  color:#FFFFFF!important;
+  flex:0 0 24px!important;
+  width:24px!important;
+  height:24px!important;
+}
+:root.zdark .mgrp.mstaff-card,
+:root[data-zt="dark"] .mgrp.mstaff-card{
+  background:linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%)!important;
+}
+:root.zdark .mgrp.mstaff-card a.mstaff,
+:root.zdark .mgrp.mstaff-card a.mstaff .mic,
+:root[data-zt="dark"] .mgrp.mstaff-card a.mstaff,
+:root[data-zt="dark"] .mgrp.mstaff-card a.mstaff .mic{
+  color:#FFFFFF!important;
+}
+
+.mgrp.mstaff-card a.mstaff span{white-space:nowrap}
 /* Sidebar: برومبت لتهيئة وكيل ذكاء اصطناعي — matching Al-Zad gradient card */
 .mgrp.mprompt-card{
   background:linear-gradient(90deg, #941A41 0%, #C3663C 68%, #E6B022 140%)!important;
@@ -2629,24 +2678,54 @@ body.home .hglass>*{animation:none}
 }
 /* Prevent the compact header/gold line from ghosting through the glass sidebar */
 body.menu-open .hdr{visibility:hidden}
-#tplPencil{position:fixed;bottom:18px;left:18px;z-index:40;width:46px;height:46px;border:0;border-radius:50%;background:#941A41;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(148,26,65,.35)}
-#tplPencil[hidden]{display:none}
-.tpl-pen{margin-inline-start:4px;border:0;background:transparent;color:#941A41;cursor:pointer;font-size:14px;line-height:1}
+/* ART/161: قلم القالب المرفوع في زاوية بطاقته أعلى اليمين، لمن يملك صلاحية التعديل فقط */
+.tpl-pen,.aud-pen{position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#941A41;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(148,26,65,.3)}
+.tpl-pen:hover,.aud-pen:hover{filter:brightness(1.08)}.tpl-pen:focus-visible,.aud-pen:focus-visible{outline:2px solid #E6B022;outline-offset:2px}
+.dept-jump .tpl-pen{width:28px;height:28px;top:6px;right:6px}
+.dept-jump:has(.tpl-pen){padding-top:36px}
+.tplacts{position:sticky;bottom:0;background:#fff;padding-top:10px;padding-bottom:2px;z-index:1}
+.view.tpl-page{position:relative}
+.view.tpl-page > .tpl-page-pen{z-index:6}
+.tplhub-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.tplhub-bar h3{margin:0}
+.tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.tplx{position:relative;background:#fff;border:1px solid rgba(31,33,32,.08);border-radius:18px;padding:10px;display:grid;gap:8px;box-shadow:0 2px 10px rgba(31,33,32,.04)}
+.tplx-thumb{display:block;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#F6F4F4}
+.tplx-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tplx-name{color:#222;font-weight:700;font-size:14px;text-decoration:none;padding-inline-end:4px}
+.tplx-chip{justify-self:start;background:#F2F2F2;color:#941A41;border-radius:999px;padding:1px 10px;font-size:12px}
 .tplstage{position:relative;display:inline-block;max-width:100%}
 .tplstage img{max-width:100%;height:auto;display:block}
 .tplfield{position:absolute;color:#17202a;font-weight:700;pointer-events:none;white-space:nowrap}
 #tplVis{border:0;margin:8px 0;padding:0}
 #tplVis label{display:block;margin:4px 0}
 .tf{display:flex;gap:6px;margin:4px 0}
-.tplbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.tplbox{position:fixed;inset:0;z-index:60;background:rgba(31,33,32,.45);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 .tplbox[hidden]{display:none}
-.tplcard{background:#fff;color:#222;width:min(560px,100%);max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+.tplcard{background:#fff;color:#222;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:18px;padding:0 18px 18px;box-shadow:0 18px 48px rgba(31,33,32,.25)}
+.tplhead{position:sticky;top:0;z-index:2;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 10px;border-bottom:1px solid #F2F2F2;margin-bottom:10px}
+.tplhead h3{margin:0!important;color:#941A41;font-size:18px;line-height:1.4}
+.tplclose{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#F2F2F2;color:#941A41;font-size:22px;line-height:1;cursor:pointer}
+.tplclose:hover{background:#EBE3E5}.tplclose:focus-visible{outline:2px solid #941A41;outline-offset:2px}
+.tplcard input[type="checkbox"]{width:auto;margin:0;margin-inline-end:6px;vertical-align:middle}
+#tplVisBoxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}
+.tplimg img{display:block;max-width:100%;max-height:220px;margin:4px auto 10px;border-radius:12px}
+.tplvh{margin:16px 0 4px;font-size:14px;color:#222}
+body.tpl-open{overflow:hidden}
+/* ART/161: صوتيات الهوية */
+.audv .dash-head{margin-bottom:18px}
+.audgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.audx{position:relative;background:#fff;border:1px solid rgba(31,33,32,.08);border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(31,33,32,.04)}
+.audx-name{display:block;padding-right:44px;min-height:34px;line-height:34px;color:#222;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.audx audio{display:block;width:100%;margin:10px 0}
+.audx-acts{display:flex;align-items:center;gap:10px}.audx-acts small{color:#6d6b6c}
+#audVis{border:0;margin:8px 0;padding:0}#audVis label{display:block;margin:4px 0}
+#audVisBoxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}
 .tplcard h3{margin:0 0 8px;color:#941A41}
 .tplcard label{display:block;font-size:13px;margin:8px 0 4px}
 .tplcard input,.tplcard select{font:inherit;width:100%;box-sizing:border-box;border:1px solid #E2E2E2;border-radius:10px;padding:8px}
 .tplacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .tplvers{font-size:13px;margin:10px 0 0;padding:0;list-style:none}
-.tplvers li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #F2F2F2}
+.tplvers li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #F2F2F2}.tplvers small{color:#6d6b6c}
 #v-upload-tpl img{max-width:100%;height:auto;border-radius:16px}
 </style>
 
@@ -2674,7 +2753,6 @@ body.menu-open .hdr{visibility:hidden}
     
     <div class="hglass"><a class="hlogolink" href="#dashboard" aria-label="شعار جمعية الزاد"><img class="hlogo" src="assets/logo/logo-official.svg" alt="جمعية الزاد"></a>
     <div class="htxt"><b>وكيل جمعية الزاد للذكاء الاصطناعي</b></div></div>
-    <button type="button" id="tplPencil" hidden aria-label="تعديل القالب" title="تعديل القالب"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z"/></svg></button>
     <a class="homebtn" id="homeBtn" href="#dashboard" aria-label="العودة للصفحة الرئيسية" title="العودة للصفحة الرئيسية"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg><span class="hometxt">الرئيسية</span></a>
   </div>
   
@@ -2683,7 +2761,7 @@ body.menu-open .hdr{visibility:hidden}
   <nav class="mpane" aria-label="أقسام البوابة">
     <div class="mhead"><b>وكيل جمعية الزاد للذكاء الاصطناعي</b><button class="x" id="menuClose" type="button" aria-label="إغلاق القائمة">×</button></div>
     <div class="mgrp mdash-card"><a href="#dashboard" data-v="dashboard" class="mdash"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="1.8"/><path d="M14.2 16.2h5.4M16.9 13.5v5.4"/></svg><span>لوحــــــــــــــــــــة القـــــــــــيـــــــــــادة</span></a></div>
-    <div class="mgrp" id="staffAdminMenu" hidden><a href="#staff-admin" data-v="staff-admin"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 11h5M18.5 8.5v5"/></svg><span>إدارة الموظفين</span></a></div>
+    <div class="mgrp mstaff-card" id="staffAdminMenu" hidden><a href="#staff-admin" data-v="staff-admin" class="mstaff" aria-label="إدارة الموظفين"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 11h5M18.5 8.5v5"/></svg><span>إدارة المـــــوظـــــفـــــيـــــن</span></a></div>
     <div class="mgrp mchat-card"><a href="#chat" data-v="chat" class="mchat"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/><path d="M19.2 3.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg><span>المســـــــــــاعــــــــــــــد الذكـــــــــــي</span></a></div>
     <div class="mgrp mprompt-card"><a href="#prompt" data-v="prompt" class="mprompt"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg><span>برومبت لتهيئة وكيل ذكاء اصطناعي</span></a></div>
     <div class="mgrp"><a href="#guide-hub" data-v="guide-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><circle cx="13" cy="9.5" r="2.2"/><path d="M10 14.5h6"/></svg><span>دليل الهوية</span></a><a href="#about" data-v="about"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg><span>عن الجمعية ونبرة الكتابة</span></a><a href="#lguide" data-v="lguide"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h8v8H8z"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>استخدام الشعار وأماكن وضعه</span></a><a href="#colors" data-v="colors"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 13.8a6 6 0 1 0 12 0c0-3.2-2-6.3-6-11.1z"/></svg><span>الألوان وخلفيات التدرّج</span></a><a href="#font" data-v="font"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8.5 19h7"/></svg><span>خط جمعية الزاد</span></a><a href="#logo" data-v="logo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg><span>الشعار والسوشل ميديا</span></a><a href="#icons" data-v="icons"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>أيقونات الزاد</span></a><a href="#lgm" data-v="lgm"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/></svg><span>حركات الشعار</span></a><a href="#motion" data-v="motion"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span>موشن الزاد</span></a><a href="#mlib" data-v="mlib"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/></svg><span>مكتبة الحركات</span></a><a href="#counter" data-v="counter"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V9M10 17V5M16 17v-6M21 17v-3"/></svg><span>عدّاد الأرقام</span></a></div>
@@ -2692,7 +2770,7 @@ body.menu-open .hdr{visibility:hidden}
       <a href="#depts-hub" data-v="depts-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="4.5" rx="1.2"/><rect x="3" y="16" width="5.5" height="4.5" rx="1.2"/><rect x="15.5" y="16" width="5.5" height="4.5" rx="1.2"/><path d="M12 7.5V12M5.75 16v-2.2A1.8 1.8 0 0 1 7.55 12h8.9a1.8 1.8 0 0 1 1.8 1.8V16"/></svg><span>إدارات وأقسام الجمعية</span></a>
       <div class="mdept-block"><a href="#dept-performance" data-v="dept-performance" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h16"/><path d="M6 15l4-4 3 3 5-6"/><path d="M14.5 8H18v3.5"/></svg><span>إدارة الأداء والنمو</span></a><div class="msec-with-tools"><a href="#sec-hr" data-v="sec-hr" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3 2.6-4.6 5.5-4.6s5 1.6 5.5 4.6"/><circle cx="17.2" cy="9.2" r="2.2"/><path d="M16.2 14.6c2.6-.2 4.3 1.2 4.8 3.6"/></svg><span>قسم الموارد البشرية</span></a><details class="msub-media" id="hrMenu"><summary aria-label="أدوات قسم الموارد البشرية"></summary><a href="#cert" data-v="cert" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5L17 21l-1.5-7.8"/></svg><span>شهادة شكر وتقدير</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-hr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a><a href="#newborn" data-v="newborn" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12.5" r="8"/><path d="M9.4 15c.7.8 1.6 1.2 2.6 1.2s1.9-.4 2.6-1.2"/><path d="M12 4.5c-1.2 1.3-.6 2.8 1 3.1"/><path d="M9.3 11.4h.01M14.7 11.4h.01"/></svg><span>تهنئة مولود</span></a><a href="#prof-cert" data-v="prof-cert" data-sec="sec-hr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4.5L21 9l-9 4.5L3 9z"/><path d="M7 11.2V15c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3.8"/><path d="M21 9v5"/></svg><span>الحصول على شهادة مهنية</span></a></details></div><a href="#sec-pmo" data-v="sec-pmo" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2.5"/><path d="M9 4.5h6v2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2z"/><path d="M9 11.5h6M9 15h4"/></svg><span>مكتب المشاريع</span></a></div>
       <div class="mdept-block"><a href="#dept-growth" data-v="dept-growth" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V11.5a6 6 0 0 1 12 0V20"/><path d="M4 20h16"/><path d="M12 11.5V5.5M9.8 7.6L12 5.5l2.2 2.1"/></svg><span>إدارة إسناد ونمو</span></a></div>
-      <div class="mdept-block"><a href="#dept-comm" data-v="dept-comm" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5v3h3.2L12 17.5v-11L7.2 10.5H4z"/><path d="M15.6 8.6a4.8 4.8 0 0 1 0 6.8M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><span>إدارة الاتصال المؤسسي</span></a><div class="msec-with-tools"><a href="#sec-media" data-v="sec-media" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="12.5" rx="2.5"/><circle cx="12" cy="13.2" r="3"/><path d="M8.2 7l1.3-2.2h5l1.3 2.2"/></svg><span>قسم الإعلام</span></a><details class="msub-media" id="mediaMenu"><summary aria-label="أدوات قسم الإعلام"></summary><a href="#endcard" data-v="endcard" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M7 20h10M12 17v3"/></svg><span>كليشة الختام</span></a><a href="#qr" data-v="qr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 14h2.5M18 18h2.5v2.5H18zM14 19h2"/></svg><span>حركة الباركود QR</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-media" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a><a href="#prof-cert" data-v="prof-cert" data-sec="sec-media" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4.5L21 9l-9 4.5L3 9z"/><path d="M7 11.2V15c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3.8"/><path d="M21 9v5"/></svg><span>الحصول على شهادة مهنية</span></a></details></div><div class="msec-with-tools"><a href="#sec-pr" data-v="sec-pr" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.2" cy="8" r="2.3"/><circle cx="16.8" cy="8" r="2.3"/><path d="M3.6 18.2c.6-2.8 2.4-4.4 4.8-4.4 1.5 0 2.8.7 3.6 1.8.8-1.1 2.1-1.8 3.6-1.8 2.4 0 4.2 1.6 4.8 4.4"/></svg><span>قسم العلاقات والشراكات</span></a><details class="msub-media" id="prMenu"><summary aria-label="أدوات قسم العلاقات والشراكات"></summary><a href="#condo" data-v="condo" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span>تعزية</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-pr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a></details></div><a href="#sec-fundraising" data-v="sec-fundraising" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V10.5"/><path d="M12 15.2C8.6 14 7 11.6 7 8.2c4 0 5 2.6 5 5.2 0-2.6 1-5.2 5-5.2 0 3.4-1.6 5.8-5 7z"/><path d="M8 21h8"/></svg><span>قسم تنمية الموارد المالية</span></a></div>
+      <div class="mdept-block"><a href="#dept-comm" data-v="dept-comm" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5v3h3.2L12 17.5v-11L7.2 10.5H4z"/><path d="M15.6 8.6a4.8 4.8 0 0 1 0 6.8M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><span>إدارة الاتصال المؤسسي</span></a><div class="msec-with-tools"><a href="#sec-media" data-v="sec-media" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="12.5" rx="2.5"/><circle cx="12" cy="13.2" r="3"/><path d="M8.2 7l1.3-2.2h5l1.3 2.2"/></svg><span>قسم الإعلام</span></a><details class="msub-media" id="mediaMenu"><summary aria-label="أدوات قسم الإعلام"></summary><a href="#endcard" data-v="endcard" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M7 20h10M12 17v3"/></svg><span>كليشة الختام</span></a><a href="#qr" data-v="qr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 14h2.5M18 18h2.5v2.5H18zM14 19h2"/></svg><span>حركة الباركود QR</span></a><a href="#audio" data-v="audio" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>صوتيات الهوية</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-media" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a><a href="#prof-cert" data-v="prof-cert" data-sec="sec-media" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4.5L21 9l-9 4.5L3 9z"/><path d="M7 11.2V15c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3.8"/><path d="M21 9v5"/></svg><span>الحصول على شهادة مهنية</span></a></details></div><div class="msec-with-tools"><a href="#sec-pr" data-v="sec-pr" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.2" cy="8" r="2.3"/><circle cx="16.8" cy="8" r="2.3"/><path d="M3.6 18.2c.6-2.8 2.4-4.4 4.8-4.4 1.5 0 2.8.7 3.6 1.8.8-1.1 2.1-1.8 3.6-1.8 2.4 0 4.2 1.6 4.8 4.4"/></svg><span>قسم العلاقات والشراكات</span></a><details class="msub-media" id="prMenu"><summary aria-label="أدوات قسم العلاقات والشراكات"></summary><a href="#condo" data-v="condo" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span>تعزية</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-pr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a></details></div><a href="#sec-fundraising" data-v="sec-fundraising" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V10.5"/><path d="M12 15.2C8.6 14 7 11.6 7 8.2c4 0 5 2.6 5 5.2 0-2.6 1-5.2 5-5.2 0 3.4-1.6 5.8-5 7z"/><path d="M8 21h8"/></svg><span>قسم تنمية الموارد المالية</span></a></div>
       <div class="mdept-block"><a href="#dept-solidarity" data-v="dept-solidarity" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6.8" r="2.2"/><circle cx="5.8" cy="8.4" r="1.9"/><circle cx="18.2" cy="8.4" r="1.9"/><path d="M3.6 18.5c.5-2.5 2-4 4.2-4 1.5 0 2.8.7 3.5 1.8M12.7 18.5c.5-2.3 2-3.8 4.1-3.8 2.2 0 3.7 1.5 4.2 3.8"/></svg><span>إدارة التكافل المجتمعي</span></a><a href="#sec-community" data-v="sec-community" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2L12 4.5l8 6.7"/><path d="M6.2 10.6V19h11.6v-8.4"/><path d="M10 19v-5h4v5"/></svg><span>القسم المجتمعي</span></a><a href="#sec-volunteer" data-v="sec-volunteer" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19s-7-4.3-7-9.1A3.7 3.7 0 0 1 12 7.4 3.7 3.7 0 0 1 19 9.9C19 14.7 12 19 12 19z"/></svg><span>قسم التطوع</span></a></div>
       <div class="mdept-block"><a href="#dept-care" data-v="dept-care" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.2 8.8-7 10-3.8-1.2-7-5-7-10V6l7-3z"/><path d="M12 16.5s-3.6-2.2-3.6-4.6A1.9 1.9 0 0 1 12 10.4 1.9 1.9 0 0 1 15.6 11.9c0 2.4-3.6 4.6-3.6 4.6z"/></svg><span>إدارة الرعاية والتمكين</span></a><a href="#sec-care" data-v="sec-care" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>قسم الرعاية</span></a><a href="#sec-empower" data-v="sec-empower" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="2.3"/><path d="M6.5 19v-1.2c0-2.6 2.3-4.3 5.5-4.3s5.5 1.7 5.5 4.3V19"/><path d="M17.5 8.5v4M15.5 10.5h4"/></svg><span>قسم التمكين</span></a></div>
       <div class="mdept-block"><a href="#dept-finance" data-v="dept-finance" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.4v9.2M9.6 9.4c.6-.7 1.5-1.1 2.5-1.1 1.6 0 2.9.9 2.9 2.3s-1.3 2.1-3.1 2.4c-1.9.3-3.2 1-3.2 2.4 0 1.4 1.4 2.4 3.2 2.4 1.1 0 2.1-.4 2.7-1.1"/></svg><span>إدارة الشؤون المالية</span></a></div>
@@ -2740,15 +2818,33 @@ body.menu-open .hdr{visibility:hidden}
   </div>
 </section>
 
-<section class="view wrap" id="v-upload-tpl" hidden><div class="tplstage" id="uploadTplStage"><img id="uploadTplImg" alt=""><div id="uploadTplFields"></div></div></section>
-<div class="tplbox" id="tplBox" hidden><div class="tplcard" role="dialog" aria-labelledby="tplTitle"><h3 id="tplTitle">القالب</h3><p class="sadm-hint" id="tplStatus"></p><p class="sadm-hint" id="tplMsg"></p><label for="tplName">العنوان</label><input id="tplName" maxlength="120"><fieldset id="tplVis"><legend>الظهور</legend><label><input type="checkbox" id="tplVisAll" value="*"> كل الموظفين</label><div id="tplVisBoxes"></div></fieldset><div id="tplFields"></div><button type="button" class="sadm-btn alt" id="tplAddField">إضافة حقل</button><div class="tplacts"><button type="button" class="sadm-btn" id="tplSave">حفظ إصدار</button><button type="button" class="sadm-btn alt" id="tplPublish">نشر</button><button type="button" class="sadm-btn alt" id="tplDraft">مسودة</button><button type="button" class="sadm-btn alt" id="tplClose">إغلاق</button><button type="button" class="sadm-btn danger" id="tplArchive" hidden>أرشفة</button></div><label class="stup" id="tplUploadLabel"><input type="file" id="tplFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع صورة PNG أو JPG أو WebP (حتى 5MB)</span></label><label class="stup" id="tplNewLabel" hidden><input type="file" id="tplNewFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع نسخة صورة جديدة</span></label><ul class="tplvers" id="tplVers"></ul></div></div>
-<section class="view wrap sadm" id="v-staff-admin" hidden>
-  <header class="sadm-head">
-    <div>
-      <h2>إدارة الموظفين</h2>
-      <p>اعتماد طلبات الانضمام، وإضافة الموظفين وتعديل أقسامهم وحذفهم. متاحة لمدير المنصة فقط.</p>
+<section class="view wrap dashv audv" id="v-audio" hidden>
+  <header class="dash-head">
+    <div class="dash-head-t">
+      <span class="dash-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span>
+      <div>
+        <h2>صوتيات الهوية</h2>
+        <p class="dash-sub">ملفات صوتية معتمدة بصيغة MP3 للاستماع والتحميل.</p>
+      </div>
     </div>
-    <a class="sadm-btn" id="sadmExport" href="/api/admin/staff.csv" download>تصدير إكسل</a>
+    <div class="dash-head-actions"><button type="button" class="sadm-btn" id="audNew" hidden>رفع ملف صوتي</button></div>
+  </header>
+  <p class="sadm-msg" id="audMsg" role="status" aria-live="polite"></p>
+  <div class="audgrid" id="audList"></div>
+</section>
+<div class="tplbox" id="audBox" hidden><div class="tplcard" role="dialog" aria-modal="true" aria-labelledby="audTitle"><div class="tplhead"><h3 id="audTitle">ملف صوتي</h3><button type="button" class="tplclose" id="audClose" aria-label="إغلاق" title="إغلاق">×</button></div><p class="sadm-hint" id="audHint"></p><p class="sadm-hint" id="audBoxMsg" role="status" aria-live="polite"></p><label for="audName">العنوان</label><input id="audName" maxlength="120"><fieldset id="audVis"><legend>الظهور حسب القسم</legend><label><input type="checkbox" id="audVisAll" value="*"> كل الموظفين</label><div id="audVisBoxes"></div></fieldset><label class="stup" id="audFileLabel"><input type="file" id="audFile" accept="audio/mpeg,.mp3"><span class="sadm-btn" id="audFileText">اختر ملف MP3 (حتى 10MB)</span></label><div class="tplacts"><button type="button" class="sadm-btn" id="audSave">حفظ</button><button type="button" class="sadm-btn danger" id="audArchive">أرشفة</button></div></div></div>
+<section class="view wrap" id="v-upload-tpl" hidden><div class="tplstage" id="uploadTplStage"><img id="uploadTplImg" alt=""><div id="uploadTplFields"></div></div></section>
+<div class="tplbox" id="tplBox" hidden><div class="tplcard" role="dialog" aria-modal="true" aria-labelledby="tplTitle"><div class="tplhead"><h3 id="tplTitle">القالب</h3><button type="button" class="tplclose" id="tplClose" aria-label="إغلاق" title="إغلاق">×</button></div><p class="sadm-hint" id="tplStatus"></p><p class="sadm-hint" id="tplMsg" role="status" aria-live="polite"></p><div id="tplNameWrap"><label for="tplName">العنوان</label><input id="tplName" maxlength="120"></div><div class="tplimg" id="tplPreviewWrap" hidden><img id="tplPreview" alt="صورة القالب الحالية"></div><label class="stup" id="tplUploadLabel"><input type="file" id="tplFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع صورة القالب PNG أو JPG أو WebP (حتى 5MB)</span></label><label class="stup" id="tplNewLabel" hidden><input type="file" id="tplNewFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">تحديث صورة القالب</span></label><fieldset id="tplVis"><legend>الظهور حسب القسم</legend><label><input type="checkbox" id="tplVisAll" value="*"> كل الموظفين</label><div id="tplVisBoxes"></div></fieldset><div class="tplacts"><button type="button" class="sadm-btn" id="tplSave">حفظ الظهور</button><button type="button" class="sadm-btn alt" id="tplPublish">نشر</button><button type="button" class="sadm-btn alt" id="tplDraft">مسودة</button><button type="button" class="sadm-btn danger" id="tplArchive" hidden>أرشفة</button></div><div id="tplVersWrap" hidden><h4 class="tplvh">الإصدارات</h4><ul class="tplvers" id="tplVers"></ul></div></div></div>
+<section class="view wrap sadm dashv" id="v-staff-admin" hidden>
+  <header class="dash-head sadm-dhead">
+    <div class="dash-head-t">
+      <span class="dash-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 11h5M18.5 8.5v5"/></svg></span>
+      <div>
+        <h2>إدارة الموظفين</h2>
+        <p class="dash-sub">اعتماد طلبات الانضمام، وإضافة الموظفين وتعديل أقسامهم وحذفهم. متاحة لمدير المنصة فقط.</p>
+      </div>
+    </div>
+    <div class="dash-head-actions"><a class="sadm-btn" id="sadmExport" href="/api/admin/staff.csv" download>تصدير إكسل</a></div>
   </header>
   <p class="sadm-msg" id="sadmMsg" role="status" aria-live="polite"></p>
   <div class="sadm-card">
@@ -3168,6 +3264,8 @@ body.menu-open .hdr{visibility:hidden}
     <div class="cestage"><canvas id="ceCv" width="3508" height="2480" aria-label="معاينة الشهادة"></canvas><p class="cewarn" id="ceWarn" hidden>النص طويل ويتجاوز المساحة المخصصة. صغّر حجم الخط أو اختصر النص.</p></div>
     <div class="cectl">
       <div class="seg" id="ceG" role="radiogroup" aria-label="صيغة النص"><button data-g="m" role="radio" aria-pressed="true" aria-checked="true">رجالي</button><button data-g="f" role="radio" aria-pressed="false" aria-checked="false">نسائي</button></div>
+      <label class="mlf"><span>المقدمة</span><input type="text" id="ceIntro" maxlength="200" value="تتقدم إدارة جمعية الزاد بخالص الشكر والتقدير لـ"></label>
+      <div class="tcol"><span class="cpl">لون المقدمة</span><div class="cdots" id="ceCI" role="radiogroup" aria-label="لون المقدمة"></div></div>
       <label class="mlf"><span>الاسم</span><input type="text" id="ceName" value="أ.فهد بن صالح السلوم"></label>
       <div class="cesz"><span>حجم الاسم <b id="ceNameV">104</b></span><button class="btn" data-t="name" data-d="-6" aria-label="تصغير الاسم">−</button><button class="btn" data-t="name" data-d="6" aria-label="تكبير الاسم">+</button></div>
       <label class="mlf"><span>سبب الشكر (نص نموذجي، اكتب سببك)</span><textarea id="ceP1" rows="3"></textarea></label>
@@ -5428,7 +5526,41 @@ const ZadTextFX=(()=>{
   return{WEIGHTS,load,weightField,panel,alignBar,sizeStepper,alignState,boxOf,glyphLeft,drawAlignedLines,textHit,focusField,bindCanvasHit,normAlign,nudgeStore,nudgeRow,bindNudge,lhGroup,bindLineHeight}})();
 window.ZadTextFX=ZadTextFX;
 
-const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.body))};const BG='assets/cert-bg.jpg';let bg=null,started=false,rows=[];
+/* ART/161-ج: ألوان الزاد المعتمدة للنص، كما في صفحة «ألوان الزاد» (الأساسية والمساندة). */
+const zadBrandColors=[
+  {hex:'#951A41',name:'عنابي'},
+  {hex:'#E6B022',name:'ذهبي'},
+  {hex:'#928888',name:'رمادي'},
+  {hex:'#4B4B4B',name:'نص أساسي'},
+  {hex:'#6D6B6C',name:'نص ثانوي'},
+  {hex:'#383838',name:'رصاصي غامق'}
+];
+const zadBrandColor=(v,fallback)=>{
+  const want=String(v==null?'':v).trim().toUpperCase();
+  const hex=want.charAt(0)==='#'?want:'#'+want;
+  const hit=zadBrandColors.find(c=>c.hex.toUpperCase()===hex);
+  const fb=fallback==null?'#E6B022':fallback;
+  if(hit)return hit.hex;
+  const fbHit=zadBrandColors.find(c=>c.hex.toUpperCase()===String(fb).trim().toUpperCase());
+  return fbHit?fbHit.hex:zadBrandColors[1].hex;
+};
+/* مواضع حقول الشهادة: المقدمة قبل الاسم. إن خلت المقدمة بقي موضع الاسم كما كان (TOP). */
+const certStackYs=(d,Z,top)=>{
+  const intro=String(d&&d.intro||'').trim();
+  const introSize=Z&&Z.body||72, nameSize=Z&&Z.name||104;
+  const introLh=introSize*1.22, introLines=Math.max(1,Number(d&&d.introLines)||1);
+  let y0=top;
+  const out={};
+  if(intro){
+    out.intro=y0+introSize*.62;
+    y0=out.intro+(introLines-1)*introLh+introSize*.66;
+  }
+  out.name=y0+nameSize*.62;
+  return out;
+};
+const certIntroDefault='تتقدم إدارة جمعية الزاد بخالص الشكر والتقدير لـ';
+
+const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022'};const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.body));$$('#ceCI .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.intro))};const BG='assets/cert-bg.jpg';let bg=null,started=false,rows=[];
   const TXT={m:['تقديرًا لعطائه المتميز، وجهوده المخلصة، وإسهامه الفاعل في إنجاح أعمال الجمعية وبرامجها.',
       'إن ما قدمه من التزام وتعاون محل تقدير واعتزاز، ونسأل الله أن يجعل جهوده في ميزان حسناته، وأن يبارك في عطائه، ويكتب له مزيدًا من التوفيق والنجاح.'],
     f:['تقديرًا لعطائها المتميز، وجهودها المخلصة، وإسهامها الفاعل في إنجاح أعمال الجمعية وبرامجها.',
@@ -5450,14 +5582,26 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('
   let hits=[];
   const ND=ZadTextFX.nudgeStore(()=>draw());
   function render(x,d,noBg){if(!noBg)x.drawImage(bg,0,0,3508,2480);x.direction='rtl';x.textBaseline='middle';
-    const st=al(),name=(d.name||'').trim(),fields=[{id:'ceP1',t:d.p1},{id:'ceP2',t:d.p2},{id:'ceP3',t:d.p3}].filter(f=>f.t&&f.t.trim());
-    x.font=`400 ${Z.name}px ${FONT}`;const widths=name?[x.measureText(name).width]:[];
+    const st=al(),intro=(d.intro||'').trim(),name=(d.name||'').trim(),fields=[{id:'ceP1',t:d.p1},{id:'ceP2',t:d.p2},{id:'ceP3',t:d.p3}].filter(f=>f.t&&f.t.trim());
+    const introSize=Z.body;
+    x.font=`400 ${introSize}px ${FONT}`;const introLines=intro?wrap(x,intro,R-L):[];
+    const widths=[];introLines.forEach(w=>widths.push(x.measureText(w.join(' ')).width));
+    x.font=`400 ${Z.name}px ${FONT}`;if(name)widths.push(x.measureText(name).width);
     x.font=`${bw()} ${Z.body}px ${FONT}`;const wrapped=fields.map(f=>wrap(x,f.t,R-L));
     wrapped.forEach(ls=>ls.forEach(w=>widths.push(x.measureText(w.join(' ')).width)));
     const box=ZadTextFX.boxOf(L,R,[],widths,st),B={L:box.left,R:box.right};
     const next=[];
+    const stack=certStackYs({intro,name,introLines:introLines.length||1},Z,TOP);
+    if(introLines.length){
+      const iOff=ND.get('ceIntro'),introLh=introSize*1.22,iy0=stack.intro+iOff.dy,Bj={L:B.L+iOff.dx,R:B.R+iOff.dx};
+      x.fillStyle=zadBrandColor(TC.intro,'#E6B022');x.font=`400 ${introSize}px ${FONT}`;
+      const ws=introLines.map(w=>x.measureText(w.join(' ')).width);
+      introLines.forEach((w,i)=>drawLine(x,w,iy0+i*introLh,i<introLines.length-1,Bj,st));
+      const hb=ZadTextFX.boxOf(Bj.L,Bj.R,[],ws,st),mw=Math.max(0,...ws);
+      next.push(Object.assign(ZadTextFX.textHit(hb,mw,iy0,introSize,{lines:introLines.length,lineH:introLh,baseline:'middle'}),{inputId:'ceIntro'}));
+    }
     const nOff=ND.get('ceName');
-    x.fillStyle=TC.name;x.font=`400 ${Z.name}px ${FONT}`;const ny0=TOP+Z.name*.62,ny=ny0+nOff.dy;
+    x.fillStyle=TC.name;x.font=`400 ${Z.name}px ${FONT}`;const ny0=stack.name,ny=ny0+nOff.dy;
     if(name){const nb=ZadTextFX.boxOf(B.L+nOff.dx,B.R+nOff.dx,[name],[x.measureText(name).width],st);x.textAlign=nb.align;x.fillText(name,nb.x,ny);const nw=x.measureText(name).width;next.push(Object.assign(ZadTextFX.textHit(nb,nw,ny,Z.name,{baseline:'middle'}),{inputId:'ceName'}))}
     x.fillStyle=TC.body;x.font=`${bw()} ${Z.body}px ${FONT}`;const lh=Z.body*Z.lh*(TX&&TX.lhScale?TX.lhScale():1);let y=ny0+Z.name*.66+Z.body*.85;
     wrapped.forEach((ls,j)=>{const off=ND.get(fields[j].id),Bj={L:B.L+off.dx,R:B.R+off.dx},y0=y+off.dy,ws=ls.map(w=>x.measureText(w.join(' ')).width),mw=Math.max(0,...ws);
@@ -5467,7 +5611,7 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('
       y+=lh*.55});
     if(x.canvas&&x.canvas.id==='ceCv')hits=next;
     return y-lh*.55-lh/2<LIMIT}
-  const formData=()=>({name:$('#ceName').value,p1:$('#ceP1').value,p2:$('#ceP2').value,p3:$('#ceP3').value});
+  const formData=()=>({intro:$('#ceIntro').value,name:$('#ceName').value,p1:$('#ceP1').value,p2:$('#ceP2').value,p3:$('#ceP3').value});
   async function draw(){await ready();const fit=render($('#ceCv').getContext('2d'),formData());$('#ceWarn').hidden=fit;
     $('#ceNameV').textContent=Z.name;$('#ceBodyV').textContent=Z.body;$('#ceLhV').textContent=Z.lh.toFixed(2);if(rows.length)checkRows()}
   function setG(v){const p1=$('#ceP1');if(!p1.value.trim()||p1.value===TXT.m[0]||p1.value===TXT.f[0])p1.value=TXT[v][0];g=v;$('#ceP2').value=TXT[g][1];$$('#ceG button').forEach(b=>{const on=b.dataset.g===g;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});draw()}
@@ -5489,7 +5633,7 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('
     for(let i=start;i<table.length;i++){const r=table[i]||[],name=String(r[ci.n]??'').trim();if(!name)continue;
       out.push({name,g:gOf(ci.g>=0?String(r[ci.g]??''):'',name),reason:ci.r>=0?String(r[ci.r]??'').trim():''})}return out}
   function parsePaste(t){return rowsFrom(t.split(/\r?\n/).map(l=>l.includes('\t')?l.split('\t'):l.split(/\s*[|؛]\s*/)))}
-  const dataOf=r=>{const p1=$('#ceP1').value,generic=p1===TXT.m[0]||p1===TXT.f[0];return{name:r.name,p1:r.reason||(generic?TXT[r.g][0]:p1),p2:TXT[r.g][1],p3:$('#ceP3').value}};
+  const dataOf=r=>{const p1=$('#ceP1').value,generic=p1===TXT.m[0]||p1===TXT.f[0];return{intro:$('#ceIntro').value,name:r.name,p1:r.reason||(generic?TXT[r.g][0]:p1),p2:TXT[r.g][1],p3:$('#ceP3').value}};
   let probe=null;
   function checkRows(){if(!probe){probe=document.createElement('canvas');probe.width=3508;probe.height=2480}const x=probe.getContext('2d');rows.forEach(r=>r.fit=render(x,dataOf(r),true));list()}
   function list(){const box=$('#bkList');box.innerHTML='';const bad=rows.filter(r=>!r.fit).length;
@@ -5527,14 +5671,17 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888'};const tcSync=()=>{$$('
   function init(){if(started)return;started=true;$('#ceP3').value='معًا نصنع أثرًا في المجتمع.';
     const bodyRow=$('#ceBodyV').closest('.cesz');if(bodyRow)bodyRow.hidden=true;
     const lhRow=$('#ceLhV').closest('.cesz');if(lhRow)lhRow.hidden=true;
-    [['ceName','ceName'],['ceP1','ceP1'],['ceP2','ceP2'],['ceP3','ceP3']].forEach(([id,k])=>ZadTextFX.bindNudge(id,ND,k));
+    [['ceIntro','ceIntro'],['ceName','ceName'],['ceP1','ceP1'],['ceP2','ceP2'],['ceP3','ceP3']].forEach(([id,k])=>ZadTextFX.bindNudge(id,ND,k));
     TX=ZadTextFX.panel({def:400,align:'right',nudge:ND,before:$('#ceLhV').closest('.cesz'),onChange:()=>{if(TX)Z.body=Math.round(DEF.body*TX.size()/100);draw()},onReset:()=>{Z.body=DEF.body}});
     ['ceP1','ceP2'].forEach(id=>ZadTextFX.bindLineHeight(id,TX.lhGroup));ZadTextFX.bindCanvasHit($('#ceCv'),()=>hits);setG('m');
     $$('#ceG button').forEach(b=>b.onclick=()=>setG(b.dataset.g));
-    ['#ceName','#ceP1','#ceP3'].forEach(id=>$(id).addEventListener('input',draw));
+    ['#ceIntro','#ceName','#ceP1','#ceP3'].forEach(id=>$(id).addEventListener('input',draw));
     $$('.cesz .btn').forEach(b=>b.onclick=()=>{const t=b.dataset.t,d=+b.dataset.d;if(t==='lh')Z.lh=Math.min(2,Math.max(1.1,+(Z.lh+d).toFixed(2)));else Z[t]=Math.min(t==='name'?160:96,Math.max(t==='name'?60:36,Z[t]+d));draw()});
-    $('#ceReset').onclick=()=>{Z=Object.assign({},DEF);TX&&TX.reset();TC.name='#951A41';TC.body='#928888';tcSync();draw()};
-    $$('#ceCN .cdot').forEach(d=>d.onclick=()=>{TC.name=d.dataset.c;tcSync();draw()});$$('#ceCB .cdot').forEach(d=>d.onclick=()=>{TC.body=d.dataset.c;tcSync();draw()});
+    $('#ceReset').onclick=()=>{Z=Object.assign({},DEF);TX&&TX.reset();TC.name='#951A41';TC.body='#928888';TC.intro='#E6B022';tcSync();draw()};
+    const paintIntroColors=()=>{const box=$('#ceCI');if(!box||box.dataset.ready)return;box.dataset.ready='1';
+      box.innerHTML=zadBrandColors.map(c=>'<button type="button" class="cdot sm" data-c="'+c.hex+'" role="radio" aria-checked="'+(c.hex==='#E6B022'?'true':'false')+'"><i style="background:'+c.hex+'"></i><span>'+c.name+'</span></button>').join('');};
+    paintIntroColors();
+    $$('#ceCN .cdot').forEach(d=>d.onclick=()=>{TC.name=d.dataset.c;tcSync();draw()});$$('#ceCB .cdot').forEach(d=>d.onclick=()=>{TC.body=d.dataset.c;tcSync();draw()});$$('#ceCI .cdot').forEach(d=>d.onclick=()=>{TC.intro=zadBrandColor(d.dataset.c,'#E6B022');tcSync();draw()});
     $('#cePng').onclick=e=>saveOne(e.currentTarget,'png');$('#cePdf').onclick=e=>saveOne(e.currentTarget,'pdf');
     $('#bkFile').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''};
     $('#bkApply').onclick=()=>setRows(parsePaste($('#bkPaste').value));
@@ -6849,7 +6996,8 @@ const DEPTUI = (()=>{
     ['#welcome-back','عودًا حميدًا للموظف'],
     ['#prof-cert','الحصول على شهادة مهنية'],
     ['#qr','حركة الباركود QR'],
-    ['#mlib','مكتبة الحركات']
+    ['#mlib','مكتبة الحركات'],
+    ['#audio','صوتيات الهوية']
   ];
   const IT = [
     ['#chat','المساعد الذكي'],
@@ -6982,8 +7130,8 @@ const DEPTUI = (()=>{
   return { is, render, crumbOf, ORG };
 })();
 window.DEPTUI=DEPTUI;
-const VT={'upload-tpl':['قوالب التصميم','قالب مرفوع'],'staff-admin':['مدير المنصة','إدارة الموظفين'],'guide-hub':['دليل الهوية','أقسام دليل الهوية البصرية'],'templates-hub':['قوالب التصميم','قوالب التصميم المعتمدة'],'depts-hub':['إدارات وأقسام الجمعية','الإدارات'],dashboard:['لوحة القيادة','لوحة القيادة والتقارير'],chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['قسم العلاقات والشراكات','تعزية'],pptx:['هوية الزاد','قوالب التصميم › قوالب عروض بوربوينت'],cert:['قسم الموارد البشرية','شهادة شكر وتقدير'],newborn:['قسم الموارد البشرية','تهنئة مولود'],'prof-cert':['أدوات قسم الإعلام','الحصول على شهادة مهنية'],'sec-hr':['إدارة الأداء والنمو','قسم الموارد البشرية'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات قسم الإعلام','موشن الزاد'],mlib:['أدوات قسم الإعلام','مكتبة الحركات'],counter:['دليل هوية الزاد','عدّاد الأرقام'],lgm:['أدوات قسم الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات قسم الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات قسم الإعلام','كليشة الختام'],'welcome-back':['أدوات قسم الإعلام','عودًا حميدًا للموظف'],icons:['الأيقونات','أيقونات الزاد'],'dept-care':['إدارات وأقسام الجمعية','إدارة الرعاية والتمكين'],'sec-care':['إدارة الرعاية والتمكين','قسم الرعاية'],'sec-empower':['إدارة الرعاية والتمكين','قسم التمكين'],'dept-comm':['إدارات وأقسام الجمعية','إدارة الاتصال المؤسسي'],'sec-media':['إدارة الاتصال المؤسسي','قسم الإعلام'],'sec-pr':['إدارة الاتصال المؤسسي','قسم العلاقات والشراكات'],'sec-fundraising':['إدارة الاتصال المؤسسي','قسم تنمية الموارد المالية'],'dept-solidarity':['إدارات وأقسام الجمعية','إدارة التكافل المجتمعي'],'sec-community':['إدارة التكافل المجتمعي','القسم المجتمعي'],'sec-volunteer':['إدارة التكافل المجتمعي','قسم التطوع'],'dept-performance':['إدارات وأقسام الجمعية','إدارة الأداء والنمو'],'sec-pmo':['إدارة الأداء والنمو','مكتب المشاريع'],'dept-growth':['إدارات وأقسام الجمعية','إدارة إسناد ونمو'],'dept-admin':['إدارات وأقسام الجمعية','إدارة الشؤون الإدارية'],'sec-it':['إدارة الشؤون الإدارية','القسم التقني'],'dept-finance':['إدارات وأقسام الجمعية','إدارة الشؤون المالية'],'dept-thameen':['إدارات وأقسام الجمعية','إدارة ثمين']};
-const views={'upload-tpl':$('#v-upload-tpl'),'staff-admin':$('#v-staff-admin'),'guide-hub':$('#v-dept'),'templates-hub':$('#v-dept'),'depts-hub':$('#v-dept'),dashboard:$('#v-dashboard'),chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo'),'welcome-back':$('#v-welcome-back'),newborn:$('#v-newborn'),'prof-cert':$('#v-prof-cert'),pptx:$('#v-pptx'),'dept-care':$('#v-dept'),'sec-care':$('#v-dept'),'sec-empower':$('#v-dept'),'dept-growth':$('#v-dept'),'dept-comm':$('#v-dept'),'sec-media':$('#v-dept'),'sec-pr':$('#v-dept'),'sec-fundraising':$('#v-dept'),'dept-solidarity':$('#v-dept'),'sec-community':$('#v-dept'),'sec-volunteer':$('#v-dept'),'dept-performance':$('#v-dept'),'sec-pmo':$('#v-dept'),'dept-admin':$('#v-dept'),'sec-it':$('#v-dept'),'sec-hr':$('#v-dept'),'dept-finance':$('#v-dept'),'dept-thameen':$('#v-dept')};
+const VT={'upload-tpl':['قوالب التصميم','قالب مرفوع'],audio:['أدوات قسم الإعلام','صوتيات الهوية'],'staff-admin':['مدير المنصة','إدارة الموظفين'],'guide-hub':['دليل الهوية','أقسام دليل الهوية البصرية'],'templates-hub':['قوالب التصميم','قوالب التصميم المعتمدة'],'depts-hub':['إدارات وأقسام الجمعية','الإدارات'],dashboard:['لوحة القيادة','لوحة القيادة والتقارير'],chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['قسم العلاقات والشراكات','تعزية'],pptx:['هوية الزاد','قوالب التصميم › قوالب عروض بوربوينت'],cert:['قسم الموارد البشرية','شهادة شكر وتقدير'],newborn:['قسم الموارد البشرية','تهنئة مولود'],'prof-cert':['أدوات قسم الإعلام','الحصول على شهادة مهنية'],'sec-hr':['إدارة الأداء والنمو','قسم الموارد البشرية'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات قسم الإعلام','موشن الزاد'],mlib:['أدوات قسم الإعلام','مكتبة الحركات'],counter:['دليل هوية الزاد','عدّاد الأرقام'],lgm:['أدوات قسم الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات قسم الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات قسم الإعلام','كليشة الختام'],'welcome-back':['أدوات قسم الإعلام','عودًا حميدًا للموظف'],icons:['الأيقونات','أيقونات الزاد'],'dept-care':['إدارات وأقسام الجمعية','إدارة الرعاية والتمكين'],'sec-care':['إدارة الرعاية والتمكين','قسم الرعاية'],'sec-empower':['إدارة الرعاية والتمكين','قسم التمكين'],'dept-comm':['إدارات وأقسام الجمعية','إدارة الاتصال المؤسسي'],'sec-media':['إدارة الاتصال المؤسسي','قسم الإعلام'],'sec-pr':['إدارة الاتصال المؤسسي','قسم العلاقات والشراكات'],'sec-fundraising':['إدارة الاتصال المؤسسي','قسم تنمية الموارد المالية'],'dept-solidarity':['إدارات وأقسام الجمعية','إدارة التكافل المجتمعي'],'sec-community':['إدارة التكافل المجتمعي','القسم المجتمعي'],'sec-volunteer':['إدارة التكافل المجتمعي','قسم التطوع'],'dept-performance':['إدارات وأقسام الجمعية','إدارة الأداء والنمو'],'sec-pmo':['إدارة الأداء والنمو','مكتب المشاريع'],'dept-growth':['إدارات وأقسام الجمعية','إدارة إسناد ونمو'],'dept-admin':['إدارات وأقسام الجمعية','إدارة الشؤون الإدارية'],'sec-it':['إدارة الشؤون الإدارية','القسم التقني'],'dept-finance':['إدارات وأقسام الجمعية','إدارة الشؤون المالية'],'dept-thameen':['إدارات وأقسام الجمعية','إدارة ثمين']};
+const views={'upload-tpl':$('#v-upload-tpl'),audio:$('#v-audio'),'staff-admin':$('#v-staff-admin'),'guide-hub':$('#v-dept'),'templates-hub':$('#v-dept'),'depts-hub':$('#v-dept'),dashboard:$('#v-dashboard'),chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo'),'welcome-back':$('#v-welcome-back'),newborn:$('#v-newborn'),'prof-cert':$('#v-prof-cert'),pptx:$('#v-pptx'),'dept-care':$('#v-dept'),'sec-care':$('#v-dept'),'sec-empower':$('#v-dept'),'dept-growth':$('#v-dept'),'dept-comm':$('#v-dept'),'sec-media':$('#v-dept'),'sec-pr':$('#v-dept'),'sec-fundraising':$('#v-dept'),'dept-solidarity':$('#v-dept'),'sec-community':$('#v-dept'),'sec-volunteer':$('#v-dept'),'dept-performance':$('#v-dept'),'sec-pmo':$('#v-dept'),'dept-admin':$('#v-dept'),'sec-it':$('#v-dept'),'sec-hr':$('#v-dept'),'dept-finance':$('#v-dept'),'dept-thameen':$('#v-dept')};
 document.addEventListener('click',e=>{const a=e.target.closest('.menu a[data-v="prof-cert"][data-sec]');if(a){const prev=window.ZAD_PC_SRC;window.ZAD_PC_SRC=a.dataset.sec;if(location.hash==='#prof-cert'&&prev!==a.dataset.sec)setTimeout(route,0)}},true);
 document.addEventListener('click',e=>{const a=e.target.closest('.sonav a[data-sec]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.sec);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
 const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('up-')){window.ZAD_UPLOAD_TPL=v;v='upload-tpl'}if(v.startsWith('m-')){mid=MLUI.fromHk(v.slice(2));v='mlib'}if(!v||v==='home'||v==='top'||!views[v]){const dest='#'+((window.ZadAuth&&ZadAuth.homeSection)?ZadAuth.homeSection():'chat');if(location.hash!==dest){location.hash=dest;return}v=dest.slice(1)}document.body.classList.remove('home');$('#crumb').hidden=false;Object.values(views).forEach(el=>el.hidden=true);const k=v;views[k].hidden=false;if(k==='sec-hr'||k==='cert'||k==='newborn')window.ZAD_PC_SRC='sec-hr';else if(['sec-media','endcard','qr'].includes(k))window.ZAD_PC_SRC='sec-media';if(k==='prof-cert'){let src=window.ZAD_PC_SRC||'sec-media';const A=window.ZadAuth;if(A&&A.canDept&&!A.canDept(src)){const alt=['sec-media','sec-hr'].find(s=>A.canDept(s));if(alt)src=alt}window.ZAD_PC_SRC=src;VT['prof-cert']=src==='sec-hr'?['قسم الموارد البشرية','الحصول على شهادة مهنية']:['أدوات قسم الإعلام','الحصول على شهادة مهنية']}if(k==='sec-hr'||k==='cert'||k==='newborn')window.ZAD_WB_SRC='sec-hr';else if(k==='sec-pr'||k==='condo')window.ZAD_WB_SRC='sec-pr';else if(['sec-media','endcard','qr'].includes(k))window.ZAD_WB_SRC='sec-media';if(k==='welcome-back'){let src=window.ZAD_WB_SRC||'sec-media';const A=window.ZadAuth;if(A&&A.canDept&&!A.canDept(src)){const alt=['sec-media','sec-pr','sec-hr'].find(s=>A.canDept(s));if(alt)src=alt}window.ZAD_WB_SRC=src;VT['welcome-back']=src==='sec-hr'?['قسم الموارد البشرية','عودًا حميدًا للموظف']:src==='sec-pr'?['قسم العلاقات والشراكات','عودًا حميدًا للموظف']:['أدوات قسم الإعلام','عودًا حميدًا للموظف']}if(window.DEPTUI&&DEPTUI.is(k))DEPTUI.render(k);
@@ -7006,7 +7154,7 @@ const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('up-')){w
   if(k==='colors')COLP.init();
   if(k==='about')ABOUT.init();
   if(k==='counter')requestAnimationFrame(()=>{cnStarted=true;cnRender()});
-  if(k==='staff-admin'&&window.ZadStaffAdmin)ZadStaffAdmin.show();if(k==='upload-tpl'&&window.ZadTemplates)ZadTemplates.showUpload();if(window.ZadTemplates)ZadTemplates.sync();
+  if(k==='staff-admin'&&window.ZadStaffAdmin)ZadStaffAdmin.show();if(k==='audio'&&window.ZadAudio)ZadAudio.show();if(k==='upload-tpl'&&window.ZadTemplates)ZadTemplates.showUpload();if(window.ZadTemplates)ZadTemplates.sync();
   if(k==='motion'){requestAnimationFrame(()=>{tabSet(Math.max(0,tabs.findIndex(t=>t.getAttribute('aria-selected')==='true')));drawMag()})}if(k==='chat'){requestAnimationFrame(()=>{if(window.ZadChat&&ZadChat.onShow)ZadChat.onShow()})}};
 /* ===== AUTH_CONFIG: الصلاحيات في الواجهة =====
    الدخول نفسه على الخادم فقط (إنترَا عند التفعيل، أو موحّد إن بقي هو المزوّد: /auth/start ثم /auth/callback، جلسة HttpOnly).
@@ -7042,7 +7190,7 @@ const AUTH_CONFIG = {
   sharedSections: ['dashboard','chat','prompt','about','lguide','colors','font','logo','social','icons','pptx','lgm','motion','mlib','counter'],
   /* أدوات تظهر فقط لمن صلاحياته تشمل القسم المالك لها (تظهر أيضًا ضمن قائمة القسم الجانبية) */
   /* أدوات تظهر فقط لمن صلاحياته تشمل قسم الإعلام */
-  mediaTools: ['endcard','qr'],
+  mediaTools: ['endcard','qr','audio'],
   /* المدير ودور media ومن له كل الأقسام يرون كل الإدارات. عضوية قسم الإعلام وحدها لا تمنح ذلك. اختيار الشاشة لا يمنح صلاحية. */
   fullAccessScopes: ['*'],
   /*
@@ -7056,7 +7204,7 @@ const AUTH_CONFIG = {
     'sec-care':        { ar: 'قسم الرعاية', type: 'sec', parent: 'dept-care' },
     'sec-empower':     { ar: 'قسم التمكين', type: 'sec', parent: 'dept-care' },
     'dept-comm':       { ar: 'إدارة الاتصال المؤسسي', type: 'dept', children: ['sec-media','sec-pr','sec-fundraising'] },
-    'sec-media':       { ar: 'قسم الإعلام', type: 'sec', parent: 'dept-comm', tools: ['endcard','qr','welcome-back','prof-cert'] },
+    'sec-media':       { ar: 'قسم الإعلام', type: 'sec', parent: 'dept-comm', tools: ['endcard','qr','welcome-back','prof-cert','audio'] },
     'sec-pr':          { ar: 'قسم العلاقات والشراكات', type: 'sec', parent: 'dept-comm', tools: ['condo','welcome-back'] },
     'sec-fundraising': { ar: 'قسم تنمية الموارد المالية', type: 'sec', parent: 'dept-comm' },
     'dept-solidarity': { ar: 'إدارة التكافل المجتمعي', type: 'dept', children: ['sec-community','sec-volunteer'] },
@@ -7428,7 +7576,7 @@ window.ZAD_CHAT_CONFIG = {
 };
 
 const ZadAuth = (()=>{
-  const ALL = ['lguide','colors','font','about','logo','social','cert','condo','welcome-back','newborn','prof-cert','pptx','prompt','lgm','qr','endcard','motion','mlib','counter','icons','dashboard','chat','dept-care','sec-care','sec-empower','dept-comm','sec-media','sec-pr','sec-fundraising','dept-solidarity','sec-community','sec-volunteer','dept-performance','sec-hr','sec-pmo','dept-growth','dept-admin','sec-it','dept-finance','dept-thameen'];
+  const ALL = ['lguide','colors','font','about','logo','social','cert','condo','welcome-back','newborn','prof-cert','pptx','prompt','lgm','qr','endcard','motion','mlib','counter','icons','audio','dashboard','chat','dept-care','sec-care','sec-empower','dept-comm','sec-media','sec-pr','sec-fundraising','dept-solidarity','sec-community','sec-volunteer','dept-performance','sec-hr','sec-pmo','dept-growth','dept-admin','sec-it','dept-finance','dept-thameen'];
   const VISITOR = Object.freeze({ visitor: true, role: 'visitor', name: 'زائر', email: '', departments: [] });
   let session = VISITOR, appRoute = null, server = { reachable: false, muwahidEnabled: false, entraEnabled: false };
   const PUBLIC = (AUTH_CONFIG.publicSections || ['chat','about','lguide','colors','font','logo','social','icons','pptx']).slice();
@@ -11351,7 +11499,7 @@ window.ZadStaffAdmin = (() => {
   };
   /* ===== صلاحيات الظهور ===== */
   const VIS_GROUPS = [
-    ['قوالب وأدوات الأقسام', [['cert', 'شهادة شكر وتقدير'], ['condo', 'تعزية'], ['welcome-back', 'عودًا حميدًا للموظف'], ['newborn', 'تهنئة مولود'], ['prof-cert', 'الحصول على شهادة مهنية'], ['endcard', 'كليشة الختام'], ['qr', 'حركة الباركود']]],
+    ['قوالب وأدوات الأقسام', [['cert', 'شهادة شكر وتقدير'], ['condo', 'تعزية'], ['welcome-back', 'عودًا حميدًا للموظف'], ['newborn', 'تهنئة مولود'], ['prof-cert', 'الحصول على شهادة مهنية'], ['endcard', 'كليشة الختام'], ['qr', 'حركة الباركود'], ['audio', 'صوتيات الهوية']]],
     ['دليل الهوية والأدوات العامة', [['about', 'عن الجمعية ونبرة الكتابة'], ['lguide', 'استخدام الشعار'], ['colors', 'الألوان'], ['font', 'خط جمعية الزاد'], ['logo', 'الشعار والسوشل ميديا'], ['icons', 'أيقونات الزاد'], ['lgm', 'حركات الشعار'], ['motion', 'موشن الزاد'], ['mlib', 'مكتبة الحركات'], ['counter', 'عدّاد الأرقام'], ['pptx', 'قوالب عروض بوربوينت'], ['prompt', 'البرومبت']]]
   ];
   const describe = (v) => v === '*' ? 'كل الموظفين' : Array.isArray(v) && v.length ? v.map(nameOfScope).join('، ') : 'لا أحد';
@@ -11451,6 +11599,29 @@ window.ZadStaffAdmin = (() => {
   };
   return { show() { bind(); load(); } };
 })();
+/* ART/161: بطاقات القوالب المرفوعة وقلمها. القلم لكل قالب مرفوع وحده، ولمن يملك التعديل فقط. */
+const tplEsc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+const tplPenKind=function(t){return t&&t.kind==='upload'?'upload':'builtin';};
+/* قلم الظهور للقوالب المدمجة (عنوان+ظهور فقط)، وقلم الصورة للمرفوعة. */
+const tplPenHtml=function(t, opt){
+  opt=opt||{};
+  if(!t||!t.id) return '';
+  const vis=opt.visibilityOnly!=null?!!opt.visibilityOnly:tplPenKind(t)!=='upload';
+  const label=vis?('تعديل ظهور القالب: '+tplEsc(t.title)):('تحديث صورة القالب: '+tplEsc(t.title));
+  const cls='tpl-pen'+(opt.page?' tpl-page-pen':'');
+  return '<button type="button" class="'+cls+'" data-tpl="'+tplEsc(t.id)+'" data-kind="'+tplEsc(t.kind||'')+'" aria-label="'+label+'" title="'+label+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z"/></svg></button>';
+};
+const tplCardsHtml=function(rows, canEdit){
+  return (rows||[]).filter(function(t){return !!t&&t.kind==='upload'&&!t.archivedAt;}).map(function(t){
+    const id=tplEsc(t.id);
+    return '<div class="tplx" data-tpl="'+id+'"><a class="tplx-thumb" href="#'+id+'">'+(t.hasFile?'<img loading="lazy" alt="" src="/api/templates/'+encodeURIComponent(t.id)+'/file">':'')+'</a>'+
+      '<a class="tplx-name" href="#'+id+'">'+tplEsc(t.title)+'</a>'+(t.status==='draft'?'<span class="tplx-chip">مسودة</span>':'')+(canEdit?tplPenHtml(t):'')+'</div>';
+  }).join('');
+};
+const tplBuiltinPensHtml=function(rows, canEdit){
+  if(!canEdit) return '';
+  return (rows||[]).filter(function(t){return !!t&&t.kind==='builtin'&&!t.archivedAt;}).map(function(t){return tplPenHtml(t,{visibilityOnly:true});}).join('');
+};
 window.ZadTemplates = (() => {
   let rows = [], canEdit = false, current = null, editing = '', loaded = false;
   const REGISTRY_IDS = new Set(['cert','condo','welcome-back','newborn','prof-cert','endcard','qr','about','lguide','colors','font','logo','icons','lgm','motion','mlib','counter','pptx','prompt']);
@@ -11470,19 +11641,6 @@ window.ZadTemplates = (() => {
     const tree = (window.ZadAuth && ZadAuth.config && ZadAuth.config.departmentPermissions) || {};
     return Object.entries(tree).filter(([, n]) => n.type === 'dept' || n.type === 'sec').map(([id, n]) => ({ id, name: n.ar || id }));
   };
-  const paintPens = () => {
-    document.querySelectorAll('.tpl-pen').forEach((b) => b.remove());
-    if (!canEdit) return;
-    document.querySelectorAll('a[data-v]').forEach((a) => {
-      if (a.hidden) return;
-      const id = regId(a.dataset.v);
-      if (!rows.some((t) => t.id === id)) return;
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'tpl-pen'; b.dataset.tpl = id; b.textContent = '✎';
-      b.setAttribute('aria-label', 'تعديل القالب');
-      a.insertAdjacentElement('afterend', b);
-    });
-  };
   const paintMenu = () => {
     const box = $('registryMenu');
     if (box) box.innerHTML = rows.map((t) => '<a class="reg-link" href="#' + esc(t.id) + '" data-v="' + esc(t.id) + '"><span>' + esc(t.title) + '</span></a>').join('');
@@ -11496,7 +11654,52 @@ window.ZadTemplates = (() => {
       if (group && group.contains(a)) { a.hidden = true; return; }
       a.hidden = !rows.some((t) => t.id === id);
     });
-    paintPens();
+  };
+  const paintHub = () => {
+    const old = $('tplHubCards'); if (old) old.remove();
+    if (location.hash.slice(1) !== 'templates-hub') return;
+    const body = $('deptBody'); if (!body) return;
+    const cards = tplCardsHtml(rows, canEdit);
+    if (!cards && !canEdit) return;
+    body.insertAdjacentHTML('beforeend', '<div class="dept-block" id="tplHubCards"><div class="tplhub-bar"><h3>القوالب المرفوعة</h3>' +
+      (canEdit ? '<button type="button" class="sadm-btn" id="tplNewBtn">رفع قالب جديد</button>' : '') + '</div>' +
+      (cards ? '<div class="tplgrid">' + cards + '</div>' : '<p class="sadm-hint">لا توجد قوالب مرفوعة بعد.</p>') + '</div>');
+  };
+  const paintStagePen = () => {
+    const st = $('uploadTplStage'); if (!st) return;
+    st.querySelectorAll('.tpl-pen').forEach((b) => b.remove());
+    const row = rows.find((t) => t.id === window.ZAD_UPLOAD_TPL);
+    if (canEdit && row && row.kind === 'upload') st.insertAdjacentHTML('beforeend', tplPenHtml(row));
+  };
+  const pageViewOf = (id) => {
+    const v = regId(id);
+    if (v === 'logo' || v === 'social') return $('v-social');
+    return $('v-' + v);
+  };
+  /* أقلام بطاقات المراكز وأدوات الأقسام (المدمج: ظهور فقط) */
+  const paintJumpPens = () => {
+    document.querySelectorAll('#deptBody a.dept-jump').forEach((a) => {
+      a.querySelectorAll('.tpl-pen').forEach((b) => b.remove());
+      if (!canEdit) return;
+      const id = regId((a.getAttribute('href') || '').replace(/^#/, ''));
+      const row = rows.find((t) => t.id === id);
+      if (!row) return;
+      a.insertAdjacentHTML('beforeend', tplPenHtml(row, { visibilityOnly: row.kind !== 'upload' }));
+    });
+  };
+  /* قلم أعلى يمين صفحة كل قالب مدمج، لمن يملك التعديل فقط */
+  const paintPagePen = () => {
+    document.querySelectorAll('.tpl-page-pen').forEach((b) => b.remove());
+    document.querySelectorAll('.view.tpl-page').forEach((v) => v.classList.remove('tpl-page'));
+    if (!canEdit) return;
+    const raw = location.hash.slice(1);
+    const id = raw === 'upload-tpl' ? (window.ZAD_UPLOAD_TPL || '') : (raw.startsWith('up-') ? raw : regId(raw));
+    const row = rows.find((t) => t.id === id);
+    if (!row || row.kind === 'upload') return;
+    const view = pageViewOf(id);
+    if (!view || view.hidden) return;
+    view.classList.add('tpl-page');
+    view.insertAdjacentHTML('afterbegin', tplPenHtml(row, { page: true, visibilityOnly: true }));
   };
   const load = async () => {
     try {
@@ -11509,14 +11712,7 @@ window.ZadTemplates = (() => {
       loaded = true; paintMenu();
     } catch { rows = []; }
   };
-  const sync = () => { paintMenu(); const b = $('tplPencil'); if (b) b.hidden = !(canEdit && (known() || hashId() === 'templates-hub')); };
-  const paintFields = (fields) => {
-    const box = $('tplFields'); if (!box) return;
-    box.innerHTML = (fields || []).map((f) => '<div class="tf"><input class="tl" maxlength="80" value="' + esc(f.label) + '"><input class="tx" type="number" min="0" max="100" value="' + esc(f.x) + '"><input class="ty" type="number" min="0" max="100" value="' + esc(f.y) + '"><input class="ts" type="number" min="10" max="72" value="' + esc(f.size || 18) + '"><button type="button" class="tdel">حذف</button></div>').join('');
-  };
-  const readFields = () => [...document.querySelectorAll('#tplFields .tf')].map((row) => ({
-    label: row.querySelector('.tl').value, x: Number(row.querySelector('.tx').value), y: Number(row.querySelector('.ty').value), size: Number(row.querySelector('.ts').value)
-  }));
+  const sync = () => { paintMenu(); paintHub(); paintJumpPens(); paintPagePen(); const h = location.hash.slice(1); if (h.startsWith('up-') || h === 'upload-tpl') paintStagePen(); };
   const sameVis = (a, b) => {
     if (a === '*' || b === '*') return a === b;
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
@@ -11524,33 +11720,47 @@ window.ZadTemplates = (() => {
     return x.every((id, i) => id === y[i]);
   };
   const fill = (d) => {
-    current = d; $('tplTitle').textContent = d.title || ''; $('tplName').value = d.title || '';
+    current = d; const isNew = !d.id;
+    $('tplTitle').textContent = isNew ? 'رفع قالب جديد' : (d.title || '');
+    const isBuiltin = d.kind === 'builtin';
+    $('tplName').value = d.title || ''; $('tplNameWrap').hidden = !isNew && !isBuiltin;
     const boxes = $('tplVisBoxes');
     boxes.innerHTML = depts().map((x) => '<label><input type="checkbox" value="' + esc(x.id) + '"> ' + esc(x.name) + '</label>').join('');
     const all = $('tplVisAll');
     const chosen = new Set(Array.isArray(d.visibility) ? d.visibility : []);
     all.checked = d.visibility === '*';
     boxes.querySelectorAll('input').forEach((i) => { i.checked = !all.checked && chosen.has(i.value); });
-    $('tplStatus').textContent = d.status === 'draft' ? 'الحالة: مسودة' : 'الحالة: منشور';
-    $('tplArchive').hidden = d.kind !== 'upload';
-    $('tplNewLabel').hidden = d.kind !== 'upload';
-    $('tplPublish').hidden = !d.id; $('tplDraft').hidden = !d.id;
-    paintFields(d.fields || []);
-    $('tplVers').innerHTML = (d.versions || []).map((v) => '<li><span>' + esc(v.title) + '</span><button type="button" class="sadm-btn alt" data-ver="' + esc(v.id) + '">استرجاع</button></li>').join('');
+    $('tplStatus').textContent = isNew ? 'اختر الظهور ثم الصورة. يُحفظ القالب مسودة حتى تنشره.' : (isBuiltin ? 'تحديد الظهور حسب القسم. صورة التصميم المدمج لا تُستبدل من هنا.' : (d.status === 'draft' ? 'الحالة: مسودة' : 'الحالة: منشور'));
+    $('tplUploadLabel').hidden = !isNew;
+    $('tplNewLabel').hidden = isNew || d.kind !== 'upload';
+    $('tplSave').hidden = isNew; $('tplPublish').hidden = isNew || isBuiltin; $('tplDraft').hidden = isNew || isBuiltin;
+    $('tplArchive').hidden = isNew || d.kind !== 'upload';
+    const pv = $('tplPreview');
+    if (!isNew && d.hasFile) { pv.src = '/api/templates/' + encodeURIComponent(d.id) + '/file?v=' + encodeURIComponent(d.versionId || ''); $('tplPreviewWrap').hidden = false; }
+    else { pv.removeAttribute('src'); $('tplPreviewWrap').hidden = true; }
+    const vers = d.versions || [];
+    $('tplVersWrap').hidden = isNew || !vers.length;
+    /* قائمة الإصدارات للعرض فقط: بلا زر رجوع لإصدار سابق في الواجهة (ART/161) */
+    $('tplVers').innerHTML = vers.map((v) => '<li><span>' + esc(v.title) + '</span><small>' + (v.createdAt ? esc(new Date(v.createdAt).toLocaleDateString('ar-SA-u-ca-gregory')) : '') + (v.byteSize ? ' · ' + esc(Math.max(1, Math.round(v.byteSize / 1024))) + 'KB' : '') + '</small></li>').join('');
   };
   const visOf = () => {
     if ($('tplVisAll').checked) return '*';
     const ids = [...document.querySelectorAll('#tplVisBoxes input:checked')].map((i) => i.value);
     return ids.length ? ids : null;
   };
+  const showBox = () => { $('tplBox').hidden = false; document.body.classList.add('tpl-open'); setTimeout(() => { const x = $('tplClose'); if (x) x.focus(); }, 0); };
+  const closeBox = () => { $('tplBox').hidden = true; document.body.classList.remove('tpl-open'); };
+  /* القلم يفتح نافذة القالب: المدمج للعنوان والظهور فقط، والمرفوع لتحديث الصورة والظهور */
   const openId = async (id) => {
     editing = id || '';
-    $('tplMsg').textContent = ''; $('tplBox').hidden = false;
-    if (!rows.some((t) => t.id === editing)) { fill({ title: '', visibility: '*', kind: 'upload', versions: [], fields: [] }); $('tplSave').hidden = true; $('tplArchive').hidden = true; $('tplNewLabel').hidden = true; $('tplPublish').hidden = true; $('tplDraft').hidden = true; return; }
-    $('tplSave').hidden = false;
+    $('tplMsg').textContent = '';
+    const row = rows.find((t) => t.id === editing);
+    if (editing && (!canEdit || !row)) return;
+    if (!editing && !canEdit) return;
+    showBox();
+    if (!editing) { fill({ title: '', visibility: '*', kind: 'upload', versions: [] }); return; }
     try { fill(await call('/api/templates/' + encodeURIComponent(editing))); } catch (e) { $('tplMsg').textContent = e.message; }
   };
-  const open = () => openId(hashId());
   const showUpload = () => {
     const img = $('uploadTplImg'); const id = window.ZAD_UPLOAD_TPL; const host = $('uploadTplFields');
     if (!img || !id) return;
@@ -11558,34 +11768,33 @@ window.ZadTemplates = (() => {
     img.alt = row.title || '';
     img.src = '/api/templates/' + encodeURIComponent(id) + '/file';
     const fields = (row.render && row.render.fields) || row.fields || [];
+    paintStagePen();
     if (host) host.innerHTML = fields.map((f) => '<span class="tplfield" style="left:' + Number(f.x) + '%;top:' + Number(f.y) + '%;font-size:' + Number(f.size || 18) + 'px">' + esc(f.label) + '</span>').join('');
   };
   const bind = () => {
     if (bind.done) return; bind.done = true;
-    $('tplPencil').addEventListener('click', open);
-    $('tplClose').addEventListener('click', () => { $('tplBox').hidden = true; });
+    $('tplClose').addEventListener('click', closeBox);
+    $('tplBox').addEventListener('click', (e) => { if (e.target === $('tplBox')) closeBox(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('tplBox').hidden) closeBox(); });
     document.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('.tpl-pen');
-      if (!b) return;
-      e.preventDefault(); e.stopPropagation();
-      openId(b.dataset.tpl);
+      if (b) { e.preventDefault(); e.stopPropagation(); openId(b.dataset.tpl); return; }
+      const n = e.target.closest && e.target.closest('#tplNewBtn');
+      if (n) { e.preventDefault(); openId(''); }
     });
     $('tplVisAll').addEventListener('change', () => { if ($('tplVisAll').checked) document.querySelectorAll('#tplVisBoxes input').forEach((i) => { i.checked = false; }); });
     $('tplVisBoxes').addEventListener('change', () => { if (document.querySelector('#tplVisBoxes input:checked')) $('tplVisAll').checked = false; });
-    $('tplFields').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.tdel'); if (b) b.closest('.tf').remove(); });
-    $('tplAddField').addEventListener('click', () => {
-      $('tplFields').insertAdjacentHTML('beforeend', '<div class="tf"><input class="tl" maxlength="80" value="نص"><input class="tx" type="number" min="0" max="100" value="10"><input class="ty" type="number" min="0" max="100" value="10"><input class="ts" type="number" min="10" max="72" value="18"><button type="button" class="tdel">حذف</button></div>');
-    });
     $('tplSave').addEventListener('click', async () => {
-      const id = editing || hashId();
+      const id = editing;
+      if (!id || !current || !current.id) return;
       const visibility = visOf();
       if (!visibility) { $('tplMsg').textContent = 'اختر الظهور'; return; }
-      if (current && current.id && !sameVis(visibility, current.visibility) && !confirm('تأكيد تغيير الظهور؟')) return;
-      try { await call('/api/templates/' + encodeURIComponent(id), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: $('tplName').value, visibility, fields: readFields() }) }); $('tplBox').hidden = true; await load(); if (window.ZadAuth && ZadAuth.boot) location.reload(); }
+      if (!sameVis(visibility, current.visibility) && !confirm('تأكيد تغيير الظهور؟')) return;
+      try { const title = $('tplNameWrap').hidden ? current.title : $('tplName').value; await call('/api/templates/' + encodeURIComponent(id), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, visibility }) }); closeBox(); await load(); if (window.ZadAuth && ZadAuth.boot) location.reload(); }
       catch (e) { $('tplMsg').textContent = e.message; }
     });
     const setStatus = async (status) => {
-      const id = editing || hashId();
+      const id = editing;
       try { await call('/api/templates/' + encodeURIComponent(id) + '/publish', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status }) }); await load(); await openId(id); }
       catch (e) { $('tplMsg').textContent = e.message; }
     };
@@ -11596,10 +11805,10 @@ window.ZadTemplates = (() => {
       try { await call('/api/templates/' + encodeURIComponent(editing || hashId()) + '/archive', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); location.hash = '#templates-hub'; await load(); }
       catch (e) { $('tplMsg').textContent = e.message; }
     });
-    $('tplVers').addEventListener('click', async (e) => {
-      const b = e.target.closest('button[data-ver]'); if (!b) return;
-      try { await call('/api/templates/' + encodeURIComponent(editing || hashId()) + '/rollback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ versionId: Number(b.dataset.ver) }) }); await openId(editing || hashId()); }
-      catch (err) { $('tplMsg').textContent = err.message; }
+    $('tplArchive').addEventListener('click', async () => {
+      if (!confirm('أرشفة هذا القالب؟ تبقى النسخة ولا يُحذف الملف.')) return;
+      try { await call('/api/templates/' + encodeURIComponent(editing) + '/archive', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); closeBox(); location.hash = '#templates-hub'; await load(); }
+      catch (e) { $('tplMsg').textContent = e.message; }
     });
     $('tplFile').addEventListener('change', async (e) => {
       const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -11608,18 +11817,123 @@ window.ZadTemplates = (() => {
       const q = '?title=' + encodeURIComponent($('tplName').value || f.name.replace(/\.[^.]+$/, '')) + '&visibility=' + encodeURIComponent(JSON.stringify(vis));
       try {
         const r = await call('/api/templates' + q, { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f });
-        $('tplBox').hidden = true; await load(); location.hash = '#' + r.id;
+        closeBox(); await load(); location.hash = '#' + r.id;
       } catch (err) { $('tplMsg').textContent = err.message; }
     });
     $('tplNewFile').addEventListener('change', async (e) => {
       const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-      const id = editing || hashId();
+      const id = editing;
       if (f.size > 5 * 1024 * 1024) { $('tplMsg').textContent = 'الحد 5MB'; return; }
       try { await call('/api/templates/' + encodeURIComponent(id) + '/file', { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f }); await load(); await openId(id); }
       catch (err) { $('tplMsg').textContent = err.message; }
     });
   };
   return { canSee, sync() { bind(); sync(); }, showUpload, boot: load };
+})();
+/* ART/161: صوتيات الهوية. القلم لكل ملف وحده ولمن يملك التعديل؛ الخادم يفحص الجلسة والظهور ونوع الملف. */
+const audCardsHtml=function(rows, canEdit){
+  return (rows||[]).filter(function(a){return !!a&&!a.archivedAt;}).map(function(a){
+    const id=tplEsc(a.id), src='/api/audio/'+encodeURIComponent(a.id)+'/file';
+    return '<div class="audx" data-aud="'+id+'"><b class="audx-name" title="'+tplEsc(a.title)+'">'+tplEsc(a.title)+'</b>'+
+      '<audio controls preload="none" src="'+src+'"></audio>'+
+      '<div class="audx-acts"><a class="sadm-btn alt" href="'+src+'?download=1" download>تحميل</a>'+(a.byteSize?'<small>'+tplEsc((a.byteSize/1048576).toFixed(1))+'MB</small>':'')+'</div>'+
+      (canEdit?'<button type="button" class="aud-pen" data-aud="'+id+'" aria-label="تعديل الملف الصوتي: '+tplEsc(a.title)+'" title="تعديل الملف الصوتي"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z"/></svg></button>':'')+'</div>';
+  }).join('');
+};
+const audFileOk=function(f, max){
+  if(!f) return 'اختر ملفًا';
+  const name=String(f.name||'').toLowerCase(), type=String(f.type||'').toLowerCase();
+  if(!/\.mp3$/.test(name) && type!=='audio/mpeg' && type!=='audio/mp3') return 'الملف يجب أن يكون MP3';
+  if(f.size>max) return 'الحد 10MB';
+  return '';
+};
+window.ZadAudio = (() => {
+  let rows = [], canEdit = false, current = null, maxBytes = 10 * 1024 * 1024, bound = false;
+  const $ = (id) => document.getElementById(id);
+  const call = (url, opt = {}) => fetch(url, { credentials: 'same-origin', headers: { 'x-requested-with': 'zad', ...(opt.headers || {}) }, ...opt }).then(async (r) => {
+    const t = r.headers.get('content-type') || '';
+    const b = t.includes('json') ? await r.json() : await r.text();
+    if (!r.ok) throw new Error((b && b.error) || 'تعذّر الحفظ');
+    return b;
+  });
+  const ERR = { bad_type: 'الملف ليس MP3 صالحًا', too_large: 'الملف أكبر من 10MB', unauthenticated: 'سجّل الدخول بحساب العمل', forbidden: 'لا تملك صلاحية التعديل', bad_title: 'اكتب العنوان', bad_visibility: 'اختر الظهور' };
+  const say = (id, e) => { $(id).textContent = ERR[e && e.message] || (e && e.message) || ''; };
+  const depts = () => {
+    const tree = (window.ZadAuth && ZadAuth.config && ZadAuth.config.departmentPermissions) || {};
+    return Object.entries(tree).filter(([, n]) => n.type === 'dept' || n.type === 'sec').map(([id, n]) => ({ id, name: n.ar || id }));
+  };
+  const render = () => {
+    $('audNew').hidden = !canEdit;
+    const h = audCardsHtml(rows, canEdit);
+    $('audList').innerHTML = h || '<p class="sadm-hint">لا توجد ملفات صوتية بعد.</p>';
+  };
+  const load = async () => {
+    try { const d = await call('/api/audio'); rows = d.audio || []; canEdit = !!d.canEdit; maxBytes = d.maxBytes || maxBytes; render(); $('audMsg').textContent = ''; }
+    catch (e) { rows = []; canEdit = false; render(); say('audMsg', e); }
+  };
+  const fillVis = (v) => {
+    const boxes = $('audVisBoxes');
+    boxes.innerHTML = depts().map((x) => '<label><input type="checkbox" value="' + tplEsc(x.id) + '"> ' + tplEsc(x.name) + '</label>').join('');
+    $('audVisAll').checked = v === '*';
+    const chosen = new Set(Array.isArray(v) ? v : []);
+    boxes.querySelectorAll('input').forEach((i) => { i.checked = v !== '*' && chosen.has(i.value); });
+  };
+  const visOf = () => {
+    if ($('audVisAll').checked) return '*';
+    const ids = [...document.querySelectorAll('#audVisBoxes input:checked')].map((i) => i.value);
+    return ids.length ? ids : null;
+  };
+  const closeBox = () => { $('audBox').hidden = true; document.body.classList.remove('tpl-open'); };
+  const open = (id) => {
+    if (!canEdit) return;
+    current = id ? rows.find((r) => r.id === id) || null : null;
+    if (id && !current) return;
+    $('audTitle').textContent = current ? current.title : 'رفع ملف صوتي';
+    $('audHint').textContent = current ? 'تحديث الملف يضيف إصدارًا جديدًا ولا يحذف السابق.' : 'اكتب العنوان واختر الظهور، ثم اختر ملف MP3. الافتراضي قسم الإعلام.';
+    $('audName').value = current ? current.title : '';
+    fillVis(current ? current.visibility : ['sec-media']);
+    $('audFileText').textContent = current ? 'تحديث الملف الصوتي MP3 (حتى 10MB)' : 'اختر ملف MP3 (حتى 10MB)';
+    $('audSave').hidden = !current; $('audArchive').hidden = !current;
+    $('audBoxMsg').textContent = '';
+    $('audBox').hidden = false; document.body.classList.add('tpl-open');
+    setTimeout(() => $('audClose').focus(), 0);
+  };
+  const bind = () => {
+    if (bound) return; bound = true;
+    $('audNew').addEventListener('click', () => open(''));
+    $('audList').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.aud-pen'); if (b) { e.preventDefault(); open(b.dataset.aud); } });
+    $('audClose').addEventListener('click', closeBox);
+    $('audBox').addEventListener('click', (e) => { if (e.target === $('audBox')) closeBox(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('audBox').hidden) closeBox(); });
+    $('audVisAll').addEventListener('change', () => { if ($('audVisAll').checked) document.querySelectorAll('#audVisBoxes input').forEach((i) => { i.checked = false; }); });
+    $('audVisBoxes').addEventListener('change', () => { if (document.querySelector('#audVisBoxes input:checked')) $('audVisAll').checked = false; });
+    $('audFile').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      const bad = audFileOk(f, maxBytes); if (bad) { $('audBoxMsg').textContent = bad; return; }
+      const vis = visOf(); if (!vis) { $('audBoxMsg').textContent = 'اختر الظهور'; return; }
+      $('audBoxMsg').textContent = 'جارٍ الرفع…';
+      try {
+        if (current) await call('/api/audio/' + encodeURIComponent(current.id) + '/file', { method: 'POST', headers: { 'content-type': 'audio/mpeg' }, body: f });
+        else {
+          const title = $('audName').value.trim() || f.name.replace(/\.[^.]+$/, '');
+          await call('/api/audio?title=' + encodeURIComponent(title) + '&visibility=' + encodeURIComponent(JSON.stringify(vis)), { method: 'POST', headers: { 'content-type': 'audio/mpeg' }, body: f });
+        }
+        closeBox(); await load(); $('audMsg').textContent = 'تم رفع الملف.';
+      } catch (err) { say('audBoxMsg', err); }
+    });
+    $('audSave').addEventListener('click', async () => {
+      if (!current) return;
+      const visibility = visOf(); if (!visibility) { $('audBoxMsg').textContent = 'اختر الظهور'; return; }
+      try { await call('/api/audio/' + encodeURIComponent(current.id), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: $('audName').value, visibility }) }); closeBox(); await load(); $('audMsg').textContent = 'تم الحفظ.'; }
+      catch (err) { say('audBoxMsg', err); }
+    });
+    $('audArchive').addEventListener('click', async () => {
+      if (!current || !confirm('أرشفة هذا الملف؟ يبقى محفوظًا ولا يُحذف.')) return;
+      try { await call('/api/audio/' + encodeURIComponent(current.id) + '/archive', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); closeBox(); await load(); }
+      catch (err) { say('audBoxMsg', err); }
+    });
+  };
+  return { show() { bind(); load(); } };
 })();
 window.ZadAuth=ZadAuth;window.addEventListener('hashchange',()=>{if(!ZadAuth.allowRoute())return;route();ZadAuth.afterRoute()});ZadChat.init();Promise.resolve(window.ZadTemplates && ZadTemplates.boot()).then(() => ZadAuth.boot(route));
 $('#onbCopy').onclick=async e=>{const b=e.currentTarget,t=$('#onbRaw').textContent.replace(/<\\\//g,'</');const ok=await copyText(t);

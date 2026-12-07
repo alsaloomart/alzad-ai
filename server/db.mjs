@@ -91,6 +91,13 @@ function sameJson(a, b) {
   return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
 }
 
+function audioRow(r) {
+  return {
+    id: r.id, title: r.title, visibility: r.visibility, versionId: r.current_version_id == null ? null : Number(r.current_version_id),
+    archivedAt: r.archived_at ? ms(r.archived_at) : null, updatedAt: r.updated_at ? ms(r.updated_at) : null, byteSize: r.byte_size == null ? null : Number(r.byte_size)
+  };
+}
+
 async function writeAudit(q, actor, action, target, detail) {
   await q.query(
     `INSERT INTO art_audit_events (actor_id, actor_email, action, target, detail)
@@ -479,6 +486,92 @@ export function createStore(pool) {
           await client.query('UPDATE art_templates SET archived_at = now(), updated_at = now() WHERE id = $1', [id]);
           await writeAudit(client, actor, 'template.archive', id, {});
         }
+        await client.query('COMMIT');
+        return { ok: true, archived: true };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    /* ART/161: صوتيات الهوية. الإصدارات تُضاف، والأرشفة تخفي ولا تحذف البايتات. */
+    async listAudioRows() {
+      const r = await pool.query(
+        `SELECT a.id, a.title, a.visibility, a.current_version_id, a.archived_at, a.updated_at, v.byte_size
+         FROM art_audio a LEFT JOIN art_audio_versions v ON v.id = a.current_version_id
+         ORDER BY a.title LIMIT 500`);
+      return r.rows.map(audioRow);
+    },
+    async getAudioRow(id) {
+      const r = await pool.query(
+        `SELECT a.id, a.title, a.visibility, a.current_version_id, a.archived_at, a.updated_at, v.byte_size
+         FROM art_audio a LEFT JOIN art_audio_versions v ON v.id = a.current_version_id
+         WHERE a.id = $1`, [id]);
+      return r.rowCount ? audioRow(r.rows[0]) : null;
+    },
+    async getAudioFile(versionId) {
+      const r = await pool.query('SELECT mime, content FROM art_audio_versions WHERE id = $1', [versionId]);
+      return r.rowCount ? { mime: r.rows[0].mime, content: r.rows[0].content } : null;
+    },
+    async createAudio({ id, title, visibility, mime, byteSize, content, actor = null }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('INSERT INTO art_audio (id, title, visibility) VALUES ($1, $2, $3::jsonb)', [id, title, JSON.stringify(visibility)]);
+        const ins = await client.query(
+          `INSERT INTO art_audio_versions (audio_id, mime, byte_size, content, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [id, mime, byteSize, content, actor && actor.id ? actor.id : null]);
+        const versionId = Number(ins.rows[0].id);
+        await client.query('UPDATE art_audio SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, versionId]);
+        await writeAudit(client, actor, 'audio.upload', id, { versionId, title, visibility, byteSize });
+        await client.query('COMMIT');
+        return { ok: true, id, versionId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async addAudioVersion({ audioId, mime, byteSize, content, actor = null }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT archived_at FROM art_audio WHERE id = $1 FOR UPDATE', [audioId]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const ins = await client.query(
+          `INSERT INTO art_audio_versions (audio_id, mime, byte_size, content, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [audioId, mime, byteSize, content, actor && actor.id ? actor.id : null]);
+        const versionId = Number(ins.rows[0].id);
+        await client.query('UPDATE art_audio SET current_version_id = $2, updated_at = now() WHERE id = $1', [audioId, versionId]);
+        await writeAudit(client, actor, 'audio.version', audioId, { versionId, byteSize });
+        await client.query('COMMIT');
+        return { ok: true, id: audioId, versionId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async updateAudio({ id, title, visibility, actor = null }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const r = await client.query(
+          `UPDATE art_audio SET title = $2, visibility = $3::jsonb, updated_at = now() WHERE id = $1 AND archived_at IS NULL`,
+          [id, title, JSON.stringify(visibility)]);
+        if (!r.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        await writeAudit(client, actor, 'audio.update', id, { title, visibility });
+        await client.query('COMMIT');
+        return { ok: true, id };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    async archiveAudio(id, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const r = await client.query('UPDATE art_audio SET archived_at = now(), updated_at = now() WHERE id = $1 AND archived_at IS NULL', [id]);
+        if (!r.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        await writeAudit(client, actor, 'audio.archive', id, {});
         await client.query('COMMIT');
         return { ok: true, archived: true };
       } catch (e) {

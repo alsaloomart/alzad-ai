@@ -145,7 +145,7 @@ test('قاعدة القوالب والتدقيق وآخر مدير', { skip: !pr
     await pool.query('CREATE SCHEMA public');
     await migrate(pool);
     const names = (await pool.query('SELECT version FROM art_schema_migrations ORDER BY version')).rows.map((r) => r.version);
-    assert.deepEqual(names.filter((n) => n.startsWith('00')), ['001_init.sql', '002_kb.sql', '003_session_scope.sql', '004_staff_admin.sql', '005_settings.sql', '006_audit_events.sql', '007_templates.sql', '008_template_publish.sql']);
+    assert.deepEqual(names.filter((n) => n.startsWith('00')), ['001_init.sql', '002_kb.sql', '003_session_scope.sql', '004_staff_admin.sql', '005_settings.sql', '006_audit_events.sql', '007_templates.sql', '008_template_publish.sql', '009_audio.sql']);
     const counter = await store.getTemplateRow('counter');
     assert.equal(counter.visibility, '*');
     const a = await store.createStaff({ email: 'a@example.invalid', name: 'أ', role: 'admin', departments: '*' }, null);
