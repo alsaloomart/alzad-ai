@@ -11713,7 +11713,7 @@ window.ZadTemplates = (() => {
   const REGISTRY_IDS = new Set(['cert','condo','welcome-back','newborn','prof-cert','endcard','qr','about','lguide','colors','font','logo','icons','lgm','motion','mlib','counter','pptx','prompt']);
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const call = (url, opt = {}) => fetch(url, { credentials: 'same-origin', headers: { 'x-requested-with': 'zad', ...(opt.headers || {}) }, ...opt }).then(async (r) => {
+  const call = (url, opt = {}) => fetch(url, { credentials: 'same-origin', ...opt, headers: { ...(opt.headers || {}), 'x-requested-with': 'zad' } }).then(async (r) => {
     const t = r.headers.get('content-type') || '';
     const b = t.includes('json') ? await r.json() : await r.text();
     if (!r.ok) throw new Error((b && b.error) || 'تعذّر الحفظ');
@@ -11938,7 +11938,7 @@ const audFileOk=function(f, max){
 window.ZadAudio = (() => {
   let rows = [], canEdit = false, current = null, maxBytes = 10 * 1024 * 1024, bound = false;
   const $ = (id) => document.getElementById(id);
-  const call = (url, opt = {}) => fetch(url, { credentials: 'same-origin', headers: { 'x-requested-with': 'zad', ...(opt.headers || {}) }, ...opt }).then(async (r) => {
+  const call = (url, opt = {}) => fetch(url, { credentials: 'same-origin', ...opt, headers: { ...(opt.headers || {}), 'x-requested-with': 'zad' } }).then(async (r) => {
     const t = r.headers.get('content-type') || '';
     const b = t.includes('json') ? await r.json() : await r.text();
     if (!r.ok) throw new Error((b && b.error) || 'تعذّر الحفظ');
@@ -12091,7 +12091,7 @@ window.ZadLogos = (() => {
   let rows = [], canEdit = false, current = null, maxBytes = 10 * 1024 * 1024, bound = false, colors = [], stops = [];
   const sel = {};
   const $ = (id) => document.getElementById(id);
-  const call = (url, opt = {}) => fetch(url, { credentials: 'same-origin', headers: { 'x-requested-with': 'zad', ...(opt.headers || {}) }, ...opt }).then(async (r) => {
+  const call = (url, opt = {}) => fetch(url, { credentials: 'same-origin', ...opt, headers: { ...(opt.headers || {}), 'x-requested-with': 'zad' } }).then(async (r) => {
     const t = r.headers.get('content-type') || '';
     const b = t.includes('json') ? await r.json() : await r.text();
     if (!r.ok) throw new Error((b && b.error) || 'تعذّر الحفظ');
