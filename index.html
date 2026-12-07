@@ -579,8 +579,8 @@ body.paused .tile *{animation-play-state:paused!important}
 @media (max-width:640px){.stwrap{grid-template-columns:1fr;justify-items:center}}
 #stCv{width:270px;height:480px;border-radius:18px;border:1px solid var(--zad-gray-l);background:#fff;max-width:100%}
 .stctl{display:grid;gap:12px;align-content:start}
-.stup{display:flex;flex-wrap:wrap;gap:10px;align-items:center;cursor:pointer}.stup input{position:absolute;opacity:0;width:1px;height:1px}.stup small{font-size:13px;color:var(--zad-gray-d)}
-.stup:focus-within .btn{outline:2px solid var(--zad-burgundy);outline-offset:2px}
+.stup{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;gap:10px;align-items:center;cursor:pointer}.stup input{position:absolute;opacity:0;width:1px;height:1px;padding:0;margin:0;border:0;overflow:hidden}.stup small{font-size:13px;color:var(--zad-gray-d)}
+.stup:focus-within .btn,.stup:focus-within .sadm-btn{outline:2px solid var(--zad-burgundy);outline-offset:2px}
 
 .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 
@@ -2686,7 +2686,7 @@ body.menu-open .hdr{visibility:hidden}
 /* ART/161-ز: شريط الحفظ والإضافة ثابت أسفل النافذة، خارج منطقة التمرير، وفي نهاية السطر (يسار الصفحة في RTL). */
 .tplbody{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 18px 16px}
 .tplacts{flex:none;position:static;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center;background:#fff;padding:12px 18px 16px;margin:0;z-index:2;box-shadow:0 -8px 12px -8px rgba(31,33,32,.18)}
-.tplacts .stup,.tplacts label{display:inline-flex;width:auto;max-width:100%;margin:0}
+.tplcard .tplacts .stup,.tplcard .tplacts label{display:inline-flex;width:auto;max-width:100%;margin:0}
 .tplacts .sadm-btn{max-width:100%;white-space:normal;text-align:center}
 .view.tpl-page{position:relative}
 .view.tpl-page > .tpl-page-pen{z-index:6}
@@ -2764,6 +2764,8 @@ body.tpl-open{overflow:hidden}
 .tplcard h3{margin:0 0 8px;color:#941A41}
 .tplcard label{display:block;font-size:13px;margin:8px 0 4px}
 .tplcard input,.tplcard select{font:inherit;width:100%;box-sizing:border-box;border:1px solid #E2E2E2;border-radius:10px;padding:8px}
+/* ART/161-ز2: لا يُوسَّع مدخل الملف المخفي فوق أزرار الشريط (.tplcard input {width:100%} كانت تطغى على 1px). */
+.tplcard .stup input{width:1px;height:1px;padding:0;margin:0;border:0;max-width:1px}
 .tplacts .sadm-btn{width:auto}
 .tplvers{font-size:13px;margin:10px 0 0;padding:0;list-style:none}
 .tplvers li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #F2F2F2}.tplvers small{color:#6d6b6c}
