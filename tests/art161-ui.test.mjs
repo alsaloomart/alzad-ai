@@ -48,7 +48,7 @@ test('المحرّر يرى قلمًا واحدًا لكل قالب مرفوع �
 });
 
 test('القلم في زاوية البطاقة أعلى اليمين', () => {
-  assert.match(html, /\.tpl-pen\{position:absolute;top:10px;right:10px;/);
+  assert.match(html, /\.tpl-pen(,\.aud-pen)?\{position:absolute;top:10px;right:10px;/);
   assert.match(html, /\.tplx\{position:relative;/);
   assert.match(html, /\.tplstage\{position:relative;/);
 });

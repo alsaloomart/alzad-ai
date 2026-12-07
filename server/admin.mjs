@@ -15,7 +15,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /* القوالب والأدوات التي يحدد مدير المنصة من يراها. المعرّفات نفسها في الواجهة (data-v). */
 export const VIS_TOOLS = [
   'cert', 'condo', 'welcome-back', 'newborn', 'prof-cert', 'endcard', 'qr',
-  'about', 'lguide', 'colors', 'font', 'logo', 'icons', 'lgm', 'motion', 'mlib', 'counter', 'pptx', 'prompt'
+  'about', 'lguide', 'colors', 'font', 'logo', 'icons', 'lgm', 'motion', 'mlib', 'counter', 'pptx', 'prompt',
+  'audio'
 ];
 
 /** صلاحيات الظهور: { أداة: '*' (كل الموظفين) | [معرّفات أقسام/إدارات] }. الأداة الغائبة تبقى على الإعداد الافتراضي. */
