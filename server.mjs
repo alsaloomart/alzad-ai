@@ -1,7 +1,7 @@
 /**
  * نقطة تشغيل خادم الزاد/آرت (Node 22).
  * - بدون DATABASE_URL أو عند تعذّر القاعدة: تعمل المنصة بوضع الزائر ولا تتوقف.
- * - MUWAHID_ENABLED وENTRA_ENABLED مطفآن افتراضياً. تفعيلهما معًا يوقف الإقلاع.
+ * - MUWAHID_ENABLED وENTRA_ENABLED مطفآن افتراضياً، ويمكن تفعيلهما معًا (إنترَا كلاسيكي، وموحّد على /auth/muwahid/*).
  */
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
@@ -12,19 +12,7 @@ import { loadContent, fullKbFrom } from './server/kb.mjs';
 import { createApp, createLogger } from './server/app.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-let cfg;
-try {
-  cfg = loadConfig(process.env);
-} catch (e) {
-  if (e && e.code === 'both_providers') {
-    process.stderr.write(JSON.stringify({
-      ts: new Date().toISOString(), level: 'error', event: 'auth_providers_conflict', code: 'both_providers',
-      message: 'لا يمكن تفعيل موحّد وإنترَا معًا. عطّل MUWAHID_ENABLED أو ENTRA_ENABLED.'
-    }) + '\n');
-    process.exit(1);
-  }
-  throw e;
-}
+const cfg = loadConfig(process.env);
 const log = createLogger(cfg.logLevel);
 
 if (cfg.muwahidState === 'invalid') log.warn('muwahid_config_invalid_login_disabled');

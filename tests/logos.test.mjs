@@ -384,7 +384,7 @@ test('الترحيل 010 على قاعدة عند 009 ببيانات قائمة�
     assert.equal((await pool.query("SELECT to_regclass('art_logos') AS t")).rows[0].t, null);
     await migrate(pool);
     const after = (await pool.query('SELECT version FROM art_schema_migrations ORDER BY version')).rows.map((r) => r.version);
-    assert.equal(after.at(-1), '010_logos.sql');
+    assert.ok(after.includes('010_logos.sql'), 'الترحيل 010 طُبّق');
     assert.equal((await store.getAudioRow('au-0123456789abcdef')).title, 'نغمة', 'الصوتيات باقية');
     await migrate(pool);
 

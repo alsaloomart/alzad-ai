@@ -65,6 +65,7 @@
 .sadm-btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;padding:9px 16px;background:linear-gradient(270deg,#951A41 45%,#C3663C 100%);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap}
 .sadm-btn.alt{background:#F2F2F2;color:#941A41}.sadm-btn.danger{background:#F2F2F2;color:#b00020}
 .sadm-btn:disabled{opacity:.5;cursor:default}
+#authMuwahid{margin:10px auto 0}#authMuwahid[hidden]{display:none}.sadm-tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;background:#F2F2F2;color:#37213d;margin-inline-start:6px}.sadm-tag.mw{background:#37213d;color:#fcfaf7}
 .sadm-scroll{overflow-x:auto}
 .sadm-table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
 .sadm-table th{text-align:right;color:#6d6b6c;font-weight:700;font-size:13px;padding:8px;border-bottom:1px solid #EFEFEF}
@@ -2781,6 +2782,7 @@ body.tpl-open{overflow:hidden}
     <label class="auth-field auth-dept" id="authDeptLabel" hidden><select id="authDept" aria-label="الإدارة"></select></label>
     <label class="auth-field auth-section" id="authSecLabel" hidden><select id="authSection" aria-label="القسم"></select></label>
     <button class="auth-btn" id="authLogin" type="button">الدخول بحساب العمل في الزاد</button>
+    <button class="mw-signin-v1 mw-signin-v1--02" id="authMuwahid" type="button" hidden><span class="mw-signin-v1__label">الدخول باستخدام</span><span class="mw-signin-v1__brand">موحّد</span></button>
     <button class="auth-btn" id="authClose" type="button" style="background:transparent;border:1px solid rgba(255,255,255,.55)">متابعة كزائر</button>
     <p class="auth-msg" id="authMsg" role="status"></p>
     <nav class="hsoc auth-soc" aria-label="حسابات الجمعية"><a class="hs" href="https://x.com/Alzaadsa" target="_blank" rel="noopener" aria-label="حساب الجمعية في إكس" title="حساب الجمعية في إكس"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M4 4l11.733 16h4.267l-11.733 -16z" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a><a class="hs" href="https://www.instagram.com/alzaadsa/" target="_blank" rel="noopener" aria-label="حساب الجمعية في إنستقرام" title="حساب الجمعية في إنستقرام"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M4 8a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4z" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M16.5 7.5v.01" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a><a class="hs" href="https://www.snapchat.com/add/alzaadsa" target="_blank" rel="noopener" aria-label="حساب الجمعية في سناب شات" title="حساب الجمعية في سناب شات"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M16.882 7.842a4.882 4.882 0 0 0 -9.764 0c0 4.273 -.213 6.409 -4.118 8.118c2 .882 2 .882 3 3c3 0 4 2 6 2s3 -2 6 -2c1 -2.118 1 -2.118 3 -3c-3.906 -1.709 -4.118 -3.845 -4.118 -8.118z" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a><a class="hs" href="https://wa.me/966553842222" target="_blank" rel="noopener" aria-label="تواصل مع الجمعية عبر واتساب" title="تواصل مع الجمعية عبر واتساب"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a><a class="hs" href="https://alzaad.org.sa" target="_blank" rel="noopener" aria-label="الموقع الإلكتروني للجمعية" title="الموقع الإلكتروني للجمعية"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle><g transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3.6 9h16.8" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3.6 15h16.8" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M11.5 3a17 17 0 0 0 0 18" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path><path d="M12.5 3a17 17 0 0 1 0 18" fill="none" stroke="currentColor" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a></nav>
@@ -2909,6 +2911,11 @@ body.tpl-open{overflow:hidden}
     <h3>طلبات الانضمام <span class="sadm-count" id="sadmReqCount">0</span></h3>
     <p class="sadm-hint">موظف دخل بحساب العمل وليس مسجلًا بعد. راجع القسم الذي اختاره، وعدّله إن لزم، ثم اعتمد.</p>
     <div class="sadm-scroll"><table class="sadm-table"><thead><tr><th>الاسم</th><th>الإيميل</th><th>القسم</th><th>الصلاحية</th><th></th></tr></thead><tbody id="sadmReqs"></tbody></table></div>
+  </div>
+  <div class="sadm-card" id="sadmMwCard" hidden>
+    <h3>ربط موحّد <span class="sadm-count" id="sadmMwCount">0</span></h3>
+    <p class="sadm-hint" id="sadmMwInfo"></p>
+    <div class="sadm-scroll"><table class="sadm-table"><thead><tr><th>الموظف</th><th>الإيميل</th><th>تاريخ الربط</th><th>آخر دخول</th><th></th></tr></thead><tbody id="sadmMwLinks"></tbody></table></div>
   </div>
   <div class="sadm-card">
     <h3>إضافة موظف</h3>
@@ -7893,8 +7900,18 @@ const ZadAuth = (()=>{
     const go = document.getElementById('authLogin');
     const enabled = !!(server.muwahidEnabled || server.entraEnabled);
     if (go) {
-      go.hidden = !enabled;
-      go.textContent = server.entraEnabled ? 'الدخول بحساب العمل في الزاد' : 'الدخول بحساب العمل';
+      go.hidden = !server.entraEnabled;
+      go.textContent = 'الدخول بحساب العمل في الزاد';
+    }
+    /* زر موحّد الرسمي: يُحمَّل CSS الحزمة من الخادم نفسه عند الحاجة، والنص ظاهر في HTML حتى لو تعذّر. */
+    const mwBtn = document.getElementById('authMuwahid');
+    if (mwBtn) {
+      mwBtn.hidden = !server.muwahidEnabled;
+      if (server.muwahidEnabled && server.muwahidButtonCss && !document.getElementById('mwBtnCss')) {
+        const l = document.createElement('link');
+        l.id = 'mwBtnCss'; l.rel = 'stylesheet'; l.href = server.muwahidButtonCss;
+        document.head.appendChild(l);
+      }
     }
     const lead = document.getElementById('authLead');
     if (lead) lead.textContent = server.entraEnabled
@@ -7972,6 +7989,22 @@ const ZadAuth = (()=>{
         form.submit();
       } catch (e) { msg('تعذّر بدء الدخول.'); }
     });
+    const mwb = document.getElementById('authMuwahid');
+    if (mwb) mwb.addEventListener('click', async () => {
+      const START = '/auth/muwahid/start';
+      try {
+        const pageRes = await fetch(START, { credentials: 'same-origin' });
+        const csrf = /name="csrf" value="([^"]+)"/.exec(await pageRes.text());
+        if (!pageRes.ok || !csrf) { location.href = START; return; }
+        const form = document.createElement('form');
+        form.method = 'post'; form.action = START; form.hidden = true;
+        const input = document.createElement('input');
+        input.type = 'hidden'; input.name = 'csrf'; input.value = csrf[1];
+        form.appendChild(input);
+        document.body.appendChild(form);
+        form.submit();
+      } catch (e) { location.href = START; }
+    });
     const sw = document.getElementById('authSwitch');
     if (sw) sw.addEventListener('click', async () => {
       try {
@@ -8006,7 +8039,7 @@ const ZadAuth = (()=>{
       .then((r) => (r.ok ? r.json() : null)), visReady]).then(([data]) => data)
       .then((data) => {
         if (!data || typeof data !== 'object') return;
-        server = { reachable: true, muwahidEnabled: !!data.muwahidEnabled, entraEnabled: !!data.entraEnabled };
+        server = { reachable: true, muwahidEnabled: !!data.muwahidEnabled, entraEnabled: !!data.entraEnabled, muwahidButtonCss: /^\/muwahid-button\/[a-f0-9]{64}\.css$/.test(String(data.muwahidButtonCss || '')) ? data.muwahidButtonCss : '' };
         const staff = data.authenticated ? fromServer(data.user) : null;
         if (staff) {
           session = staff;
@@ -11523,7 +11556,7 @@ window.ZadStaffAdmin = (() => {
     duplicate: 'هذا الإيميل مسجل لموظف آخر.', bad_email: 'الإيميل غير صحيح.', bad_name: 'اكتب اسم الموظف.',
     bad_departments: 'اختر القسم.', bad_role: 'الصلاحية غير صحيحة.', self: 'لا يمكنك سحب صلاحية المدير من حسابك أو إيقافه أو حذفه.',
     not_found: 'العنصر لم يعد موجودًا. حدّث الصفحة.', already_linked: 'هذا الحساب مربوط بموظف آخر.', no_email: 'الطلب بلا إيميل.',
-    forbidden: 'هذه الصفحة لمدير المنصة فقط.', unauthenticated: 'انتهت الجلسة. ادخل مرة أخرى.'
+    inactive: 'لا يُربط بحساب موقوف.', staff_linked: 'لهذا الموظف هوية موحّد مرتبطة بالفعل. فُكّ ربطها أولًا من بطاقة «ربط موحّد».', forbidden: 'هذه الصفحة لمدير المنصة فقط.', unauthenticated: 'انتهت الجلسة. ادخل مرة أخرى.'
   };
   const msg = (t, err) => { const m = $id('sadmMsg'); if (!m) return; m.textContent = t || ''; m.classList.toggle('err', !!err); };
   const call = async (path, body) => {
@@ -11555,17 +11588,36 @@ window.ZadStaffAdmin = (() => {
     return t && t.ar ? t.ar : id;
   };
 
+  const fmtDate = (t) => { if (!t) return '—'; try { return new Date(t).toLocaleString('ar-SA-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return '—'; } };
   const renderRequests = () => {
     const tb = $id('sadmReqs'); $id('sadmReqCount').textContent = String(data.requests.length);
     if (!data.requests.length) { tb.innerHTML = '<tr><td colspan="5" class="sadm-empty">لا توجد طلبات جديدة.</td></tr>'; return; }
-    tb.innerHTML = data.requests.map((r) => '<tr data-id="' + esc(r.id) + '"><td><input class="f-name" value="' + esc(r.name || '') + '" maxlength="120"></td><td class="em">' + esc(r.email || '') +
+    tb.innerHTML = data.requests.map((r) => {
+      const mw = r.provider === 'muwahid';
+      const cands = (r.candidates || []).filter((c) => c.isActive);
+      const link = mw && cands.length ? '<select class="f-link" aria-label="ربط بموظف موجود">' + cands.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('') + '</select><button class="sadm-btn alt" data-act="link">ربط بموظف موجود</button>' : '';
+      return '<tr data-id="' + esc(r.id) + '"><td><input class="f-name" value="' + esc(r.name || '') + '" maxlength="120"></td><td class="em">' + esc(r.email || (mw ? 'بلا بريد (حساب سريع)' : '')) +
+      (mw ? '<span class="sadm-tag mw">موحّد</span>' : '') +
       '</td><td><select class="f-scope">' + scopeOptions() + '</select></td><td><select class="f-role">' + roleOptions() + '</select></td>' +
-      '<td><div class="sadm-acts"><button class="sadm-btn" data-act="approve">اعتماد</button><button class="sadm-btn danger" data-act="reject">رفض</button></div></td></tr>').join('');
+      '<td><div class="sadm-acts">' + link + '<button class="sadm-btn" data-act="approve">اعتماد كموظف جديد</button><button class="sadm-btn danger" data-act="reject">رفض</button></div></td></tr>';
+    }).join('');
     data.requests.forEach((r) => {
       const tr = tb.querySelector('tr[data-id="' + r.id + '"]');
       tr.querySelector('.f-scope').value = r.scopeId || '';
       tr.querySelector('.f-role').value = 'staff';
     });
+  };
+  const renderMuwahid = () => {
+    const card = $id('sadmMwCard'); const mw = data.muwahid;
+    if (!card) return;
+    card.hidden = !(mw && mw.enabled);
+    if (card.hidden) return;
+    const links = mw.links || [];
+    $id('sadmMwCount').textContent = String(links.length);
+    $id('sadmMwInfo').textContent = (mw.trustEmail ? 'الدخول بموحّد يربط الموظف الموجود والنشط تلقائيًا بالبريد المطابق عند أول دخول. ' : 'الربط التلقائي بالبريد مُطفأ؛ كل دخول جديد يمرّ بطلب يدوي. ') +
+      'فكّ الربط يقطع جلسات موحّد لذلك الموظف فقط؛ وقد يعيد الدخول بالبريد ربطه تلقائيًا، ولقطع وصوله نهائيًا أوقف حسابه من الدليل.' + (mw.thumbprint ? ' بصمة المفتاح: ' + mw.thumbprint : '');
+    $id('sadmMwLinks').innerHTML = links.length ? links.map((l) => '<tr data-staff="' + esc(l.staffId) + '"' + (l.isActive ? '' : ' class="sadm-off"') + '><td>' + esc(l.name) + (l.isActive ? '' : ' (موقوف)') + '</td><td class="em">' + esc(l.email) + '</td><td>' + esc(fmtDate(l.linkedAt)) + '</td><td>' + esc(fmtDate(l.lastLoginAt)) + '</td>' +
+      '<td><div class="sadm-acts"><button class="sadm-btn danger" data-act="unlink">فك الربط</button></div></td></tr>').join('') : '<tr><td colspan="5" class="sadm-empty">لا توجد روابط موحّد بعد.</td></tr>';
   };
   const renderStaff = () => {
     const tb = $id('sadmStaff'); const q = ($id('sadmSearch').value || '').trim().toLowerCase();
@@ -11624,7 +11676,7 @@ window.ZadStaffAdmin = (() => {
   const render = () => {
     const add = $id('sadmAdd');
     add.scope.innerHTML = scopeOptions(); add.role.innerHTML = roleOptions(); add.role.value = 'staff';
-    renderRequests(); renderStaff(); renderVis();
+    renderRequests(); renderMuwahid(); renderStaff(); renderVis();
   };
   const load = async () => {
     msg('جارٍ التحميل…');
@@ -11663,9 +11715,21 @@ window.ZadStaffAdmin = (() => {
         act(() => call('/api/admin/requests/' + id + '/reject', {}), 'تم رفض الطلب.');
         return;
       }
+      if (b.dataset.act === 'link') {
+        const sid = tr.querySelector('.f-link').value;
+        if (!sid || !confirm('ربط هذا الطلب بالموظف المختار؟ يدخل بموحّد بصلاحياته وقسمه الحاليين.')) return;
+        act(() => call('/api/admin/requests/' + id + '/link', { staffId: sid }), 'تم الربط. يدخل الموظف الآن بموحّد.');
+        return;
+      }
       const role = tr.querySelector('.f-role').value, scope = tr.querySelector('.f-scope').value;
       if (!scope && role !== 'admin') { msg('اختر القسم قبل الاعتماد.', true); return; }
       act(() => call('/api/admin/requests/' + id + '/approve', { name: tr.querySelector('.f-name').value, role, departments: toDepartments(scope, role) }), 'تم اعتماد الموظف. يدخل الآن بقسمه.');
+    });
+    $id('sadmMwLinks').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-act="unlink"]'); if (!b) return;
+      const sid = b.closest('tr').dataset.staff;
+      if (!confirm('فك ربط موحّد لهذا الموظف؟ تنتهي جلساته عبر موحّد الآن.')) return;
+      act(() => call('/api/admin/muwahid/links/' + sid + '/unlink', {}), 'تم فك الربط.');
     });
     $id('sadmStaff').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-act]'); if (!b) return;
