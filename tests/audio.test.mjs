@@ -110,9 +110,9 @@ test('ظهور الصوتيات حسب القسم: الإعلام افتراضي
 
 test('الواجهة: أداة الصوتيات في أدوات الهوية والإعلام، وظهورها الافتراضي قسم الإعلام', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /\['#audio','صوتيات الهوية'\],?\n/);
+  assert.match(html, /\['#audio','صوتيات الزاد'\],?\n/);
   assert.match(html, /mediaTools: \['endcard','qr','audio'\]/);
-  assert.match(html, /\['audio', 'صوتيات الهوية'\]\]\]/);
+  assert.match(html, /\['audio', 'صوتيات الزاد'\]\]\]/);
   assert.match(html, /<a href="#audio" data-v="audio" class="mtool">/);
   assert.match(html, /id="v-audio"/);
   assert.match(html, /accept="audio\/mpeg,\.mp3"/);

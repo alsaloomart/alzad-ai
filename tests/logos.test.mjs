@@ -347,7 +347,10 @@ test('واجهة المكتبة: أداة في أدوات الهوية والإ�
 
 test('ملاحظتا المراجعة: شريط الحفظ لا يغطي آخر عنصر، وزر المساعد لا يغطي آخر بطاقة على الجوال', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /\.tplcard\{scroll-padding-bottom:72px\}/);
+  /* ART/161-ز: الشريط خارج منطقة التمرير (.tplbody) فلا يغطي آخر عنصر ولا يحتاج scroll-padding */
+  assert.match(html, /\.tplbody\{[^}]*overflow:\s*auto/);
+  assert.match(html, /\.tplacts\{[^}]*flex:\s*none/);
+  assert.doesNotMatch(html, /\.tplacts\{[^}]*position:\s*sticky/);
   assert.match(html, /@media \(max-width:720px\)\{main\.wrap\{padding-bottom:calc\(96px \+ env\(safe-area-inset-bottom,0px\)\)\}\}/);
 });
 
