@@ -129,14 +129,14 @@ test('قائمة القوالب من السجل وفيها أقلام وتأكي
   assert.match(html, /id="registryMenu"/);
   assert.match(html, /id="tplVisBoxes"/);
   assert.match(html, /id="tplNewFile"/);
-  assert.match(html, /id="tplFields"/);
+  assert.doesNotMatch(html, /id="tplFields"/);
   assert.match(html, /id="uploadTplFields"/);
   assert.match(html, /tpl-pen/);
   assert.match(html, /تأكيد تغيير الظهور؟/);
   assert.match(html, /manageTemplates/);
   assert.match(html, /id="qrFile"/);
   assert.match(html, /id="wbFile"/);
-  assert.match(html, /id="tplPencil"/);
+  assert.doesNotMatch(html, /id="tplPencil"/);
   assert.doesNotMatch(html, /id="tplVis"[\s\S]{0,80}<select/);
 });
 
