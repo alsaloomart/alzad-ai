@@ -73,6 +73,30 @@ function mem() {
       audit.push({ action: 'template.activate', target: id, actor });
       return { ok: true, id, versionId };
     },
+    async deleteTemplateDesign(id, versionId, actor, exceptId = null) {
+      const t = templates.find((x) => x.id === id && !x.archivedAt);
+      const tgt = versions.find((v) => v.id === versionId && v.templateId === id && v.content);
+      if (!t || !tgt) return { ok: false, error: 'not_found' };
+      const h = tgt.content, cur = versions.find((v) => v.id === t.versionId);
+      const wasCurrent = cur && cur.content && Buffer.compare(cur.content, h) === 0;
+      let deleted = 0;
+      if (wasCurrent && exceptId == null && t.kind === 'upload' && !versions.some((v) => v.templateId === id && v.content && Buffer.compare(v.content, h) !== 0)) return { ok: false, error: 'last_file' };
+      for (const v of versions) if (v.templateId === id && v.content && Buffer.compare(v.content, h) === 0 && v.id !== exceptId) { Object.assign(v, { content: null, mime: null, byteSize: null, width: null, height: null }); deleted += 1; }
+      if (wasCurrent && exceptId == null && t.kind === 'upload') {
+        const other = [...versions].reverse().find((v) => v.templateId === id && v.content && Buffer.compare(v.content, h) !== 0);
+        if (!other) return { ok: false, error: 'last_file' };
+        for (const v of versions) if (v.templateId === id && v.content && Buffer.compare(v.content, h) === 0) { Object.assign(v, { content: null, mime: null, byteSize: null }); deleted += 1; }
+        Object.assign(t, { versionId: other.id, hasFile: true });
+        return { ok: true, id, versionId: other.id, deleted };
+      }
+      if (wasCurrent && exceptId == null) {
+        const vid = ++seq;
+        versions.push({ id: vid, templateId: id, title: t.title, visibility: t.visibility, content: null, mime: null, byteSize: null, fields: t.fields, width: null, height: null });
+        Object.assign(t, { versionId: vid, hasFile: false, width: null, height: null });
+      }
+      audit.push({ action: 'template.artwork_delete', target: id, actor });
+      return { ok: true, id, versionId: t.versionId, deleted };
+    },
     async archiveTemplate(id, actor) {
       const t = templates.find((x) => x.id === id);
       if (!t) return { ok: false, error: 'not_found' };
@@ -263,9 +287,8 @@ test('اعتماد تصميم سابق: المدمج لمدير المنصة ف�
   assert.equal(ok.status, 200);
   assert.equal(store.versions.length, n, 'الاعتماد لا يضيف إصدارًا');
   const list = await call(store, '/api/templates', 'GET', { staff: admin });
-  assert.match(list.obj.templates.find((x) => x.id === 'cert').render.artwork, new RegExp('v=' + first.obj.versionId + '$'));
-  const file = await call(store, '/api/templates/cert/file', 'GET', { staff: admin });
-  assert.equal(file.body.length, (await call(store, '/api/templates/cert/versions/' + first.obj.versionId + '/file', 'GET', { staff: admin })).body.length);
+  assert.equal(list.obj.templates.find((x) => x.id === 'cert').render.artwork, undefined, 'صورة النموذج الأول حُذفت، فيظهر تصميم المنصة');
+  assert.equal((await call(store, '/api/templates/cert/versions/' + first.obj.versionId + '/file', 'GET', { staff: admin })).status, 404, 'رفع النموذج الثاني حذف صورة الأول نهائيًا');
   assert.equal((await call(store, '/api/templates/cert/versions/' + first.obj.versionId + '/file', 'GET', { staff: { role: 'staff', isActive: true, departments: ['sec-hr'] } })).status, 403, 'معاينة الإصدارات للمحررين فقط');
   assert.equal((await call(store, '/api/templates/cert/versions/' + other + '/file', 'GET', { staff: admin })).status, 404);
   const up = await call(store, '/api/templates', 'POST', { staff: media, raw: png, type: 'image/png', query: new URLSearchParams({ title: 'شهادة', visibility: '["sec-hr"]' }) });
@@ -302,5 +325,98 @@ test('قاعدة البيانات: قائمة التصاميم بلا تكرار
     assert.equal((await store.activateTemplateVersion('cert', a.versionId, null)).error, 'not_found');
     const audit = await pool.query(`SELECT count(*)::int AS n FROM art_audit_events WHERE action = 'template.activate' AND target = $1`, [id]);
     assert.equal(audit.rows[0].n, 1);
+  } finally { await pool.end(); }
+});
+
+/* «حذف ملف» و«رفع ملف جديد» و«أرشفة الملف السابق» */
+test('رفع ملف جديد يحذف السابق إلا مع «أرشفة»، والملف المؤرشف يُختار ويُحذف وحده (مدير فقط)', async () => {
+  const sharp = (await import('sharp')).default;
+  const store = mem();
+  const admin = { ...media, role: 'admin' };
+  const img = (c) => sharp({ create: { width: 3508, height: 2480, channels: 3, background: c } }).png().toBuffer();
+  const files = () => store.versions.filter((v) => v.templateId === 'cert' && v.content).map((v) => v.id);
+  const a = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: await img('#ff0000'), type: 'image/png' });
+  const b = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: await img('#00ff00'), type: 'image/png' });
+  assert.deepEqual(files(), [b.obj.versionId], 'بلا احتفاظ يُحذف الملف السابق');
+  const c = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: await img('#0000ff'), type: 'image/png', query: new URLSearchParams({ keep: '1' }) });
+  assert.deepEqual(files(), [b.obj.versionId, c.obj.versionId], 'مع الاحتفاظ يبقى السابق محفوظًا');
+  assert.equal(store.templates.find((x) => x.id === 'cert').versionId, c.obj.versionId);
+  assert.equal((await call(store, '/api/templates/cert/activate', 'POST', { staff: admin, json: { versionId: b.obj.versionId } })).status, 200, 'اختيار الملف المحفوظ');
+  assert.equal(store.templates.find((x) => x.id === 'cert').versionId, b.obj.versionId);
+  assert.equal((await call(store, '/api/templates/cert/artwork/delete', 'POST', { staff: media, json: {} })).status, 403);
+  assert.equal((await call(store, '/api/templates/wa-dp/artwork/delete', 'POST', { staff: admin, json: {} })).status, 409);
+  const one = await call(store, '/api/templates/cert/artwork/delete', 'POST', { staff: admin, json: { versionId: c.obj.versionId } });
+  assert.equal(one.status, 200);
+  assert.deepEqual(files(), [b.obj.versionId], 'حذف ملف محفوظ لا يمس المعتمد');
+  assert.equal(store.templates.find((x) => x.id === 'cert').hasFile, true);
+  const cur = await call(store, '/api/templates/cert/artwork/delete', 'POST', { staff: admin, json: {} });
+  assert.equal(cur.status, 200);
+  assert.deepEqual(files(), []);
+  const list = await call(store, '/api/templates', 'GET', { staff: admin });
+  assert.equal(list.obj.templates.find((x) => x.id === 'cert').render.artwork, undefined, 'يعود لتصميم المنصة');
+  assert.ok(a.obj.versionId);
+  assert.ok(store.audit.some((x) => x.action === 'template.artwork_delete'));
+});
+
+test('قاعدة البيانات: حذف ملف يمسح كل نسخه بالبصمة نفسها ويُبقي غيره', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const pool = createPool({ databaseUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await migrate(pool);
+    const store = createStore(pool);
+    await store.ensureBuiltinTemplates(BUILTINS);
+    const png2 = Buffer.concat([png, Buffer.from([1])]);
+    const t = await store.getTemplateRow('condo');
+    const a = await store.addTemplateVersion({ templateId: 'condo', title: t.title, visibility: t.visibility, mime: 'image/png', byteSize: png.length, content: png });
+    await store.addTemplateVersion({ templateId: 'condo', title: t.title, visibility: ['sec-pr'] });
+    const b = await store.addTemplateVersion({ templateId: 'condo', title: t.title, visibility: ['sec-pr'], mime: 'image/png', byteSize: png2.length, content: png2 });
+    const r = await store.deleteTemplateDesign('condo', a.versionId, null);
+    assert.equal(r.ok, true);
+    assert.equal(r.deleted, 2, 'نسخة الصورة في إصدار تغيير الظهور تُحذف أيضًا');
+    assert.equal((await store.getTemplateRow('condo')).versionId, b.versionId, 'المعتمد لم يتغير');
+    const cur = await store.deleteTemplateDesign('condo', b.versionId, null);
+    assert.equal(cur.ok, true);
+    const row = await store.getTemplateRow('condo');
+    assert.equal(row.hasFile, false);
+    const left = await pool.query("SELECT count(*)::int AS n FROM art_template_versions WHERE template_id = 'condo' AND content IS NOT NULL");
+    assert.equal(left.rows[0].n, 0);
+  } finally { await pool.end(); }
+});
+
+test('القالب المرفوع (وأي قالب يُرفع لاحقًا) بالحركة نفسها: رفع ملف جديد مع/بلا أرشفة، وحذف ملف، ولا يُحذف آخر ملف', async () => {
+  const sharp = (await import('sharp')).default;
+  const store = mem();
+  const img = (c) => sharp({ create: { width: 800, height: 600, channels: 3, background: c } }).png().toBuffer();
+  const up = await call(store, '/api/templates', 'POST', { staff: media, raw: await img('#ff0000'), type: 'image/png', query: new URLSearchParams({ title: 'غلاف', visibility: '["sec-hr"]' }) });
+  const id = up.obj.id;
+  const files = () => store.versions.filter((v) => v.templateId === id && v.content).map((v) => v.id);
+  assert.equal((await call(store, `/api/templates/${id}/artwork/delete`, 'POST', { staff: media, json: {} })).obj.error, 'last_file', 'لا يُحذف آخر ملف');
+  const b = await call(store, `/api/templates/${id}/file`, 'POST', { staff: media, raw: await img('#00ff00'), type: 'image/png' });
+  assert.deepEqual(files(), [b.obj.versionId], 'بلا أرشفة يُحذف الملف السابق');
+  const c = await call(store, `/api/templates/${id}/file`, 'POST', { staff: media, raw: await img('#0000ff'), type: 'image/png', query: new URLSearchParams({ keep: '1' }) });
+  assert.deepEqual(files(), [b.obj.versionId, c.obj.versionId], 'مع الأرشفة يبقى السابق في الأرشيف');
+  assert.equal((await call(store, `/api/templates/${id}/activate`, 'POST', { staff: media, json: { versionId: b.obj.versionId } })).status, 200, 'اختيار الملف المؤرشف ثم حفظ');
+  assert.equal(store.templates.find((t) => t.id === id).versionId, b.obj.versionId);
+  assert.equal((await call(store, `/api/templates/${id}/artwork/delete`, 'POST', { staff: deptStaff, json: {} })).status, 403);
+  const del = await call(store, `/api/templates/${id}/artwork/delete`, 'POST', { staff: media, json: {} });
+  assert.equal(del.status, 200);
+  assert.equal(store.templates.find((t) => t.id === id).versionId, c.obj.versionId, 'حذف المعتمد يعتمد أحدث ملف في الأرشيف');
+  assert.deepEqual(files(), [c.obj.versionId]);
+});
+
+test('قاعدة البيانات: القالب المرفوع لا يُحذف آخر ملف له، وحذف المعتمد ينقله لأحدث ملف مؤرشف', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const pool = createPool({ databaseUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await migrate(pool);
+    const store = createStore(pool);
+    const id = 'up-' + (Date.now() + 7).toString(16).padStart(16, '0').slice(-16);
+    const png2 = Buffer.concat([png, Buffer.from([2])]);
+    const a = await store.createUploadTemplate({ id, title: 'غلاف', visibility: '*', mime: 'image/png', byteSize: png.length, content: png });
+    assert.equal((await store.deleteTemplateDesign(id, a.versionId, null)).error, 'last_file');
+    const b = await store.addTemplateVersion({ templateId: id, title: 'غلاف', visibility: '*', mime: 'image/png', byteSize: png2.length, content: png2 });
+    const r = await store.deleteTemplateDesign(id, b.versionId, null);
+    assert.equal(r.ok, true);
+    const row = await store.getTemplateRow(id);
+    assert.equal(row.versionId, a.versionId);
+    assert.equal(row.hasFile, true);
   } finally { await pool.end(); }
 });

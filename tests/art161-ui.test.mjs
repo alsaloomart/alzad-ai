@@ -86,7 +86,7 @@ test('نافذة القلم: المدمج للعنوان والظهور فقط،
   assert.match(mod, /paintPagePen/);
   assert.match(mod, /paintJumpPens/);
   assert.match(mod, /isBuiltin \? \(art \? 'حدّد الظهور حسب القسم/);
-  assert.match(mod, /tplNewLabel'\)\.hidden = isNew \|\| d\.kind !== 'upload'/);
+  assert.match(mod, /tplBuiltinUp'\)\.hidden = !\(art \|\| up\)/, 'قسم الملف (حذف/رفع/أرشفة) للمدمج ذي الصورة والمرفوع');
   assert.match(mod, /tplArchive'\)\.hidden = isNew \|\| d\.kind !== 'upload'/);
   assert.doesNotMatch(mod, /row\.kind !== 'upload'\)\) return/);
   assert.match(html, /toLocaleDateString\('ar-SA-u-ca-gregory'\)/);
@@ -165,15 +165,15 @@ function runFill(d) {
   return els;
 }
 
-test('نافذة قلم القالب المرفوع: تعديل الصورة ظاهر مع الحفظ والأرشفة، والنشر والمسودة مخفيان', () => {
+test('نافذة قلم القالب المرفوع: قسم الملف (حذف ملف/رفع ملف جديد/أرشفة) ظاهر مع الحفظ والأرشفة، والنشر والمسودة مخفيان', () => {
   const e = runFill({ id: 'up-0123456789abcdef', kind: 'upload', title: 'غلاف', hasFile: true, status: 'draft', visibility: '*', versions: [] });
-  assert.equal(e.tplNewLabel.hidden, false, 'زر تعديل الصورة ظاهر');
+  assert.equal(e.tplNewLabel.hidden, true, 'زر «تعديل» القديم حل محله قسم الملف');
+  assert.equal(e.tplBuiltinUp.hidden, false, 'قسم الملف ظاهر كما في القوالب المدمجة');
   assert.equal(e.tplUploadLabel.hidden, true);
   assert.equal(e.tplSave.hidden, false);
   assert.equal(e.tplPublish.hidden, true);
   assert.equal(e.tplDraft.hidden, true);
   assert.equal(e.tplArchive.hidden, false);
-  assert.equal(e.tplBuiltinUp.hidden, true);
   assert.equal(e.tplNameWrap.hidden, false, 'العنوان قابل للتعديل مع حفظ');
 });
 
@@ -196,7 +196,12 @@ test('نافذة قلم القالب المدمج (T-44): تحديث التصم�
   assert.match(html, /id="tplArtFile"/);
   assert.match(html, /id="tplArtRevert"/);
   assert.match(html, /\/artwork\/revert/);
-  assert.match(html, /هل أنت متأكد من تحديث تصميم هذا القالب؟/);
+  assert.match(html, /هل أنت متأكد من رفع الملف الجديد؟/);
+  assert.match(html, /id="tplArtDelete"[^>]*>حذف ملف</);
+  assert.match(html, /id="tplArtKeep"/);
+  assert.match(html, /أرشفة الملف السابق/);
+  assert.match(html, />رفع ملف جديد</);
+  assert.match(html, /\/artwork\/delete/);
 });
 
 test('رفع قالب جديد: نموذج الرفع ظاهر مع زر الحفظ، بلا تعديل ولا طريق المدمج', () => {

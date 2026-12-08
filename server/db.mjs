@@ -534,6 +534,52 @@ export function createStore(pool) {
         throw e;
       } finally { client.release(); }
     },
+    /** حذف ملف تصميم واحد نهائيًا: تُفرَّغ بايتاته من كل إصدارات القالب التي تحمل الصورة نفسها (بصمة md5)،
+     *  وتبقى الملفات المحفوظة الأخرى. exceptId إصدار لا يُمس (النموذج الجديد عند الرفع).
+     *  إن كان المحذوف هو المعتمد عاد القالب لتصميم المنصة بإصدار بلا صورة. O(v). */
+    async deleteTemplateDesign(id, versionId, actor = null, exceptId = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query(
+          `SELECT t.archived_at, t.kind, t.title, t.visibility, t.current_version_id, v.fields, md5(v.content) AS cur_h FROM art_templates t
+           LEFT JOIN art_template_versions v ON v.id = t.current_version_id WHERE t.id = $1 FOR UPDATE OF t`, [id]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const tgt = await client.query('SELECT md5(content) AS h FROM art_template_versions WHERE id = $1 AND template_id = $2 AND content IS NOT NULL', [versionId, id]);
+        if (!tgt.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const h = tgt.rows[0].h;
+        /* القالب المرفوع لا تصميم أساسي له: حذف ملفه المعتمد ينقله لأحدث ملف مؤرشف، ولا يُحذف آخر ملف */
+        let nextUp = null;
+        if (cur.rows[0].kind === 'upload' && cur.rows[0].cur_h === h && exceptId == null) {
+          const o = await client.query(
+            `SELECT id FROM art_template_versions WHERE template_id = $1 AND content IS NOT NULL AND md5(content) <> $2 ORDER BY id DESC LIMIT 1`, [id, h]);
+          if (!o.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'last_file' }; }
+          nextUp = Number(o.rows[0].id);
+        }
+        const del = await client.query(
+          `UPDATE art_template_versions SET content = NULL, mime = NULL, byte_size = NULL, width = NULL, height = NULL
+           WHERE template_id = $1 AND content IS NOT NULL AND md5(content) = $2 AND ($3::bigint IS NULL OR id <> $3::bigint)`, [id, h, exceptId]);
+        const c = cur.rows[0];
+        let current = c.current_version_id == null ? null : Number(c.current_version_id);
+        if (nextUp != null) {
+          current = nextUp;
+          await client.query('UPDATE art_templates SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, current]);
+        } else if (c.cur_h === h && exceptId == null) {
+          const ins = await client.query(
+            `INSERT INTO art_template_versions (template_id, title, visibility, fields, created_by)
+             VALUES ($1, $2, $3::jsonb, COALESCE($4::jsonb, '[]'::jsonb), $5) RETURNING id`,
+            [id, c.title, JSON.stringify(c.visibility), c.fields == null ? null : JSON.stringify(c.fields), actor && actor.id ? actor.id : null]);
+          current = Number(ins.rows[0].id);
+          await client.query('UPDATE art_templates SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, current]);
+        }
+        await writeAudit(client, actor, 'template.artwork_delete', id, { versionId, deleted: del.rowCount, current });
+        await client.query('COMMIT');
+        return { ok: true, id, versionId: current, deleted: del.rowCount };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
     /** T-44: الرجوع للتصميم الأصلي لقالب مدمج = إصدار جديد بلا صورة (الإصدارات السابقة تبقى). */
     async clearTemplateFile(id, actor = null) {
       const client = await pool.connect();
