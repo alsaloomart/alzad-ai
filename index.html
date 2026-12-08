@@ -5993,7 +5993,9 @@ const ZadArtwork=(()=>{
   function load(id,def){const u=url(id,def);return u===def?img(def):img(u).catch(()=>img(def).then(m=>{m.__u=u;return m}))}
   const stale=(id,def,m)=>!m||m.__u!==url(id,def);
   const fits=(id,w,h)=>{const z=SIZE[id];if(!z||!(w>0)||!(h>0))return false;const r=z[0]/z[1];return Math.abs(w/h-r)<=0.02*r};
-  return{DEF,SIZE,url,setRows,load,stale,fits,has:id=>!!over[id],supports:id=>!!DEF[id]};
+  /* مسح ثم أبيض ثم التصميم: PNG الشفاف لا يُبقي التصميم السابق. الزمن O(W×H) والمساحة الإضافية O(1). */
+  function paint(x,m,w,h){x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.filter='none';x.clearRect(0,0,w,h);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(m,0,0,w,h);x.restore()}
+  return{DEF,SIZE,url,setRows,load,stale,fits,paint,has:id=>!!over[id],supports:id=>!!DEF[id]};
 })();
 window.ZadArtwork=ZadArtwork;
 
@@ -6272,7 +6274,7 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#92
   let hits=[];
   const ND=ZadTextFX.nudgeStore(()=>draw());
   const OP=ZadOpacity.store(()=>draw());
-  function render(x,d,noBg){if(!noBg)x.drawImage(bg,0,0,3508,2480);x.direction='rtl';x.textBaseline='middle';
+  function render(x,d,noBg){if(!noBg)ZadArtwork.paint(x,bg,3508,2480);x.direction='rtl';x.textBaseline='middle';
     const st=al(),intro=(d.intro||'').trim(),name=(d.name||'').trim(),fields=[{id:'ceP1',t:d.p1},{id:'ceP2',t:d.p2},{id:'ceP3',t:d.p3}].filter(f=>f.t&&f.t.trim());
     const introSize=fsz('ceIntro');
     x.font=`400 ${introSize}px ${FONT}`;const introLines=intro?wrap(x,intro,R-L):[];
@@ -6521,7 +6523,7 @@ const CONDO=(()=>{const CT={ink:'#4B4B4B',pill:'#4B4B4B'};const CO_ROT={ang:270,
     if(!ls||!ls.length)return;n=n||{dx:0,dy:0};const ws=ls.map(l=>x.measureText(l).width),mw=Math.max(0,...ws);
     const b=ZadTextFX.boxOf(CX-maxW/2+n.dx,CX+maxW/2+n.dx,ls,ws,st);
     hits.push(Object.assign(box||ZadTextFX.textHit(b,mw,y0+n.dy,fontSize,{lines:ls.length,lineH:pitch||fontSize,baseline:'middle'}),{inputId,openPanelFn:open}))}
-  function render(x){warn=false;x.drawImage(bg,0,0,1821,2576);x.direction='rtl';x.textBaseline='middle';const ink=CT.ink==='grad'?ZadColorFX.gradient(x,380,860,1060,1000,CO_ROT.ang,CO_ROT.span/100):CT.ink,st=al();hits=[];
+  function render(x){warn=false;ZadArtwork.paint(x,bg,1821,2576);x.direction='rtl';x.textBaseline='middle';const ink=CT.ink==='grad'?ZadColorFX.gradient(x,380,860,1060,1000,CO_ROT.ang,CO_ROT.span/100):CT.ink,st=al();hits=[];
     /* intro: up to 2 lines */
     x.fillStyle=ink;x.font=`${bw(400)} ${Math.round(62*ST)}px ${FONT}`;let ls=wrapC(x,$('#coIntro').value,1060);
     if(ls.length>2){let s=62*ST;while(ls.length>2&&s>30){s-=2;x.font=`${bw(400)} ${s}px ${FONT}`;ls=wrapC(x,$('#coIntro').value,1060)}warn=true}
@@ -6841,7 +6843,7 @@ const WELCOME=(()=>{
   /* q='full' للتصدير والحالة المستقرة، 'auto' للسحب الحي */
   function render(x,q){
     if(FF){const hb=!slot.state().bg;if(FF.el.hidden!==hb)FF.el.hidden=hb}
-    x.clearRect(0,0,1920,1080);x.drawImage(base,0,0,1920,1080);if(customTitle())drawTitle(x);else hits=[{x:TT.cover.x,y:TT.cover.y,w:TT.cover.w,h:TT.cover.h,inputId:'wbTitle',openPanelFn:openTitle}];
+    ZadArtwork.paint(x,base,1920,1080);if(customTitle())drawTitle(x);else hits=[{x:TT.cover.x,y:TT.cover.y,w:TT.cover.w,h:TT.cover.h,inputId:'wbTitle',openPanelFn:openTitle}];
     const S=slot.src();if(!S)return;const st=slot.state(),g=geom(S,st.pop);x.imageSmoothingQuality='high';
     const L=slot.layers(q||'full'),useBg=st.bg&&L.cut,inside=useBg?L.cut:L.src;
     /* طبقة البروز: الشخص مفصولًا عن خلفيته وبتعديل الألوان نفسه تمامًا، من أعلى اللوحة حتى داخل الإطار بقليل (تداخل يمنع أي خط فاصل) */
@@ -6986,7 +6988,7 @@ const NEWBORN=(()=>{
     else{x.fillStyle=C.burg;x.fillRect(DOME.x,DOME.y,DOME.w,DOME.h)}
     x.restore();
     x.save();domePath(x);x.lineWidth=3;x.strokeStyle='rgba(255,255,255,0.75)';x.stroke();x.restore()}
-  function render(x,q){x.clearRect(0,0,W,H);x.drawImage(base,0,0,W,H);
+  function render(x,q){ZadArtwork.paint(x,base,W,H);
     if(!photoMode()){drawFemaleAvatar(x)}
     else{const Sr=slot.src();
       if(!Sr){const rG=OP.on(x,'photobg');domePath(x);x.fillStyle=domeGrad(x);x.fill();rG()}
