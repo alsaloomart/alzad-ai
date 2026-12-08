@@ -162,12 +162,17 @@ test('الترحيل 009 على قاعدة فارغة وعلى قاعدة عند
       await pool.query('INSERT INTO art_schema_migrations (version) VALUES ($1)', [f]);
     }
     const a = await store.createStaff({ email: 'a@example.invalid', name: 'أ', role: 'admin', departments: '*' }, null);
-    const before = (await pool.query('SELECT count(*)::int AS n FROM art_template_versions')).rows[0].n;
+    /* بصمة كل نسخة قائمة قبل الترحيل. الترحيلات اللاحقة (مثل 012 و013) قد تضيف قوالب مدمجة جديدة،
+       فالمقياس الصحيح أن كل ما سبق بقي كما هو، لا أن العدد لم يتغيّر. */
+    const snap = async () => (await pool.query('SELECT id::text AS id, md5(row(v.*)::text) AS h FROM art_template_versions v ORDER BY id')).rows;
+    const before = await snap();
     assert.equal((await pool.query("SELECT to_regclass('art_audio') AS t")).rows[0].t, null);
     await migrate(pool);
     const after = (await pool.query('SELECT version FROM art_schema_migrations ORDER BY version')).rows.map((r) => r.version);
     assert.ok(after.includes('009_audio.sql'));
-    assert.equal((await pool.query('SELECT count(*)::int AS n FROM art_template_versions')).rows[0].n, before);
+    const afterRows = new Map((await snap()).map((r) => [r.id, r.h]));
+    assert.ok(before.length > 0);
+    for (const r of before) assert.equal(afterRows.get(r.id), r.h, 'نسخة قالب قائمة تغيّرت أو حُذفت: ' + r.id);
     assert.ok(await store.findStaff(a.id));
 
     const actor = { id: a.id, email: 'a@example.invalid' };
