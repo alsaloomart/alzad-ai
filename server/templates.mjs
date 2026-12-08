@@ -276,10 +276,13 @@ export async function handleTemplates(p, method, deps) {
   const art = /^\/api\/templates\/([a-z0-9-]+)\/artwork(\/revert|\/delete)?$/.exec(p);
   if (art) {
     const id = art[1];
-    if (!canManageArtwork(staff)) { json(403, { error: 'forbidden' }); return true; }
-    if (!BUILTIN_IDS.has(id) || !ARTWORK[id]) { json(409, { error: 'no_artwork' }); return true; }
+    /* «حذف ملف» يعمل في كل القوالب ذات الصورة: المدمجة لمدير المنصة، والمرفوعة (وأي قالب يُرفع لاحقًا) لمن يملك التعديل */
+    const upload = !BUILTIN_IDS.has(id) && art[2] === '/delete';
+    if (!upload && !canManageArtwork(staff)) { json(403, { error: 'forbidden' }); return true; }
+    if (!upload && (!BUILTIN_IDS.has(id) || !ARTWORK[id])) { json(409, { error: 'no_artwork' }); return true; }
     const row = await store.getTemplateRow(id);
     if (!row || row.archivedAt) { json(404, { error: 'not_found' }); return true; }
+    if (upload && row.kind !== 'upload') { json(409, { error: 'no_artwork' }); return true; }
     /* «حذف ملف»: يُحذف ملف التصميم المختار (المعتمد إن لم يُحدَّد) نهائيًا، وتبقى الملفات المحفوظة الأخرى */
     if (art[2] === '/delete') {
       if (typeof store.deleteTemplateDesign !== 'function') { json(503, { error: 'unavailable' }); return true; }
@@ -307,7 +310,7 @@ export async function handleTemplates(p, method, deps) {
       mime: made.mime, byteSize: made.content.length, content: made.content,
       width: made.width, height: made.height, fields: row.fields, actor
     });
-    /* «رفع ملف جديد» يحل محل المعتمد. بلا «احتفاظ بالملف السابق» يُحذف الملف السابق نهائيًا حتى لا يركب تصميم على تصميم */
+    /* «رفع ملف جديد» يحل محل المعتمد. بلا «أرشفة الملف السابق» يُحذف الملف السابق نهائيًا حتى لا يركب تصميم على تصميم */
     const keepPrev = ((deps.query && deps.query.get('keep')) || deps.header('x-zad-keep')) === '1';
     if (r.ok && row.hasFile && !keepPrev && typeof store.deleteTemplateDesign === 'function') await store.deleteTemplateDesign(id, row.versionId, actor, r.versionId);
     json(r.ok ? 200 : 409, r);
@@ -326,6 +329,9 @@ export async function handleTemplates(p, method, deps) {
       mime: made.mime, byteSize: made.content.length, content: made.content,
       width: made.width, height: made.height, fields: row.fields, actor
     });
+    /* مثل القوالب المدمجة: الملف الجديد يحل محل السابق، ويُحذف السابق إلا مع «أرشفة الملف السابق» */
+    const keepPrev = ((deps.query && deps.query.get('keep')) || deps.header('x-zad-keep')) === '1';
+    if (r.ok && row.hasFile && !keepPrev && typeof store.deleteTemplateDesign === 'function') await store.deleteTemplateDesign(row.id, row.versionId, actor, r.versionId);
     json(r.ok ? 200 : 409, r);
     return true;
   }
