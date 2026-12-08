@@ -192,6 +192,16 @@ export async function handleTemplates(p, method, deps) {
     return true;
   }
 
+  /* معاينة تصميم إصدار سابق في قائمة «الإصدارات»: لمن يملك التعديل فقط */
+  const verFile = /^\/api\/templates\/([a-z0-9-]+)\/versions\/(\d+)\/file$/.exec(p);
+  if (verFile && method === 'GET') {
+    if (!canEdit) { json(staff ? 403 : 401, { error: staff ? 'forbidden' : 'unauthenticated' }); return true; }
+    const bin = typeof store.getTemplateVersionFile === 'function' ? await store.getTemplateVersionFile(verFile[1], Number(verFile[2])) : null;
+    if (!bin) { json(404, { error: 'not_found' }); return true; }
+    send(200, bin.content, bin.mime, { 'Cache-Control': 'private, max-age=86400', 'Content-Length': bin.content.length });
+    return true;
+  }
+
   const one = /^\/api\/templates\/([a-z0-9-]+)$/.exec(p);
   if (one && method === 'GET') {
     const row = await store.getTemplateRow(one[1]);
@@ -231,6 +241,25 @@ export async function handleTemplates(p, method, deps) {
     const versionId = Number(body && body.versionId);
     if (!Number.isInteger(versionId) || versionId < 1) { json(400, { error: 'bad_version' }); return true; }
     const r = await store.rollbackTemplate(roll[1], versionId, actor);
+    json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
+    return true;
+  }
+
+  /* اعتماد تصميم من قائمة «الإصدارات» (مربع الصح ثم حفظ): يشير القالب لإصدار قائم، فيصل لكل الموظفين.
+     المدمج بتصميم صورة لمدير المنصة فقط (مثل تحديث التصميم)، والمرفوع لمن يملك التعديل. */
+  const act = /^\/api\/templates\/([a-z0-9-]+)\/activate$/.exec(p);
+  if (act) {
+    const id = act[1];
+    if (BUILTIN_IDS.has(id)) {
+      if (!canManageArtwork(staff)) { json(403, { error: 'forbidden' }); return true; }
+      if (!ARTWORK[id]) { json(409, { error: 'no_artwork' }); return true; }
+    }
+    let body;
+    try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return true; }
+    const versionId = Number(body && body.versionId);
+    if (!Number.isInteger(versionId) || versionId < 1) { json(400, { error: 'bad_version' }); return true; }
+    if (typeof store.activateTemplateVersion !== 'function') { json(503, { error: 'unavailable' }); return true; }
+    const r = await store.activateTemplateVersion(id, versionId, actor);
     json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
     return true;
   }
