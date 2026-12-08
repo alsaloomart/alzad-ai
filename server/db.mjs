@@ -534,6 +534,37 @@ export function createStore(pool) {
         throw e;
       } finally { client.release(); }
     },
+    /** حذف نماذج تصميم القالب نهائيًا بطلب صاحب المنصة: تُمسح بايتات الصور من كل الإصدارات (السجلات تبقى للتدقيق).
+     *  keep: إصدار يُستثنى (النموذج الجديد عند الرفع). بلا keep يعود القالب لتصميم المنصة بإصدار بلا صورة. O(v). */
+    async purgeTemplateFiles(id, actor = null, keep = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query(
+          `SELECT t.archived_at, t.title, t.visibility, v.fields FROM art_templates t
+           LEFT JOIN art_template_versions v ON v.id = t.current_version_id WHERE t.id = $1 FOR UPDATE OF t`, [id]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const del = await client.query(
+          `UPDATE art_template_versions SET content = NULL, mime = NULL, byte_size = NULL, width = NULL, height = NULL
+           WHERE template_id = $1 AND content IS NOT NULL AND ($2::bigint IS NULL OR id <> $2::bigint)`, [id, keep]);
+        let versionId = keep == null ? null : Number(keep);
+        if (versionId == null) {
+          const c = cur.rows[0];
+          const ins = await client.query(
+            `INSERT INTO art_template_versions (template_id, title, visibility, fields, created_by)
+             VALUES ($1, $2, $3::jsonb, COALESCE($4::jsonb, '[]'::jsonb), $5) RETURNING id`,
+            [id, c.title, JSON.stringify(c.visibility), c.fields == null ? null : JSON.stringify(c.fields), actor && actor.id ? actor.id : null]);
+          versionId = Number(ins.rows[0].id);
+          await client.query('UPDATE art_templates SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, versionId]);
+        }
+        await writeAudit(client, actor, 'template.artwork_delete', id, { deleted: del.rowCount, versionId, replaced: keep != null });
+        await client.query('COMMIT');
+        return { ok: true, id, versionId, deleted: del.rowCount };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
     /** T-44: الرجوع للتصميم الأصلي لقالب مدمج = إصدار جديد بلا صورة (الإصدارات السابقة تبقى). */
     async clearTemplateFile(id, actor = null) {
       const client = await pool.connect();

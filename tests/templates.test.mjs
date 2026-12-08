@@ -73,6 +73,20 @@ function mem() {
       audit.push({ action: 'template.activate', target: id, actor });
       return { ok: true, id, versionId };
     },
+    async purgeTemplateFiles(id, actor, keep = null) {
+      const t = templates.find((x) => x.id === id && !x.archivedAt);
+      if (!t) return { ok: false, error: 'not_found' };
+      let deleted = 0;
+      for (const v of versions) if (v.templateId === id && v.content && v.id !== keep) { Object.assign(v, { content: null, mime: null, byteSize: null, width: null, height: null }); deleted += 1; }
+      let versionId = keep;
+      if (keep == null) {
+        versionId = ++seq;
+        versions.push({ id: versionId, templateId: id, title: t.title, visibility: t.visibility, content: null, mime: null, byteSize: null, fields: t.fields, width: null, height: null });
+        Object.assign(t, { versionId, hasFile: false, width: null, height: null });
+      }
+      audit.push({ action: 'template.artwork_delete', target: id, actor });
+      return { ok: true, id, versionId, deleted };
+    },
     async archiveTemplate(id, actor) {
       const t = templates.find((x) => x.id === id);
       if (!t) return { ok: false, error: 'not_found' };
@@ -263,9 +277,8 @@ test('اعتماد تصميم سابق: المدمج لمدير المنصة ف�
   assert.equal(ok.status, 200);
   assert.equal(store.versions.length, n, 'الاعتماد لا يضيف إصدارًا');
   const list = await call(store, '/api/templates', 'GET', { staff: admin });
-  assert.match(list.obj.templates.find((x) => x.id === 'cert').render.artwork, new RegExp('v=' + first.obj.versionId + '$'));
-  const file = await call(store, '/api/templates/cert/file', 'GET', { staff: admin });
-  assert.equal(file.body.length, (await call(store, '/api/templates/cert/versions/' + first.obj.versionId + '/file', 'GET', { staff: admin })).body.length);
+  assert.equal(list.obj.templates.find((x) => x.id === 'cert').render.artwork, undefined, 'صورة النموذج الأول حُذفت، فيظهر تصميم المنصة');
+  assert.equal((await call(store, '/api/templates/cert/versions/' + first.obj.versionId + '/file', 'GET', { staff: admin })).status, 404, 'رفع النموذج الثاني حذف صورة الأول نهائيًا');
   assert.equal((await call(store, '/api/templates/cert/versions/' + first.obj.versionId + '/file', 'GET', { staff: { role: 'staff', isActive: true, departments: ['sec-hr'] } })).status, 403, 'معاينة الإصدارات للمحررين فقط');
   assert.equal((await call(store, '/api/templates/cert/versions/' + other + '/file', 'GET', { staff: admin })).status, 404);
   const up = await call(store, '/api/templates', 'POST', { staff: media, raw: png, type: 'image/png', query: new URLSearchParams({ title: 'شهادة', visibility: '["sec-hr"]' }) });
@@ -302,5 +315,51 @@ test('قاعدة البيانات: قائمة التصاميم بلا تكرار
     assert.equal((await store.activateTemplateVersion('cert', a.versionId, null)).error, 'not_found');
     const audit = await pool.query(`SELECT count(*)::int AS n FROM art_audit_events WHERE action = 'template.activate' AND target = $1`, [id]);
     assert.equal(audit.rows[0].n, 1);
+  } finally { await pool.end(); }
+});
+
+/* «حذف النموذج» و«رفع نموذج جديد»: لا يُحفظ النموذج السابق حتى لا يركب تصميم على تصميم */
+test('رفع نموذج جديد يحذف السابق نهائيًا، وحذف النموذج يعيد تصميم المنصة (مدير فقط)', async () => {
+  const sharp = (await import('sharp')).default;
+  const store = mem();
+  const admin = { ...media, role: 'admin' };
+  const a1 = await sharp({ create: { width: 3508, height: 2480, channels: 3, background: '#ff0000' } }).png().toBuffer();
+  const a2 = await sharp({ create: { width: 3508, height: 2480, channels: 3, background: '#00ff00' } }).png().toBuffer();
+  const first = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: a1, type: 'image/png' });
+  const second = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: a2, type: 'image/png' });
+  assert.equal(second.status, 200);
+  const withFiles = store.versions.filter((v) => v.templateId === 'cert' && v.content);
+  assert.deepEqual(withFiles.map((v) => v.id), [second.obj.versionId], 'لا يبقى إلا النموذج الجديد');
+  assert.equal((await call(store, '/api/templates/cert/versions/' + first.obj.versionId + '/file', 'GET', { staff: admin })).status, 404);
+  assert.equal((await call(store, '/api/templates/cert/artwork/delete', 'POST', { staff: media, json: {} })).status, 403);
+  assert.equal((await call(store, '/api/templates/wa-dp/artwork/delete', 'POST', { staff: admin, json: {} })).status, 409);
+  const del = await call(store, '/api/templates/cert/artwork/delete', 'POST', { staff: admin, json: {} });
+  assert.equal(del.status, 200);
+  assert.equal(store.versions.filter((v) => v.templateId === 'cert' && v.content).length, 0, 'لا صورة نموذج محفوظة');
+  const list = await call(store, '/api/templates', 'GET', { staff: admin });
+  assert.equal(list.obj.templates.find((x) => x.id === 'cert').render.artwork, undefined, 'يعود لتصميم المنصة');
+  assert.ok(store.audit.some((a) => a.action === 'template.artwork_delete'));
+});
+
+test('قاعدة البيانات: حذف النموذج يمسح البايتات من كل الإصدارات، والرفع يُبقي الجديد فقط', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const pool = createPool({ databaseUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await migrate(pool);
+    const store = createStore(pool);
+    await store.ensureBuiltinTemplates(BUILTINS);
+    const png2 = Buffer.concat([png, Buffer.from([1])]);
+    const t = await store.getTemplateRow('condo');
+    const a = await store.addTemplateVersion({ templateId: 'condo', title: t.title, visibility: t.visibility, mime: 'image/png', byteSize: png.length, content: png });
+    const b = await store.addTemplateVersion({ templateId: 'condo', title: t.title, visibility: t.visibility, mime: 'image/png', byteSize: png2.length, content: png2 });
+    const keep = await store.purgeTemplateFiles('condo', null, b.versionId);
+    assert.equal(keep.ok, true);
+    assert.equal(await store.getTemplateVersionFile('condo', a.versionId), null);
+    assert.equal((await store.getTemplateRow('condo')).versionId, b.versionId);
+    assert.equal((await store.getTemplateRow('condo')).hasFile, true);
+    const del = await store.purgeTemplateFiles('condo', null);
+    assert.equal(del.ok, true);
+    const left = await pool.query("SELECT count(*)::int AS n FROM art_template_versions WHERE template_id = 'condo' AND content IS NOT NULL");
+    assert.equal(left.rows[0].n, 0);
+    assert.equal((await store.getTemplateRow('condo')).hasFile, false);
   } finally { await pool.end(); }
 });

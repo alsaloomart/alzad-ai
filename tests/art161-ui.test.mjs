@@ -196,7 +196,10 @@ test('نافذة قلم القالب المدمج (T-44): تحديث التصم�
   assert.match(html, /id="tplArtFile"/);
   assert.match(html, /id="tplArtRevert"/);
   assert.match(html, /\/artwork\/revert/);
-  assert.match(html, /هل أنت متأكد من تحديث تصميم هذا القالب؟/);
+  assert.match(html, /هل أنت متأكد من رفع النموذج الجديد؟/);
+  assert.match(html, /id="tplArtDelete"[^>]*>حذف النموذج</);
+  assert.match(html, />رفع نموذج جديد</);
+  assert.match(html, /\/artwork\/delete/);
 });
 
 test('رفع قالب جديد: نموذج الرفع ظاهر مع زر الحفظ، بلا تعديل ولا طريق المدمج', () => {
