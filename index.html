@@ -5991,7 +5991,7 @@ window.ZadTitleIcons=ZadTitleIcons;
 /* T-44: تصميم القالب المدمج (صورة الخلفية) يُستبدل في مكانه من القلم، والخيارات كلها تبقى في الكود.
    الصورة البديلة تأتي من /api/templates (render.artwork)؛ بدونها تبقى صورة المنصة الأصلية. */
 const ZadArtwork=(()=>{
-  const DEF={cert:'assets/cert-bg.jpg',condo:'assets/condo-bg.jpg','welcome-back':'assets/welcome-back-base.png',newborn:'assets/newborn-base.png'};
+  const DEF={cert:'assets/cert-bg.jpg?v=3',condo:'assets/condo-bg.jpg','welcome-back':'assets/welcome-back-base.png',newborn:'assets/newborn-base.png'};
   const SIZE={cert:[3508,2480],condo:[1821,2576],'welcome-back':[1920,1080],newborn:[1080,1920]};
   let over={};
   const url=(id,def)=>over[id]||def||DEF[id];
@@ -6264,7 +6264,7 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#92
   const CROT={intro:{ang:270,span:58},name:{ang:270,span:58},body:{ang:270,span:58},p1:{ang:270,span:58},p2:{ang:270,span:58},p3:{ang:270,span:58}};
   const certGradFill=(x,k,bx,by,bw,bh)=>{const r=CROT[k]||CROT.body;return ZadColorFX.gradient(x,bx,by,bw,bh,r.ang,r.span/100)};
   const hexSync=()=>{Object.keys(CKEY).forEach(id=>{const k=CKEY[id];if(TC[k])TC[k]=certSnap(k,TC[k]);const v=document.getElementById('ceFsV_'+id);if(v)v.textContent=fsz(id)})};
-  const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.p1&&TC.p1===TC.p2&&TC.p2===TC.p3));$$('#ceCI .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.intro));hexSync()};const BG='assets/cert-bg.jpg';let bg=null,started=false,rows=[];
+  const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.p1&&TC.p1===TC.p2&&TC.p2===TC.p3));$$('#ceCI .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.intro));hexSync()};const BG='assets/cert-bg.jpg?v=3';let bg=null,started=false,rows=[];
   /* نصوص الصيغة رجالي/نسائي من نوع الشهادة المختار (CERT_TYPES) */
   let certType=CERT_TYPES[0];const TXT={get m(){return certType.texts.m},get f(){return certType.texts.f}};
   const DEF={name:106,body:67,lh:1.62};let Z=Object.assign({},DEF),g='m',TX=null;const bw=()=>(TX&&TX.weight())||400;
