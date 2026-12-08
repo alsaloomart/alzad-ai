@@ -3523,7 +3523,7 @@ body.tpl-open{overflow:hidden}
       <label class="mlf"><span>المقدمة</span><input type="text" id="ceIntro" maxlength="200" value="تتقدم إدارة جمعية الزاد بخالص الشكر والتقدير لـ"></label>
       <div class="tcol"><span class="cpl">لون المقدمة</span><div class="cdots" id="ceCI" role="radiogroup" aria-label="لون المقدمة"></div></div>
       <label class="mlf"><span>الاسم</span><input type="text" id="ceName" value="أ.فهد بن صالح السلوم"></label>
-      <div class="cesz"><span>حجم الاسم</span><span class="zad-step" dir="ltr"><button class="btn" data-t="name" data-d="-6" aria-label="تصغير الاسم">−</button><b id="ceNameV">134</b><button class="btn" data-t="name" data-d="6" aria-label="تكبير الاسم">+</button></span></div>
+      <div class="cesz"><span>حجم الاسم</span><span class="zad-step" dir="ltr"><button class="btn" data-t="name" data-d="-6" aria-label="تصغير الاسم">−</button><b id="ceNameV">106</b><button class="btn" data-t="name" data-d="6" aria-label="تكبير الاسم">+</button></span></div>
       <label class="mlf"><span>سبب الشكر (نص نموذجي، اكتب سببك)</span><textarea id="ceP1" rows="3"></textarea></label>
       <label class="mlf"><span>الدعاء (ثابت، يتغير مع الصيغة)</span><textarea id="ceP2" rows="3" readonly class="ro"></textarea></label>
       <label class="mlf"><span>الخاتمة</span><input type="text" id="ceP3"></label>
@@ -6248,9 +6248,9 @@ const certIntroDefault='تتقدم إدارة جمعية الزاد بخالص �
 const CERT_TYPES=[
   {id:'thanks',label:'شهادة شكر وتقدير',
    intro:'تتقدم إدارة جمعية الزاد بخالص الشكر والتقدير لـ',
-   texts:{m:['تقديرًا لجهوده المتميزة وعطائه المثمر في عمله بمسمى مدير قسم تنمية الموارد المالية خلال فترة من تاريخ 22 / 9 / 2024 م حتى 22 / 7 / 2026 م فإننا نتقدم بخالص الشكر والتقدير لما أظهره من التزام ومهنية عالية أسهمت في إنجاح الأعمال وتحقيق الأهداف المنشودة.',
+   texts:{m:['تقديرًا لجهوده المتميزة وعطائه المثمر في عمله بمسمى مدير قسم تنمية الموارد المالية خلال فترة من تاريخ 22/9/2024 م حتى 22/7/2026 م فإننا نتقدم بخالص الشكر والتقدير لما أظهره من التزام ومهنية عالية أسهمت في إنجاح الأعمال وتحقيق الأهداف المنشودة.',
       'سائلين الله له المزيد من التوفيق والتقدم والإنجاز.'],
-    f:['تقديرًا لجهودها المتميزة وعطائها المثمر في عملها بمسمى مديرة قسم تنمية الموارد المالية خلال فترة من تاريخ 22 / 9 / 2024 م حتى 22 / 7 / 2026 م فإننا نتقدم بخالص الشكر والتقدير لما أظهرته من التزام ومهنية عالية أسهمت في إنجاح الأعمال وتحقيق الأهداف المنشودة.',
+    f:['تقديرًا لجهودها المتميزة وعطائها المثمر في عملها بمسمى مديرة قسم تنمية الموارد المالية خلال فترة من تاريخ 22/9/2024 م حتى 22/7/2026 م فإننا نتقدم بخالص الشكر والتقدير لما أظهرته من التزام ومهنية عالية أسهمت في إنجاح الأعمال وتحقيق الأهداف المنشودة.',
       'سائلين الله لها المزيد من التوفيق والتقدم والإنجاز.']},
    closing:''}
 ];
@@ -6267,8 +6267,8 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#92
   const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.p1&&TC.p1===TC.p2&&TC.p2===TC.p3));$$('#ceCI .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.intro));hexSync()};const BG='assets/cert-bg.jpg';let bg=null,started=false,rows=[];
   /* نصوص الصيغة رجالي/نسائي من نوع الشهادة المختار (CERT_TYPES) */
   let certType=CERT_TYPES[0];const TXT={get m(){return certType.texts.m},get f(){return certType.texts.f}};
-  const DEF={name:134,body:67,lh:1.62};let Z=Object.assign({},DEF),g='m',TX=null;const bw=()=>(TX&&TX.weight())||400;
-  const R=3136,L=722,TOP=1221,LIMIT=2140,PG=0,NGAP=48,FONT='"Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif';
+  const DEF={name:106,body:67,lh:1.62};let Z=Object.assign({},DEF),g='m',TX=null;const bw=()=>(TX&&TX.weight())||400;
+  const R=3136,L=478,TOP=1295,LIMIT=2140,PG=0,NGAP=39,FONT='"Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif';
   function wrap(x,text,w){const words=text.trim().split(/\s+/).filter(Boolean),lines=[];let cur=[];
     words.forEach(wd=>{const t=cur.concat(wd).join(' ');if(cur.length&&x.measureText(t).width>w){lines.push(cur);cur=[wd]}else cur.push(wd)});if(cur.length)lines.push(cur);return lines}
   const al=()=>ZadTextFX.alignState(TX);
