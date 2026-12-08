@@ -111,7 +111,7 @@ const chrome = findChrome();
 const skip = chrome ? false : 'Chrome غير متوفر';
 
 const CASES = [
-  { name: 'قلم القالب المرفوع', hash: '#templates-hub', open: '#tplHubCards .tpl-pen', save: '#tplSave', post: '/api/templates/' + UP.id, file: '#tplNewFile' },
+  { name: 'قلم القالب المرفوع', hash: '#templates-hub', open: '#tplHubCards .tpl-pen', save: '#tplSave', post: '/api/templates/' + UP.id + '/publish', file: '#tplNewFile' },
   { name: 'تعديل شعار', hash: '#logos', open: '.zlb-pen', save: '#zlbSave', post: '/api/logos/' + LOGO.id, file: '#zlbFile' },
   { name: 'تعديل ملف صوتي', hash: '#audio', open: '.aud-pen', save: '#audSave', post: '/api/audio/' + AUD.id, file: '#audFile' }
 ];
