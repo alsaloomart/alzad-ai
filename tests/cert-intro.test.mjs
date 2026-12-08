@@ -110,7 +110,7 @@ test('شهادة الشكر بالتصميم الجديد: نص الصيغتين
   assert.match(t, /'سائلين الله لها المزيد من التوفيق والتقدم والإنجاز\.'/);
   assert.match(t, /closing:''/);
   assert.doesNotMatch(t, /إلتنزام/);
-  assert.match(t, /من تاريخ 22\/9\/2024 م حتى 22\/7\/2026 م/, 'التاريخ بلا مسافات داخله فلا ينقسم بين سطرين');
+  assert.match(t, /من تاريخ 19\/3\/1446 هـ حتى 8\/2\/1448 هـ/, 'التاريخ هجري وبلا مسافات داخله فلا ينقسم بين سطرين');
   const mod = html.slice(html.indexOf('const CERT=(()=>{'), html.indexOf('return{init}})();'));
   assert.match(mod, /const R=3136,L=478,TOP=1295,LIMIT=2140,PG=0,NGAP=39,/);
   assert.match(mod, /const DEF=\{name:106,body:67,lh:1\.62\}/);
