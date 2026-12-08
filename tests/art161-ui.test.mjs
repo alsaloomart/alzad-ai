@@ -196,9 +196,11 @@ test('نافذة قلم القالب المدمج (T-44): تحديث التصم�
   assert.match(html, /id="tplArtFile"/);
   assert.match(html, /id="tplArtRevert"/);
   assert.match(html, /\/artwork\/revert/);
-  assert.match(html, /هل أنت متأكد من رفع النموذج الجديد؟/);
-  assert.match(html, /id="tplArtDelete"[^>]*>حذف النموذج</);
-  assert.match(html, />رفع نموذج جديد</);
+  assert.match(html, /هل أنت متأكد من رفع الملف الجديد؟/);
+  assert.match(html, /id="tplArtDelete"[^>]*>حذف ملف</);
+  assert.match(html, /id="tplArtKeep"/);
+  assert.match(html, /احتفاظ بالملف السابق/);
+  assert.match(html, />رفع ملف جديد</);
   assert.match(html, /\/artwork\/delete/);
 });
 

@@ -280,10 +280,15 @@ export async function handleTemplates(p, method, deps) {
     if (!BUILTIN_IDS.has(id) || !ARTWORK[id]) { json(409, { error: 'no_artwork' }); return true; }
     const row = await store.getTemplateRow(id);
     if (!row || row.archivedAt) { json(404, { error: 'not_found' }); return true; }
-    /* «حذف النموذج»: تُحذف صور التصميم المرفوعة كلها نهائيًا، ويعود القالب لتصميم المنصة حتى يُرفع نموذج جديد */
+    /* «حذف ملف»: يُحذف ملف التصميم المختار (المعتمد إن لم يُحدَّد) نهائيًا، وتبقى الملفات المحفوظة الأخرى */
     if (art[2] === '/delete') {
-      if (typeof store.purgeTemplateFiles !== 'function') { json(503, { error: 'unavailable' }); return true; }
-      const r = await store.purgeTemplateFiles(id, actor);
+      if (typeof store.deleteTemplateDesign !== 'function') { json(503, { error: 'unavailable' }); return true; }
+      let body;
+      try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return true; }
+      const vid = body && body.versionId != null ? Number(body.versionId) : row.versionId;
+      if (!Number.isInteger(vid) || vid < 1) { json(400, { error: 'bad_version' }); return true; }
+      if (body && body.versionId == null && !row.hasFile) { json(200, { ok: true, id, versionId: row.versionId, unchanged: true }); return true; }
+      const r = await store.deleteTemplateDesign(id, vid, actor);
       json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
       return true;
     }
@@ -302,8 +307,9 @@ export async function handleTemplates(p, method, deps) {
       mime: made.mime, byteSize: made.content.length, content: made.content,
       width: made.width, height: made.height, fields: row.fields, actor
     });
-    /* «رفع نموذج جديد» يحل محل السابق: لا يُحفظ النموذج السابق حتى لا يركب تصميم على تصميم */
-    if (r.ok && typeof store.purgeTemplateFiles === 'function') await store.purgeTemplateFiles(id, actor, r.versionId);
+    /* «رفع ملف جديد» يحل محل المعتمد. بلا «احتفاظ بالملف السابق» يُحذف الملف السابق نهائيًا حتى لا يركب تصميم على تصميم */
+    const keepPrev = ((deps.query && deps.query.get('keep')) || deps.header('x-zad-keep')) === '1';
+    if (r.ok && row.hasFile && !keepPrev && typeof store.deleteTemplateDesign === 'function') await store.deleteTemplateDesign(id, row.versionId, actor, r.versionId);
     json(r.ok ? 200 : 409, r);
     return true;
   }

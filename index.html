@@ -2870,7 +2870,7 @@ body.menu-open .hdr{visibility:hidden}
 .tplvh{margin:16px 0 4px;font-size:14px;color:#222}
 .tplbuiltin-up .tplvh{display:flex;align-items:center;gap:6px;margin-top:6px}.tplvh-i{flex:none;color:#928888}
 .tplbuiltin-up .tplimg img{background:#F4F4F4;box-shadow:0 0 0 1px #E5E5E5}
-.tplart-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tplart-acts .tpl-del{color:#B3261E;border-color:#B3261E}.tplart-acts .stup{display:inline-flex;width:auto;margin:0}
+.tplart-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tplart-acts .tpl-del{color:#B3261E;border-color:#B3261E}.tplart-acts label.tpl-keep{display:inline-flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 14px;border-radius:12px;background:#F2F2F2;color:#951A41;font-size:15px;font-weight:600;line-height:1;cursor:pointer;width:auto}.tplart-acts label.tpl-keep svg{flex:none}.tpl-keep input{width:18px;height:18px;accent-color:#951A41;margin:0}.tplvers .tplver-del{flex:none;width:40px;height:40px;border:0;border-radius:10px;background:#F2F2F2;color:#B3261E;cursor:pointer;display:grid;place-content:center}.tplvers .tplver-del:focus-visible{outline:3px solid #E6B022}.tplart-acts .stup{display:inline-flex;width:auto;margin:0}
 body.tpl-open{overflow:hidden}
 .tplcfm,.tplok{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(31,33,32,.4)}
 .tplcfm[hidden],.tplok[hidden]{display:none}
@@ -3076,7 +3076,7 @@ body.tpl-open{overflow:hidden}
 </section>
 <div class="tplbox" id="zlbBox" hidden><div class="tplcard" role="dialog" aria-modal="true" aria-labelledby="zlbTitle"><div class="tplhead"><h3 id="zlbTitle">شعار</h3><button type="button" class="tplclose" id="zlbClose" aria-label="إغلاق" title="إغلاق">×</button></div><div class="tplbody"><p class="sadm-hint" id="zlbHint"></p><p class="zlb-warn" id="zlbWarn" hidden></p><p class="sadm-hint" id="zlbBoxMsg" role="status" aria-live="polite"></p><label for="zlbName">العنوان</label><input id="zlbName" maxlength="120"><fieldset id="zlbVis"><legend>الظهور حسب القسم</legend><label><input type="checkbox" id="zlbVisAll" value="*"> كل الإدارات والموظفين</label><div id="zlbVisBoxes"></div></fieldset></div><div class="tplacts"><label class="stup" id="zlbFileLabel"><input type="file" id="zlbFile" accept="image/svg+xml,image/png,image/jpeg,.svg,.png,.jpg,.jpeg"><span class="sadm-btn" id="zlbFileText">اختر الملف: SVG أو PNG أو JPG حتى 10MB</span></label><button type="button" class="sadm-btn" id="zlbSave">حفظ</button><button type="button" class="sadm-btn danger" id="zlbArchive">أرشفة</button></div></div></div>
 <section class="view wrap" id="v-upload-tpl" hidden><div class="tplstage" id="uploadTplStage"><img id="uploadTplImg" alt=""><div id="uploadTplFields"></div></div></section>
-<div class="tplbox" id="tplBox" hidden><div class="tplcard" role="dialog" aria-modal="true" aria-labelledby="tplTitle"><div class="tplhead"><h3 id="tplTitle">القالب</h3><button type="button" class="tplclose" id="tplClose" aria-label="إغلاق" title="إغلاق">×</button></div><div class="tplbody"><p class="sadm-hint" id="tplStatus"></p><p class="sadm-hint" id="tplMsg" role="status" aria-live="polite"></p><div id="tplNameWrap"><label for="tplName">العنوان</label><input id="tplName" maxlength="120"></div><div class="tplimg" id="tplPreviewWrap" hidden><img id="tplPreview" alt="صورة القالب الحالية"></div><div class="tplbuiltin-up" id="tplBuiltinUp" hidden><h4 class="tplvh"><svg class="tplvh-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-4.8-4.8L6.5 19.5"/></svg><span>تصميم القالب</span></h4><div class="tplimg"><img id="tplArtImg" alt="تصميم القالب الحالي"></div><p class="sadm-hint" id="tplArtHint"></p><div class="tplart-acts"><button type="button" class="sadm-btn alt tpl-del" id="tplArtDelete" hidden>حذف النموذج</button><label class="stup" id="tplArtLabel"><input type="file" id="tplArtFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn alt">رفع نموذج جديد</span></label><button type="button" class="sadm-btn alt" id="tplArtRevert" hidden>الرجوع للتصميم الأصلي</button></div></div><fieldset id="tplVis"><legend>الظهور حسب القسم</legend><label><input type="checkbox" id="tplVisAll" value="*"> كل الموظفين</label><div id="tplVisBoxes"></div></fieldset><div id="tplVersWrap" hidden><h4 class="tplvh">الإصدارات</h4><ul class="tplvers" id="tplVers"></ul></div></div><div class="tplacts"><label class="stup" id="tplUploadLabel"><input type="file" id="tplFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع صورة القالب PNG أو JPG أو WebP (حتى 5MB)</span></label><label class="stup" id="tplNewLabel" hidden><input type="file" id="tplNewFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn alt">تعديل</span></label><button type="button" class="sadm-btn" id="tplSave">حفظ</button><button type="button" class="sadm-btn alt" id="tplPublish" hidden>نشر</button><button type="button" class="sadm-btn alt" id="tplDraft" hidden>مسودة</button><button type="button" class="sadm-btn danger" id="tplArchive" hidden>أرشفة</button></div></div>
+<div class="tplbox" id="tplBox" hidden><div class="tplcard" role="dialog" aria-modal="true" aria-labelledby="tplTitle"><div class="tplhead"><h3 id="tplTitle">القالب</h3><button type="button" class="tplclose" id="tplClose" aria-label="إغلاق" title="إغلاق">×</button></div><div class="tplbody"><p class="sadm-hint" id="tplStatus"></p><p class="sadm-hint" id="tplMsg" role="status" aria-live="polite"></p><div id="tplNameWrap"><label for="tplName">العنوان</label><input id="tplName" maxlength="120"></div><div class="tplimg" id="tplPreviewWrap" hidden><img id="tplPreview" alt="صورة القالب الحالية"></div><div class="tplbuiltin-up" id="tplBuiltinUp" hidden><h4 class="tplvh"><svg class="tplvh-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-4.8-4.8L6.5 19.5"/></svg><span>تصميم القالب</span></h4><div class="tplimg"><img id="tplArtImg" alt="تصميم القالب الحالي"></div><p class="sadm-hint" id="tplArtHint"></p><div class="tplart-acts"><button type="button" class="sadm-btn alt tpl-del" id="tplArtDelete" hidden>حذف ملف</button><label class="stup" id="tplArtLabel"><input type="file" id="tplArtFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn alt">رفع ملف جديد</span></label><label class="tpl-keep" id="tplArtKeepWrap" hidden><input type="checkbox" id="tplArtKeep"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10a1 1 0 0 1 1 1V20l-6-3.6L6 20V4.5a1 1 0 0 1 1-1z"/></svg><span>احتفاظ بالملف السابق</span></label><button type="button" class="sadm-btn alt" id="tplArtRevert" hidden>الرجوع للتصميم الأصلي</button></div></div><fieldset id="tplVis"><legend>الظهور حسب القسم</legend><label><input type="checkbox" id="tplVisAll" value="*"> كل الموظفين</label><div id="tplVisBoxes"></div></fieldset><div id="tplVersWrap" hidden><h4 class="tplvh">الإصدارات</h4><ul class="tplvers" id="tplVers"></ul></div></div><div class="tplacts"><label class="stup" id="tplUploadLabel"><input type="file" id="tplFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn">رفع صورة القالب PNG أو JPG أو WebP (حتى 5MB)</span></label><label class="stup" id="tplNewLabel" hidden><input type="file" id="tplNewFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"><span class="sadm-btn alt">تعديل</span></label><button type="button" class="sadm-btn" id="tplSave">حفظ</button><button type="button" class="sadm-btn alt" id="tplPublish" hidden>نشر</button><button type="button" class="sadm-btn alt" id="tplDraft" hidden>مسودة</button><button type="button" class="sadm-btn danger" id="tplArchive" hidden>أرشفة</button></div></div>
 <div class="tplcfm" id="tplCfm" hidden role="dialog" aria-modal="true" aria-labelledby="tplCfmQ"><div class="tplcfm-card"><p id="tplCfmQ">هل أنت متأكد من نشر هذا القالب؟</p><p class="tplcfm-hint" id="tplCfmHint">سيظهر القالب للموظفين في الأقسام المحددة.</p><div class="tplcfm-acts"><button type="button" class="sadm-btn" id="tplCfmYes">نعم، انشر</button><button type="button" class="sadm-btn alt" id="tplCfmNo">إلغاء</button></div></div></div>
 <div class="tplok" id="tplOk" hidden role="status" aria-live="polite"><div class="tplok-card"><svg class="tplok-mark" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none"/><path d="M15 27l7.5 7.5L37 18" fill="none"/></svg><p id="tplOkMsg">تم نشر القالب</p></div></div>
 </div>
@@ -12731,12 +12731,13 @@ window.ZadTemplates = (() => {
     const dt = (v) => v.createdAt ? new Date(v.createdAt).toLocaleDateString('ar-SA-u-ca-gregory') : '';
     $('tplVers').innerHTML = vers.map((v, i) => {
       const thumb = v.hasFile ? '/api/templates/' + encodeURIComponent(d.id) + '/versions/' + encodeURIComponent(v.id) + '/file' : (art ? ZadArtwork.DEF[d.id] : '');
-      const name = v.hasFile ? 'تصميم ' + vers.slice(i).filter((x) => x.hasFile).length : (art ? 'التصميم الأصلي' : (v.title || ''));
+      const name = v.hasFile ? (art ? 'ملف ' : 'تصميم ') + vers.slice(i).filter((x) => x.hasFile).length : (art ? 'تصميم المنصة الأساسي' : (v.title || ''));
       return '<li><label class="tplver' + (pick ? '' : ' off') + '"><input type="radio" name="tplVer" value="' + esc(v.id) + '"' + (v.current ? ' checked' : '') + (pick ? '' : ' disabled') + ' aria-label="' + esc('اعتماد ' + name) + '">' +
         (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy">' : '') +
-        '<span><b>' + esc(name) + '</b>' + (v.current ? '<span class="cur">المعتمد الآن</span>' : '') + '</span></label><small>' + esc(dt(v)) + (v.byteSize ? ' · ' + esc(Math.max(1, Math.round(v.byteSize / 1024))) + 'KB' : '') + '</small></li>';
+        '<span><b>' + esc(name) + '</b>' + (v.current ? '<span class="cur">المعتمد الآن</span>' : '') + '</span></label>' + (pick && art && v.hasFile ? '<button type="button" class="tplver-del" data-vid="' + esc(v.id) + '" aria-label="' + esc('حذف ' + name) + '" title="حذف الملف"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.5h6V7"/></svg></button>' : '') + '<small>' + esc(dt(v)) + (v.byteSize ? ' · ' + esc(Math.max(1, Math.round(v.byteSize / 1024))) + 'KB' : '') + '</small></li>';
     }).join('');
-    $('tplVersWrap').hidden = isNew || vers.length < 2 || (isBuiltin && art);
+    $('tplVersWrap').hidden = isNew || vers.length < 2;
+    const vh = $('tplVersWrap').querySelector('.tplvh'); if (vh) vh.textContent = (isBuiltin && art) ? 'الملفات المحفوظة' : 'الإصدارات';
   };
   /* التصميم المختار في قائمة الإصدارات إن اختلف عن المعتمد الآن */
   const pickedVer = () => {
@@ -12755,7 +12756,8 @@ window.ZadTemplates = (() => {
     /* «حذف النموذج» ثم «رفع نموذج جديد»: لا يُحفظ النموذج السابق حتى لا يركب تصميم على تصميم */
     $('tplArtRevert').hidden = true;
     $('tplArtDelete').hidden = !canArt || !has;
-    $('tplArtHint').textContent = (has ? 'الحالي: نموذج مرفوع. ' : 'الحالي: تصميم المنصة الأساسي. ') + (canArt ? 'ارفع الخلفية فقط بلا نصوص (المقدمة والاسم والفقرة تكتبها المنصة)، بمقاس ' + z[0] + '×' + z[1] + ' أو بالنسبة نفسها. النموذج الجديد يحل محل السابق ويُحذف السابق نهائيًا، والأيقونات وتعديل النصوص تبقى كما هي.' : 'رفع النموذج وحذفه لمدير المنصة فقط.');
+    $('tplArtKeepWrap').hidden = !canArt || !has; $('tplArtKeep').checked = false;
+    $('tplArtHint').textContent = (has ? 'الحالي: ملف مرفوع. ' : 'الحالي: تصميم المنصة الأساسي. ') + (canArt ? 'ارفع الخلفية فقط بلا نصوص (المقدمة والاسم والفقرة تكتبها المنصة)، بمقاس ' + z[0] + '×' + z[1] + ' أو بالنسبة نفسها. الملف الجديد يحل محل الحالي، ويُحذف الحالي إلا إن اخترت «احتفاظ بالملف السابق» فيبقى في قائمة الملفات تختاره متى شئت. الأيقونات وتعديل النصوص تبقى كما هي.' : 'رفع النموذج وحذفه لمدير المنصة فقط.');
   };
   const visOf = () => {
     if ($('tplVisAll').checked) return '*';
@@ -12769,9 +12771,9 @@ window.ZadTemplates = (() => {
   const errAr = (e) => { const m = String((e && e.message) || ''); return ({ bad_title: 'أدخل عنوانًا صالحًا للقالب.', bad_visibility: 'اختر الظهور حسب القسم.', bad_status: 'تعذّر تحديث حالة القالب.', bad_body: 'تعذّر إرسال الطلب.', forbidden: 'ليست لديك صلاحية تنفيذ هذا الإجراء.', unauthenticated: 'سجّل الدخول ثم حاول مرة أخرى.', not_found: 'لم يُعثر على هذا القالب.', builtin: 'لا يمكن تنفيذ هذا الإجراء على قالب مدمج.', bad_size: 'مقاس التصميم لا يطابق هذا القالب.', bad_version: 'اختر تصميمًا من القائمة.', no_artwork: 'تصميم هذا القالب مرسوم بالكود فلا يُستبدل بصورة.', })[m] || (m && !/^[a-z_]+$/.test(m) ? m : 'تعذّر الحفظ. حاول مرة أخرى.'); };
   const showCfm = (kind) => {
     const pub = kind === 'pub';
-    $('tplCfmQ').textContent = kind === 'del' ? 'هل أنت متأكد من حذف النموذج نهائيًا؟' : kind === 'ver' ? 'هل أنت متأكد من اعتماد التصميم المختار؟' : kind === 'art' ? 'هل أنت متأكد من رفع النموذج الجديد؟' : kind === 'revert' ? 'هل أنت متأكد من الرجوع للتصميم الأصلي؟' : pub ? 'هل أنت متأكد من نشر هذا القالب؟' : 'هل أنت متأكد من حفظ ظهور هذا القالب؟';
-    $('tplCfmHint').textContent = kind === 'del' ? 'تُحذف صورة النموذج وكل نسخه السابقة حذفًا نهائيًا، ويظهر تصميم المنصة الأساسي حتى ترفع نموذجًا جديدًا. الأيقونات وتعديل النصوص تبقى كما هي.' : kind === 'art' ? 'يحل النموذج الجديد محل السابق لكل الموظفين، ويُحذف السابق نهائيًا. الأيقونات وتعديل النصوص تبقى كما هي.' : kind === 'ver' ? 'يصبح هذا التصميم هو المعتمد لكل الموظفين، وتبقى بقية التصاميم في القائمة.' : kind === 'art' ? 'يُستبدل التصميم في مكانه لكل الموظفين وتبقى الخيارات كما هي، ويمكن الرجوع للتصميم الأصلي.' : kind === 'revert' ? 'يعود القالب لتصميم المنصة الأصلي وتبقى الخيارات كما هي.' : visOf() === '*' ? 'سيظهر القالب لجميع الموظفين.' : 'سيظهر القالب للموظفين في الأقسام المحددة.';
-    $('tplCfmYes').textContent = kind === 'del' ? 'نعم، احذف' : kind === 'ver' ? 'نعم، اعتمد' : kind === 'art' ? 'نعم، ارفع' : kind === 'revert' ? 'نعم، ارجع' : pub ? 'نعم، انشر' : 'نعم، احفظ';
+    $('tplCfmQ').textContent = kind === 'del' || kind === 'delv' ? 'هل أنت متأكد من حذف الملف نهائيًا؟' : kind === 'ver' ? 'هل أنت متأكد من اعتماد التصميم المختار؟' : kind === 'art' ? 'هل أنت متأكد من رفع الملف الجديد؟' : kind === 'revert' ? 'هل أنت متأكد من الرجوع للتصميم الأصلي؟' : pub ? 'هل أنت متأكد من نشر هذا القالب؟' : 'هل أنت متأكد من حفظ ظهور هذا القالب؟';
+    $('tplCfmHint').textContent = kind === 'del' ? 'يُحذف الملف المعتمد حذفًا نهائيًا، ويظهر تصميم المنصة الأساسي حتى تختار ملفًا محفوظًا أو ترفع ملفًا جديدًا. الأيقونات وتعديل النصوص تبقى كما هي.' : kind === 'delv' ? 'يُحذف هذا الملف من قائمة الملفات المحفوظة حذفًا نهائيًا.' : kind === 'art' ? ($('tplArtKeep').checked ? 'يحل الملف الجديد محل الحالي لكل الموظفين، ويبقى الحالي محفوظًا في قائمة الملفات.' : 'يحل الملف الجديد محل الحالي لكل الموظفين، ويُحذف الحالي نهائيًا. لإبقائه اختر «احتفاظ بالملف السابق».') : kind === 'ver' ? 'يصبح هذا التصميم هو المعتمد لكل الموظفين، وتبقى بقية التصاميم في القائمة.' : kind === 'art' ? 'يُستبدل التصميم في مكانه لكل الموظفين وتبقى الخيارات كما هي، ويمكن الرجوع للتصميم الأصلي.' : kind === 'revert' ? 'يعود القالب لتصميم المنصة الأصلي وتبقى الخيارات كما هي.' : visOf() === '*' ? 'سيظهر القالب لجميع الموظفين.' : 'سيظهر القالب للموظفين في الأقسام المحددة.';
+    $('tplCfmYes').textContent = kind === 'del' || kind === 'delv' ? 'نعم، احذف' : kind === 'ver' ? 'نعم، اعتمد' : kind === 'art' ? 'نعم، ارفع' : kind === 'revert' ? 'نعم، ارجع' : pub ? 'نعم، انشر' : 'نعم، احفظ';
     $('tplCfm').dataset.kind = kind;
     hideOk(); $('tplCfm').hidden = false; $('tplCfmYes').focus();
   };
@@ -12824,7 +12826,7 @@ window.ZadTemplates = (() => {
       dropArt(); pendingArt = f;
       const im = $('tplArtImg'); im._u = u; im.src = u;
       $('tplMsg').textContent = '';
-      $('tplArtHint').textContent = 'النموذج الجديد جاهز للمعاينة. اضغط «حفظ» ثم أكّد، فيحل محل السابق ويُحذف السابق نهائيًا.';
+      $('tplArtHint').textContent = 'الملف الجديد جاهز للمعاينة. اضغط «حفظ» ثم أكّد. اختر «احتفاظ بالملف السابق» إن أردت إبقاء الحالي في القائمة.';
     });
     /* اختيار تصميم من القائمة يعرضه في المعاينة قبل الحفظ */
     $('tplVers').addEventListener('change', (e) => {
@@ -12836,6 +12838,7 @@ window.ZadTemplates = (() => {
       $('tplMsg').textContent = '';
     });
     $('tplArtDelete').addEventListener('click', () => { if (!canArt || !current || !current.id) return; $('tplMsg').textContent = ''; showCfm('del'); });
+    $('tplVers').addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.tplver-del'); if (!b || !canArt) return; e.preventDefault(); $('tplMsg').textContent = ''; showCfm('delv'); $('tplCfm').dataset.vid = b.dataset.vid; });
     $('tplArtRevert').addEventListener('click', () => { if (!canArt || !current || !current.id) return; $('tplMsg').textContent = ''; showCfm('revert'); });
     $('tplVisAll').addEventListener('change', () => { if ($('tplVisAll').checked) document.querySelectorAll('#tplVisBoxes input').forEach((i) => { i.checked = false; }); });
     $('tplVisBoxes').addEventListener('change', () => { if (document.querySelector('#tplVisBoxes input:checked')) $('tplVisAll').checked = false; });
@@ -12858,10 +12861,11 @@ window.ZadTemplates = (() => {
       const visibility = visOf();
       const title = $('tplName').value;
       try {
-        if ($('tplCfm').dataset.kind === 'del') {
-          await call('/api/templates/' + encodeURIComponent(editing) + '/artwork/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-          await showOk('تم حذف النموذج');
-          closeBox(); await load(); return;
+        if ($('tplCfm').dataset.kind === 'del' || $('tplCfm').dataset.kind === 'delv') {
+          const one = $('tplCfm').dataset.kind === 'delv' ? Number($('tplCfm').dataset.vid) : null;
+          await call('/api/templates/' + encodeURIComponent(editing) + '/artwork/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(one ? { versionId: one } : {}) });
+          await showOk('تم حذف الملف');
+          await load(); hideOk(); await openId(editing); return;
         }
         if ($('tplCfm').dataset.kind === 'revert') {
           await call('/api/templates/' + encodeURIComponent(editing) + '/artwork/revert', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
@@ -12882,11 +12886,11 @@ window.ZadTemplates = (() => {
           closeBox(); await load(); location.hash = '#' + r.id;
         } else if (current.kind === 'builtin') {
           const f = pendingArt, pv = f ? null : pickedVer();
-          if (f) await call('/api/templates/' + encodeURIComponent(editing) + '/artwork', { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f });
+          if (f) await call('/api/templates/' + encodeURIComponent(editing) + '/artwork' + ($('tplArtKeep').checked ? '?keep=1' : ''), { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f });
           else if (pv) await call('/api/templates/' + encodeURIComponent(editing) + '/activate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ versionId: pv.id }) });
           /* لا إصدار جديد إن لم يتغير العنوان ولا الظهور (كانت كل «حفظ» تضيف سطرًا مكررًا للقائمة) */
           if (metaChanged(title, visibility)) await call('/api/templates/' + encodeURIComponent(editing), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title, visibility }) });
-          await showOk(f ? 'تم رفع النموذج الجديد' : pv ? 'تم اعتماد التصميم' : 'تم حفظ الظهور');
+          await showOk(f ? 'تم رفع الملف الجديد' : pv ? 'تم اعتماد التصميم' : 'تم حفظ الظهور');
           closeBox(); await load();
         } else {
           const id = editing, pv = pickedVer();
