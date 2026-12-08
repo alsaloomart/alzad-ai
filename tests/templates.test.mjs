@@ -229,3 +229,13 @@ test('T-44: تصميم القالب المدمج يُستبدل في مكانه 
   assert.equal(after.obj.templates.find((x) => x.id === 'newborn').render.artwork, undefined);
   assert.ok(store.versions.filter((v) => v.templateId === 'newborn').length >= 4, 'الإصدارات تُضاف ولا تُحذف');
 });
+
+test('«الزاد في شهر» أُزيل من الواجهة والسجل، وصفه في القاعدة مؤرشف بالترحيل 014', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /#monthly|v-monthly|assets\/monthly/);
+  assert.ok(!BUILTINS.some((b) => b.id === 'monthly'));
+  const sql = readFileSync(new URL('../db/migrations/014_archive_monthly_template.sql', import.meta.url), 'utf8');
+  assert.match(sql, /SET archived_at = now\(\)/);
+  assert.doesNotMatch(sql, /DELETE|DROP/i);
+});
