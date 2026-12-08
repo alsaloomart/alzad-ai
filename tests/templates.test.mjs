@@ -61,6 +61,18 @@ function mem() {
       if (!src || !t) return { ok: false, error: 'not_found' };
       return store.addTemplateVersion({ templateId: id, title: src.title, visibility: src.visibility, mime: src.mime, byteSize: src.byteSize, content: src.content, actor });
     },
+    async getTemplateVersionFile(templateId, versionId) {
+      const v = versions.find((x) => x.id === versionId && x.templateId === templateId && x.content);
+      return v ? { mime: v.mime, content: v.content } : null;
+    },
+    async activateTemplateVersion(id, versionId, actor) {
+      const t = templates.find((x) => x.id === id && !x.archivedAt);
+      const v = versions.find((x) => x.id === versionId && x.templateId === id);
+      if (!t || !v) return { ok: false, error: 'not_found' };
+      Object.assign(t, { versionId, hasFile: !!v.content, fields: v.fields || [], width: v.width, height: v.height });
+      audit.push({ action: 'template.activate', target: id, actor });
+      return { ok: true, id, versionId };
+    },
     async archiveTemplate(id, actor) {
       const t = templates.find((x) => x.id === id);
       if (!t) return { ok: false, error: 'not_found' };
@@ -228,4 +240,67 @@ test('T-44: تصميم القالب المدمج يُستبدل في مكانه 
   const after = await call(store, '/api/templates', 'GET', { staff: admin });
   assert.equal(after.obj.templates.find((x) => x.id === 'newborn').render.artwork, undefined);
   assert.ok(store.versions.filter((v) => v.templateId === 'newborn').length >= 4, 'الإصدارات تُضاف ولا تُحذف');
+});
+
+/* اختيار التصميم المعتمد من قائمة «الإصدارات» بمربع الصح ثم حفظ، بدل إنشاء قالب جديد لكل تصميم */
+test('اعتماد تصميم سابق: المدمج لمدير المنصة فقط، والمرفوع لمن يملك التعديل، ولا يُنشأ إصدار جديد', async () => {
+  const sharp = (await import('sharp')).default;
+  const store = mem();
+  const admin = { ...media, role: 'admin' };
+  const a1 = await sharp({ create: { width: 3508, height: 2480, channels: 3, background: '#ff0000' } }).png().toBuffer();
+  const a2 = await sharp({ create: { width: 3508, height: 2480, channels: 3, background: '#00ff00' } }).png().toBuffer();
+  const first = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: a1, type: 'image/png' });
+  const second = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: a2, type: 'image/png' });
+  assert.equal(first.status, 200); assert.equal(second.status, 200);
+  const n = store.versions.length;
+  assert.equal((await call(store, '/api/templates/cert/activate', 'POST', { staff: media, json: { versionId: first.obj.versionId } })).status, 403);
+  assert.equal((await call(store, '/api/templates/cert/activate', 'POST', { staff: deptStaff, json: { versionId: first.obj.versionId } })).status, 403);
+  assert.equal((await call(store, '/api/templates/cert/activate', 'POST', { staff: admin, json: { versionId: 'x' } })).status, 400);
+  const other = store.versions.find((v) => v.templateId === 'condo').id;
+  assert.equal((await call(store, '/api/templates/cert/activate', 'POST', { staff: admin, json: { versionId: other } })).status, 404, 'إصدار قالب آخر مرفوض');
+  assert.equal((await call(store, '/api/templates/wa-dp/activate', 'POST', { staff: admin, json: { versionId: 1 } })).status, 409);
+  const ok = await call(store, '/api/templates/cert/activate', 'POST', { staff: admin, json: { versionId: first.obj.versionId } });
+  assert.equal(ok.status, 200);
+  assert.equal(store.versions.length, n, 'الاعتماد لا يضيف إصدارًا');
+  const list = await call(store, '/api/templates', 'GET', { staff: admin });
+  assert.match(list.obj.templates.find((x) => x.id === 'cert').render.artwork, new RegExp('v=' + first.obj.versionId + '$'));
+  const file = await call(store, '/api/templates/cert/file', 'GET', { staff: admin });
+  assert.equal(file.body.length, (await call(store, '/api/templates/cert/versions/' + first.obj.versionId + '/file', 'GET', { staff: admin })).body.length);
+  assert.equal((await call(store, '/api/templates/cert/versions/' + first.obj.versionId + '/file', 'GET', { staff: { role: 'staff', isActive: true, departments: ['sec-hr'] } })).status, 403, 'معاينة الإصدارات للمحررين فقط');
+  assert.equal((await call(store, '/api/templates/cert/versions/' + other + '/file', 'GET', { staff: admin })).status, 404);
+  const up = await call(store, '/api/templates', 'POST', { staff: media, raw: png, type: 'image/png', query: new URLSearchParams({ title: 'شهادة', visibility: '["sec-hr"]' }) });
+  await call(store, `/api/templates/${up.obj.id}/file`, 'POST', { staff: media, raw: png, type: 'image/png' });
+  assert.equal(up.status, 200, JSON.stringify(up.obj));
+  const back = await call(store, `/api/templates/${up.obj.id}/activate`, 'POST', { staff: media, json: { versionId: up.obj.versionId } });
+  assert.equal(back.status, 200);
+  assert.equal(store.templates.find((x) => x.id === up.obj.id).versionId, up.obj.versionId);
+});
+
+test('قاعدة البيانات: قائمة التصاميم بلا تكرار، والاعتماد يغيّر المؤشر فقط', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const pool = createPool({ databaseUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await migrate(pool);
+    const store = createStore(pool);
+    const id = 'up-' + Date.now().toString(16).padStart(16, '0').slice(-16);
+    const png2 = Buffer.concat([png, Buffer.from([0])]);
+    const a = await store.createUploadTemplate({ id, title: 'تصميم', visibility: '*', mime: 'image/png', byteSize: png.length, content: png });
+    await store.addTemplateVersion({ templateId: id, title: 'تصميم', visibility: ['sec-hr'] });
+    const b = await store.addTemplateVersion({ templateId: id, title: 'تصميم', visibility: ['sec-hr'], mime: 'image/png', byteSize: png2.length, content: png2 });
+    const list = await store.listTemplateVersions(id);
+    assert.equal(list.length, 2, 'تغيير الظهور وحده لا يظهر تصميمًا مكررًا');
+    assert.equal(list.find((v) => v.current).id, b.versionId);
+    const count = async () => (await pool.query('SELECT count(*)::int AS n FROM art_template_versions WHERE template_id = $1', [id])).rows[0].n;
+    const before = await count();
+    const r = await store.activateTemplateVersion(id, a.versionId, null);
+    assert.equal(r.ok, true);
+    assert.equal(await count(), before);
+    const row = await store.getTemplateRow(id);
+    assert.equal(row.versionId, a.versionId);
+    assert.deepEqual(row.visibility, ['sec-hr'], 'الظهور يبقى كما هو');
+    assert.equal((await store.getTemplateVersionFile(id, a.versionId)).content.length, png.length);
+    assert.equal(await store.getTemplateVersionFile('cert', a.versionId), null);
+    assert.equal((await store.activateTemplateVersion('cert', a.versionId, null)).error, 'not_found');
+    const audit = await pool.query(`SELECT count(*)::int AS n FROM art_audit_events WHERE action = 'template.activate' AND target = $1`, [id]);
+    assert.equal(audit.rows[0].n, 1);
+  } finally { await pool.end(); }
 });
