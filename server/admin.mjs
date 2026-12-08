@@ -14,7 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /* القوالب والأدوات التي يحدد مدير المنصة من يراها. المعرّفات نفسها في الواجهة (data-v). */
 export const VIS_TOOLS = [
-  'cert', 'condo', 'welcome-back', 'newborn', 'prof-cert', 'endcard', 'qr', 'wa-dp', 'monthly',
+  'cert', 'condo', 'welcome-back', 'newborn', 'prof-cert', 'endcard', 'qr', 'wa-dp',
   'about', 'lguide', 'colors', 'font', 'logo', 'icons', 'lgm', 'motion', 'mlib', 'counter', 'pptx', 'prompt',
   'audio', 'logos'
 ];
