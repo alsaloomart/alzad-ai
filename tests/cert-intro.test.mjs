@@ -85,6 +85,9 @@ test('المقدمة تُرسم قبل الاسم، وإن خلت بقي موض�
   assert.equal(empty.name, TOP + Z.name * 0.62);
   const two = certStackYs({ intro: 'سطر طويل', name: 'فهد', introLines: 2 }, Z, TOP);
   assert.ok(two.name > withIntro.name);
+  const gapped = certStackYs({ intro: certIntroDefault, name: 'فهد', introLines: 1 }, Z, TOP, 48);
+  assert.equal(gapped.name - withIntro.name, 48, 'فراغ إضافي بين المقدمة والاسم في تصميم الشهادة الجديد');
+  assert.equal(gapped.intro, withIntro.intro);
   /* التصدير والمعاينة يمرّان على formData/dataOf مع المقدمة */
   const mod = html.slice(html.indexOf('const CERT=(()=>{'), html.indexOf('return{init}})();') + 20);
   assert.match(mod, /formData=\(\)=>\(\{intro:\$\('#ceIntro'\)\.value/);
@@ -97,4 +100,19 @@ test('لقب مثل «أ/» يبقى داخل حقل الاسم كما هو، ب
   const cert = html.slice(html.indexOf('id="v-cert"'), html.indexOf('id="v-condo"'));
   assert.doesNotMatch(cert, /id="ceTitle"|id="cePrefix"|اللقب/);
   assert.match(cert, /id="ceName" value="أ\.فهد بن صالح السلوم"/);
+});
+
+test('شهادة الشكر بالتصميم الجديد: نص الصيغتين والدعاء بلا خاتمة، والهوامش والأحجام', () => {
+  const t = html.slice(html.indexOf("const CERT_TYPES=["), html.indexOf("window.CERT_TYPES=CERT_TYPES;"));
+  assert.match(t, /تقديرًا لجهوده المتميزة وعطائه المثمر في عمله بمسمى/);
+  assert.match(t, /تقديرًا لجهودها المتميزة وعطائها المثمر في عملها بمسمى/);
+  assert.match(t, /'سائلين الله له المزيد من التوفيق والتقدم والإنجاز\.'/);
+  assert.match(t, /'سائلين الله لها المزيد من التوفيق والتقدم والإنجاز\.'/);
+  assert.match(t, /closing:''/);
+  assert.doesNotMatch(t, /إلتنزام/);
+  assert.match(t, /من تاريخ 22\/9\/2024 م حتى 22\/7\/2026 م/, 'التاريخ بلا مسافات داخله فلا ينقسم بين سطرين');
+  const mod = html.slice(html.indexOf('const CERT=(()=>{'), html.indexOf('return{init}})();'));
+  assert.match(mod, /const R=3136,L=478,TOP=1295,LIMIT=2140,PG=0,NGAP=39,/);
+  assert.match(mod, /const DEF=\{name:106,body:67,lh:1\.62\}/);
+  assert.match(mod, /FSO0=\{ceIntro:38,/);
 });

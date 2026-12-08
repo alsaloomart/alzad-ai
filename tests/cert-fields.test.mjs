@@ -38,8 +38,8 @@ test('zadHexColor يقبل #RRGGBB فقط ويوحّد الحروف الكبير
   assert.equal(zadHexColor('bad', 'also bad'), null);
 });
 
-test('حدود حجم الخط: خطوة 3 وحد أدنى 36 وأقصى 96', () => {
-  assert.deepEqual(CERT_SZ, { min: 36, max: 96, step: 3 });
+test('حدود حجم الخط: خطوة 3 وحد أدنى 36 وأقصى 120 (مقدمة التصميم الجديد 105)', () => {
+  assert.deepEqual(CERT_SZ, { min: 36, max: 120, step: 3 });
   assert.equal(certSizeStep(72, 3, 36, 96), 75);
   assert.equal(certSizeStep(72, -3, 36, 96), 69);
   assert.equal(certSizeStep(95, 3, 36, 96), 96);
@@ -84,7 +84,7 @@ test('العرض والتصدير (PNG وPDF والجماعي) يمرّون بد
 
 test('إعادة الضبط تعيد أحجام الحقول وألوانها', () => {
   const cert = html.slice(html.indexOf('$(\'#ceReset\').onclick'), html.indexOf('$(\'#ceReset\').onclick') + 400);
-  assert.match(cert, /FSO\[k\]=0/);
+  assert.match(cert, /FSO\[k\]=FSO0\[k\]/, "الإعادة لأحجام التصميم الافتراضية (المقدمة 105)");
   assert.match(cert, /TC\.p1=TC\.p2=TC\.p3='#928888'/);
   assert.match(cert, /tcSync\(\)/);
 });

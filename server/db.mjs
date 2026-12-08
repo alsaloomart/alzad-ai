@@ -425,11 +425,47 @@ export function createStore(pool) {
          WHERE t.id = $1`, [id]);
       return templateRow(r.rows[0]);
     },
+    /** قائمة تصاميم القالب: أحدث إصدار لكل تصميم مختلف (حسب بصمة الصورة)، و«التصميم الأصلي» بلا صورة صف واحد.
+     *  current يعلّم التصميم المعتمد الآن. O(v) حيث v إصدارات القالب. */
     async listTemplateVersions(id) {
       const r = await pool.query(
-        `SELECT id, title, visibility, byte_size, created_at FROM art_template_versions
-         WHERE template_id = $1 ORDER BY id DESC LIMIT 30`, [id]);
-      return r.rows.map((x) => ({ id: Number(x.id), title: x.title, visibility: x.visibility, byteSize: x.byte_size, createdAt: ms(x.created_at) }));
+        `WITH d AS (
+           SELECT DISTINCT ON (coalesce(md5(content), '')) id, title, visibility, byte_size, created_at, width, height,
+                  (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h
+           FROM art_template_versions WHERE template_id = $1
+           ORDER BY coalesce(md5(content), ''), id DESC)
+         SELECT d.*, (d.h = (SELECT coalesce(md5(v.content), '') FROM art_templates t
+                             JOIN art_template_versions v ON v.id = t.current_version_id WHERE t.id = $1)) AS is_current
+         FROM d ORDER BY d.id DESC LIMIT 100`, [id]);
+      return r.rows.map((x) => ({
+        id: Number(x.id), title: x.title, visibility: x.visibility, byteSize: x.byte_size, createdAt: ms(x.created_at),
+        hasFile: !!x.has_file, width: x.width == null ? null : Number(x.width), height: x.height == null ? null : Number(x.height),
+        current: !!x.is_current
+      }));
+    },
+    /** صورة إصدار بعينه من القالب نفسه (للمعاينة في قائمة التصاميم). O(1). */
+    async getTemplateVersionFile(templateId, versionId) {
+      const r = await pool.query('SELECT mime, content FROM art_template_versions WHERE id = $1 AND template_id = $2 AND content IS NOT NULL', [versionId, templateId]);
+      return r.rowCount ? { mime: r.rows[0].mime, content: r.rows[0].content } : null;
+    },
+    /** اعتماد تصميم سابق: يشير القالب لإصدار قائم دون إنشاء صف جديد، ويبقى العنوان والظهور كما هما. O(1). */
+    async activateTemplateVersion(id, versionId, actor = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT archived_at, current_version_id FROM art_templates WHERE id = $1 FOR UPDATE', [id]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const v = await client.query('SELECT id FROM art_template_versions WHERE id = $1 AND template_id = $2', [versionId, id]);
+        if (!v.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const from = cur.rows[0].current_version_id == null ? null : Number(cur.rows[0].current_version_id);
+        await client.query('UPDATE art_templates SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, versionId]);
+        await writeAudit(client, actor, 'template.activate', id, { from, versionId });
+        await client.query('COMMIT');
+        return { ok: true, id, versionId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
     },
     async getTemplateFile(versionId) {
       const r = await pool.query('SELECT mime, content FROM art_template_versions WHERE id = $1 AND content IS NOT NULL', [versionId]);
