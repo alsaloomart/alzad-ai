@@ -425,23 +425,35 @@ export function createStore(pool) {
          WHERE t.id = $1`, [id]);
       return templateRow(r.rows[0]);
     },
-    /** قائمة تصاميم القالب: أحدث إصدار لكل تصميم مختلف (حسب بصمة الصورة)، و«التصميم الأصلي» بلا صورة صف واحد.
-     *  current يعلّم التصميم المعتمد الآن. O(v) حيث v إصدارات القالب. */
-    async listTemplateVersions(id) {
-      const r = await pool.query(
-        `WITH d AS (
-           SELECT DISTINCT ON (coalesce(md5(content), '')) id, title, visibility, byte_size, created_at, width, height,
-                  (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h
-           FROM art_template_versions WHERE template_id = $1
-           ORDER BY coalesce(md5(content), ''), id DESC)
-         SELECT d.*, (d.h = (SELECT coalesce(md5(v.content), '') FROM art_templates t
-                             JOIN art_template_versions v ON v.id = t.current_version_id WHERE t.id = $1)) AS is_current
-         FROM d ORDER BY d.id DESC LIMIT 100`, [id]);
-      return r.rows.map((x) => ({
+    mapVersRows(rows, templateId) {
+      return rows.map((x) => ({
         id: Number(x.id), title: x.title, visibility: x.visibility, byteSize: x.byte_size, createdAt: ms(x.created_at),
         hasFile: !!x.has_file, width: x.width == null ? null : Number(x.width), height: x.height == null ? null : Number(x.height),
         current: !!x.is_current
       }));
+    },
+    /** قائمة تصاميم القالب: أحدث إصدار لكل تصميم مختلف (حسب بصمة الصورة)، و«التصميم الأصلي» بلا صورة صف واحد.
+     *  current يعلّم التصميم المعتمد الآن. المؤرشف في archivedVersions. الزمن O(v) والمكان O(k) حيث k حد القائمة. */
+    async listTemplateVersions(id) {
+      const curH = `(SELECT coalesce(md5(v.content), '') FROM art_templates t
+                      JOIN art_template_versions v ON v.id = t.current_version_id WHERE t.id = $1)`;
+      const base = `WITH d AS (
+           SELECT DISTINCT ON (coalesce(md5(content), '')) id, title, visibility, byte_size, created_at, width, height,
+                  (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h
+           FROM art_template_versions WHERE template_id = $1 AND archived_at IS NULL
+           ORDER BY coalesce(md5(content), ''), id DESC)
+         SELECT d.*, (d.h = ${curH}) AS is_current FROM d ORDER BY d.id DESC LIMIT 100`;
+      const arch = `WITH d AS (
+           SELECT DISTINCT ON (coalesce(md5(content), '')) id, title, visibility, byte_size, created_at, width, height,
+                  (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h
+           FROM art_template_versions WHERE template_id = $1 AND archived_at IS NOT NULL
+           ORDER BY coalesce(md5(content), ''), id DESC)
+         SELECT d.*, false AS is_current FROM d ORDER BY d.id DESC LIMIT 100`;
+      const [r, a] = await Promise.all([
+        pool.query(base, [id]),
+        pool.query(arch, [id])
+      ]);
+      return { versions: this.mapVersRows(r.rows, id), archivedVersions: this.mapVersRows(a.rows, id) };
     },
     /** صورة إصدار بعينه من القالب نفسه (للمعاينة في قائمة التصاميم). O(1). */
     async getTemplateVersionFile(templateId, versionId) {
@@ -455,13 +467,103 @@ export function createStore(pool) {
         await client.query('BEGIN');
         const cur = await client.query('SELECT archived_at, current_version_id FROM art_templates WHERE id = $1 FOR UPDATE', [id]);
         if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
-        const v = await client.query('SELECT id FROM art_template_versions WHERE id = $1 AND template_id = $2', [versionId, id]);
+        const v = await client.query(
+          `SELECT id, coalesce(md5(content), '') AS h FROM art_template_versions WHERE id = $1 AND template_id = $2`,
+          [versionId, id]);
         if (!v.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        if (v.rows[0].h) {
+          const arch = await client.query(
+            `SELECT 1 FROM art_template_versions WHERE template_id = $1 AND coalesce(md5(content), '') = $2 AND archived_at IS NOT NULL LIMIT 1`,
+            [id, v.rows[0].h]);
+          if (arch.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'archived' }; }
+        }
         const from = cur.rows[0].current_version_id == null ? null : Number(cur.rows[0].current_version_id);
         await client.query('UPDATE art_templates SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, versionId]);
         await writeAudit(client, actor, 'template.activate', id, { from, versionId });
         await client.query('COMMIT');
         return { ok: true, id, versionId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    /** أرشفة تصاميم سابقة (علم archived_at لكل صف بنفس بصمة md5)، دون مس البايتات ولا المؤشر. الزمن O(n+v). */
+    async archiveTemplateVersions(id, versionIds, actor = null) {
+      if (!Array.isArray(versionIds) || !versionIds.length) return { ok: false, error: 'bad_body' };
+      if (versionIds.length > 50) return { ok: false, error: 'too_many' };
+      const ids = [...new Set(versionIds.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))];
+      if (!ids.length) return { ok: false, error: 'bad_body' };
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query(
+          `SELECT t.archived_at, coalesce(md5(cv.content), '') AS cur_h
+           FROM art_templates t
+           LEFT JOIN art_template_versions cv ON cv.id = t.current_version_id
+           WHERE t.id = $1 FOR UPDATE OF t`, [id]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const curH = cur.rows[0].cur_h || '';
+        const skipped = [];
+        const hashes = new Set();
+        for (const vid of ids) {
+          const v = await client.query(
+            `SELECT template_id, (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h, archived_at
+             FROM art_template_versions WHERE id = $1`, [vid]);
+          if (!v.rowCount || v.rows[0].template_id !== id) { skipped.push({ id: vid, reason: 'not_found' }); continue; }
+          if (!v.rows[0].has_file) { skipped.push({ id: vid, reason: 'no_file' }); continue; }
+          if (v.rows[0].h && v.rows[0].h === curH) { skipped.push({ id: vid, reason: 'current' }); continue; }
+          if (v.rows[0].archived_at) { skipped.push({ id: vid, reason: 'archived' }); continue; }
+          hashes.add(v.rows[0].h);
+        }
+        if (!hashes.size) {
+          await client.query('COMMIT');
+          return { ok: true, archived: 0, skipped };
+        }
+        await client.query(
+          `UPDATE art_template_versions SET archived_at = now()
+           WHERE template_id = $1 AND archived_at IS NULL AND content IS NOT NULL
+             AND coalesce(md5(content), '') = ANY($2::text[])`,
+          [id, [...hashes]]);
+        await writeAudit(client, actor, 'template.versions_archive', id, { ids, hashes: [...hashes] });
+        await client.query('COMMIT');
+        return { ok: true, archived: hashes.size, skipped };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    /** استرجاع تصاميم مؤرشفة (archived_at = NULL) لكل صف بنفس بصمة md5. الزمن O(n+v). */
+    async restoreTemplateVersions(id, versionIds, actor = null) {
+      if (!Array.isArray(versionIds) || !versionIds.length) return { ok: false, error: 'bad_body' };
+      if (versionIds.length > 50) return { ok: false, error: 'too_many' };
+      const ids = [...new Set(versionIds.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))];
+      if (!ids.length) return { ok: false, error: 'bad_body' };
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT archived_at FROM art_templates WHERE id = $1 FOR UPDATE', [id]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const skipped = [];
+        const hashes = new Set();
+        for (const vid of ids) {
+          const v = await client.query(
+            `SELECT template_id, (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h, archived_at
+             FROM art_template_versions WHERE id = $1`, [vid]);
+          if (!v.rowCount || v.rows[0].template_id !== id) { skipped.push({ id: vid, reason: 'not_found' }); continue; }
+          if (!v.rows[0].has_file || !v.rows[0].archived_at) { skipped.push({ id: vid, reason: 'not_archived' }); continue; }
+          hashes.add(v.rows[0].h);
+        }
+        if (!hashes.size) {
+          await client.query('COMMIT');
+          return { ok: true, restored: 0, skipped };
+        }
+        await client.query(
+          `UPDATE art_template_versions SET archived_at = NULL
+           WHERE template_id = $1 AND archived_at IS NOT NULL AND coalesce(md5(content), '') = ANY($2::text[])`,
+          [id, [...hashes]]);
+        await writeAudit(client, actor, 'template.versions_restore', id, { ids, hashes: [...hashes] });
+        await client.query('COMMIT');
+        return { ok: true, restored: hashes.size, skipped };
       } catch (e) {
         try { await client.query('ROLLBACK'); } catch {}
         throw e;
@@ -569,6 +671,8 @@ export function createStore(pool) {
           [versionId, id]);
         if (!src.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
         const s = src.rows[0];
+        const arch = await client.query('SELECT archived_at FROM art_template_versions WHERE id = $1', [versionId]);
+        if (arch.rowCount && arch.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'archived' }; }
         const ins = await client.query(
           `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, fields, width, height, created_by)
            VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7::jsonb, $8, $9, $10) RETURNING id`,

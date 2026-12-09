@@ -72,8 +72,8 @@ test('القلم في زاوية البطاقة أعلى اليمين', () => {
 test('النافذة العائمة في الوسط بزر إغلاق واضح، وبلا زر استرجاع وبلا «إضافة حقل»', () => {
   assert.match(html, /\.tplbox\{[^}]*align-items:center/);
   assert.match(html, /<div class="tplhead"><h3 id="tplTitle">القالب<\/h3><button type="button" class="tplclose" id="tplClose" aria-label="إغلاق"/);
-  assert.doesNotMatch(html, /استرجاع/);
   assert.doesNotMatch(html, /\/rollback/);
+  assert.doesNotMatch(html, /\/rollbackTemplate/);
   assert.doesNotMatch(html, /tplAddField|إضافة حقل/);
   assert.match(html, /id="tplVers"/, 'قائمة الإصدارات باقية للعرض');
   assert.match(html, /e\.key === 'Escape'/);

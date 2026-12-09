@@ -206,8 +206,13 @@ export async function handleTemplates(p, method, deps) {
   if (one && method === 'GET') {
     const row = await store.getTemplateRow(one[1]);
     if (!row || !templateVisible(row, staff)) { json(404, { error: 'not_found' }); return true; }
-    const versions = canEdit ? await store.listTemplateVersions(row.id) : [];
-    json(200, { ...publicRow(row), versions });
+    let versions = [], archivedVersions = [];
+    if (canEdit && typeof store.listTemplateVersions === 'function') {
+      const listed = await store.listTemplateVersions(row.id);
+      if (Array.isArray(listed)) { versions = listed; }
+      else { versions = listed.versions || []; archivedVersions = listed.archivedVersions || []; }
+    }
+    json(200, { ...publicRow(row), versions, archivedVersions });
     return true;
   }
 
@@ -247,6 +252,39 @@ export async function handleTemplates(p, method, deps) {
 
   /* اعتماد تصميم من قائمة «الإصدارات» (مربع الصح ثم حفظ): يشير القالب لإصدار قائم، فيصل لكل الموظفين.
      المدمج بتصميم صورة لمدير المنصة فقط (مثل تحديث التصميم)، والمرفوع لمن يملك التعديل. */
+  const versionBatchPost = async (id, run) => {
+    if (BUILTIN_IDS.has(id)) {
+      if (!canManageArtwork(staff)) { json(403, { error: 'forbidden' }); return null; }
+      if (!ARTWORK[id]) { json(409, { error: 'no_artwork' }); return null; }
+    } else if (!canEdit) { json(staff ? 403 : 401, { error: staff ? 'forbidden' : 'unauthenticated' }); return null; }
+    if (!deps.sameOrigin) { json(403, { error: 'forbidden' }); return null; }
+    let body;
+    try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return null; }
+    const raw = body && body.versionIds;
+    if (!Array.isArray(raw) || !raw.length) { json(400, { error: 'bad_body' }); return null; }
+    return run(id, raw);
+  };
+
+  const verArch = /^\/api\/templates\/([a-z0-9-]+)\/versions\/archive$/.exec(p);
+  if (verArch) {
+    if (method !== 'POST') { json(405, { error: 'method_not_allowed' }); return true; }
+    if (typeof store.archiveTemplateVersions !== 'function') { json(503, { error: 'unavailable' }); return true; }
+    const r = await versionBatchPost(verArch[1], (id, versionIds) => store.archiveTemplateVersions(id, versionIds, actor));
+    if (!r) return true;
+    json(r.ok ? 200 : r.error === 'not_found' ? 404 : 400, r);
+    return true;
+  }
+
+  const verRest = /^\/api\/templates\/([a-z0-9-]+)\/versions\/restore$/.exec(p);
+  if (verRest) {
+    if (method !== 'POST') { json(405, { error: 'method_not_allowed' }); return true; }
+    if (typeof store.restoreTemplateVersions !== 'function') { json(503, { error: 'unavailable' }); return true; }
+    const r = await versionBatchPost(verRest[1], (id, versionIds) => store.restoreTemplateVersions(id, versionIds, actor));
+    if (!r) return true;
+    json(r.ok ? 200 : r.error === 'not_found' ? 404 : 400, r);
+    return true;
+  }
+
   const act = /^\/api\/templates\/([a-z0-9-]+)\/activate$/.exec(p);
   if (act) {
     const id = act[1];

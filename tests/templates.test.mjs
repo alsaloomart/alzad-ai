@@ -1,6 +1,7 @@
 /** مسارات القوالب بذاكرة، ومسار القاعدة عند TEST_DATABASE_URL. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { handleTemplates, BUILTINS } from '../server/templates.mjs';
 import { createPool, createStore, migrate } from '../server/db.mjs';
 
@@ -17,7 +18,23 @@ function mem() {
     async listTemplateRows() { return templates.map((t) => ({ ...t })); },
     async ensureBuiltinTemplates() {},
     async getTemplateRow(id) { const t = templates.find((x) => x.id === id); return t ? { ...t } : null; },
-    async listTemplateVersions(id) { return versions.filter((v) => v.templateId === id).map((v) => ({ id: v.id, title: v.title, visibility: v.visibility, byteSize: v.byteSize })); },
+    vHash(v) { return v.content ? createHash('md5').update(v.content).digest('hex') : ''; },
+    versListed(id, archived) {
+      const seen = new Set();
+      const rows = [];
+      for (const v of [...versions].reverse().filter((x) => x.templateId === id && !!x.archived === !!archived)) {
+        const h = store.vHash(v);
+        if (seen.has(h)) continue;
+        seen.add(h);
+        const t = store.templates.find((x) => x.id === id);
+        const cur = t && v.id === t.versionId;
+        rows.push({ id: v.id, title: v.title, visibility: v.visibility, byteSize: v.byteSize, hasFile: !!v.content, current: !!cur, createdAt: null });
+      }
+      return rows;
+    },
+    async listTemplateVersions(id) {
+      return { versions: this.versListed(id, false), archivedVersions: this.versListed(id, true) };
+    },
     async getTemplateFile(versionId) {
       const v = versions.find((x) => x.id === versionId && x.content);
       return v ? { mime: v.mime, content: v.content } : null;
@@ -69,9 +86,52 @@ function mem() {
       const t = templates.find((x) => x.id === id && !x.archivedAt);
       const v = versions.find((x) => x.id === versionId && x.templateId === id);
       if (!t || !v) return { ok: false, error: 'not_found' };
+      const h = store.vHash(v);
+      if (v.archived || (h && versions.some((x) => x.templateId === id && store.vHash(x) === h && x.archived))) {
+        return { ok: false, error: 'archived' };
+      }
       Object.assign(t, { versionId, hasFile: !!v.content, fields: v.fields || [], width: v.width, height: v.height });
       audit.push({ action: 'template.activate', target: id, actor });
       return { ok: true, id, versionId };
+    },
+    async archiveTemplateVersions(id, versionIds, actor) {
+      if (versionIds.length > 50) return { ok: false, error: 'too_many' };
+      const t = templates.find((x) => x.id === id && !x.archivedAt);
+      if (!t) return { ok: false, error: 'not_found' };
+      const curV = versions.find((x) => x.id === t.versionId);
+      const curH = store.vHash(curV);
+      const skipped = [];
+      const hashes = new Set();
+      for (const vid of versionIds) {
+        const v = versions.find((x) => x.id === Number(vid));
+        if (!v || v.templateId !== id) { skipped.push({ id: vid, reason: 'not_found' }); continue; }
+        if (!v.content) { skipped.push({ id: vid, reason: 'no_file' }); continue; }
+        const h = store.vHash(v);
+        if (h && h === curH) { skipped.push({ id: vid, reason: 'current' }); continue; }
+        if (v.archived) { skipped.push({ id: vid, reason: 'archived' }); continue; }
+        hashes.add(h);
+      }
+      if (!hashes.size) return { ok: true, archived: 0, skipped };
+      versions.forEach((v) => { if (v.templateId === id && v.content && hashes.has(store.vHash(v))) v.archived = true; });
+      audit.push({ action: 'template.versions_archive', target: id, actor });
+      return { ok: true, archived: hashes.size, skipped };
+    },
+    async restoreTemplateVersions(id, versionIds, actor) {
+      if (versionIds.length > 50) return { ok: false, error: 'too_many' };
+      const t = templates.find((x) => x.id === id && !x.archivedAt);
+      if (!t) return { ok: false, error: 'not_found' };
+      const skipped = [];
+      const hashes = new Set();
+      for (const vid of versionIds) {
+        const v = versions.find((x) => x.id === Number(vid));
+        if (!v || v.templateId !== id) { skipped.push({ id: vid, reason: 'not_found' }); continue; }
+        if (!v.content || !v.archived) { skipped.push({ id: vid, reason: 'not_archived' }); continue; }
+        hashes.add(store.vHash(v));
+      }
+      if (!hashes.size) return { ok: true, restored: 0, skipped };
+      versions.forEach((v) => { if (v.templateId === id && v.content && hashes.has(store.vHash(v))) v.archived = false; });
+      audit.push({ action: 'template.versions_restore', target: id, actor });
+      return { ok: true, restored: hashes.size, skipped };
     },
     async archiveTemplate(id, actor) {
       const t = templates.find((x) => x.id === id);
@@ -287,8 +347,8 @@ test('قاعدة البيانات: قائمة التصاميم بلا تكرار
     await store.addTemplateVersion({ templateId: id, title: 'تصميم', visibility: ['sec-hr'] });
     const b = await store.addTemplateVersion({ templateId: id, title: 'تصميم', visibility: ['sec-hr'], mime: 'image/png', byteSize: png2.length, content: png2 });
     const list = await store.listTemplateVersions(id);
-    assert.equal(list.length, 2, 'تغيير الظهور وحده لا يظهر تصميمًا مكررًا');
-    assert.equal(list.find((v) => v.current).id, b.versionId);
+    assert.equal(list.versions.length, 2, 'تغيير الظهور وحده لا يظهر تصميمًا مكررًا');
+    assert.equal(list.versions.find((v) => v.current).id, b.versionId);
     const count = async () => (await pool.query('SELECT count(*)::int AS n FROM art_template_versions WHERE template_id = $1', [id])).rows[0].n;
     const before = await count();
     const r = await store.activateTemplateVersion(id, a.versionId, null);
@@ -302,5 +362,62 @@ test('قاعدة البيانات: قائمة التصاميم بلا تكرار
     assert.equal((await store.activateTemplateVersion('cert', a.versionId, null)).error, 'not_found');
     const audit = await pool.query(`SELECT count(*)::int AS n FROM art_audit_events WHERE action = 'template.activate' AND target = $1`, [id]);
     assert.equal(audit.rows[0].n, 1);
+  } finally { await pool.end(); }
+});
+
+test('أرشفة واسترجاع تصاميم متعددة: رفض المعتمد والصلاحية، والبايتات تبقى', async () => {
+  const sharp = (await import('sharp')).default;
+  const store = mem();
+  const admin = { ...media, role: 'admin' };
+  const a1 = await sharp({ create: { width: 3508, height: 2480, channels: 3, background: '#ff0000' } }).png().toBuffer();
+  const a2 = await sharp({ create: { width: 3508, height: 2480, channels: 3, background: '#00ff00' } }).png().toBuffer();
+  const a3 = await sharp({ create: { width: 3508, height: 2480, channels: 3, background: '#0000ff' } }).png().toBuffer();
+  const f1 = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: a1, type: 'image/png' });
+  const f2 = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: a2, type: 'image/png' });
+  const f3 = await call(store, '/api/templates/cert/artwork', 'POST', { staff: admin, raw: a3, type: 'image/png' });
+  const curVid = f3.obj.versionId;
+  const old1 = f1.obj.versionId;
+  const old2 = f2.obj.versionId;
+  assert.equal((await call(store, '/api/templates/cert/versions/archive', 'POST', { staff: media, json: { versionIds: [old1] } })).status, 403);
+  const toobig = { versionIds: Array.from({ length: 51 }, (_, i) => i + 1) };
+  assert.equal((await call(store, '/api/templates/cert/versions/archive', 'POST', { staff: admin, json: toobig })).status, 400);
+  const arch = await call(store, '/api/templates/cert/versions/archive', 'POST', { staff: admin, json: { versionIds: [curVid, old1, old2] } });
+  assert.equal(arch.status, 200);
+  assert.ok(arch.obj.skipped.some((x) => x.reason === 'current'));
+  assert.equal(arch.obj.archived, 2);
+  const bytesBefore = store.versions.filter((v) => v.templateId === 'cert' && v.content).length;
+  const one = await call(store, '/api/templates/cert', 'GET', { staff: admin });
+  assert.ok(one.obj.versions.length >= 1);
+  assert.equal(one.obj.archivedVersions.length, 2);
+  assert.equal((await call(store, '/api/templates/cert/activate', 'POST', { staff: admin, json: { versionId: old1 } })).obj.error, 'archived');
+  const rest = await call(store, '/api/templates/cert/versions/restore', 'POST', { staff: admin, json: { versionIds: [old1] } });
+  assert.equal(rest.status, 200);
+  assert.equal(rest.obj.restored, 1);
+  const bytesAfter = store.versions.filter((v) => v.templateId === 'cert' && v.content).length;
+  assert.equal(bytesBefore, bytesAfter);
+  assert.ok(store.audit.some((e) => e.action === 'template.versions_archive'));
+});
+
+test('ترحيل 016: عمود archived_at إضافي فقط وقابل لإعادة التطبيق', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const pool = createPool({ databaseUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await migrate(pool);
+    await migrate(pool);
+    const col = await pool.query(`SELECT column_name FROM information_schema.columns WHERE table_name = 'art_template_versions' AND column_name = 'archived_at'`);
+    assert.equal(col.rowCount, 1);
+    const id = 'up-' + Date.now().toString(16).padStart(16, '0').slice(-16);
+    const store = createStore(pool);
+    const up = await store.createUploadTemplate({ id, title: 'أ', visibility: '*', mime: 'image/png', byteSize: png.length, content: png });
+  const v2buf = Buffer.concat([png, Buffer.from([1])]);
+  const v2 = await store.addTemplateVersion({ templateId: id, title: 'أ', visibility: '*', mime: 'image/png', byteSize: v2buf.length, content: v2buf });
+    const before = await pool.query('SELECT content, current_version_id FROM art_templates t JOIN art_template_versions v ON v.id = t.current_version_id WHERE t.id = $1', [id]);
+    const arch = await store.archiveTemplateVersions(id, [up.versionId], null);
+    assert.equal(arch.archived, 1);
+    const after = await pool.query('SELECT content, current_version_id FROM art_templates t JOIN art_template_versions v ON v.id = t.current_version_id WHERE t.id = $1', [id]);
+    assert.equal(after.rows[0].current_version_id, before.rows[0].current_version_id);
+    assert.equal(after.rows[0].content.length, before.rows[0].content.length);
+    const flagged = await pool.query('SELECT archived_at FROM art_template_versions WHERE template_id = $1 AND content IS NOT NULL', [id]);
+    assert.ok(flagged.rows.some((r) => r.archived_at));
+    assert.ok(flagged.rows.some((r) => !r.archived_at));
   } finally { await pool.end(); }
 });
