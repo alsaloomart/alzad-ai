@@ -3514,7 +3514,6 @@ body.tpl-open{overflow:hidden}
       <label class="mlf"><span>المقدمة</span><input type="text" id="ceIntro" maxlength="200" value="تتقدم إدارة جمعية الزاد بخالص الشكر والتقدير لـ"></label>
       <div class="tcol"><span class="cpl">لون المقدمة</span><div class="cdots" id="ceCI" role="radiogroup" aria-label="لون المقدمة"></div></div>
       <label class="mlf"><span>الاسم</span><input type="text" id="ceName" value="أ.فهد بن صالح السلوم"></label>
-      <div class="cesz"><span>حجم الاسم</span><span class="zad-step" dir="ltr"><button class="btn" data-t="name" data-d="-6" aria-label="تصغير الاسم">−</button><b id="ceNameV">104</b><button class="btn" data-t="name" data-d="6" aria-label="تكبير الاسم">+</button></span></div>
       <label class="mlf"><span>سبب الشكر (نص نموذجي، اكتب سببك)</span><textarea id="ceP1" rows="3"></textarea></label>
       <label class="mlf"><span>الدعاء (ثابت، يتغير مع الصيغة)</span><textarea id="ceP2" rows="3" readonly class="ro"></textarea></label>
       <label class="mlf"><span>الخاتمة</span><input type="text" id="ceP3"></label>
@@ -6216,10 +6215,12 @@ const ZadFrameFX=(()=>{
 window.ZadFrameFX=ZadFrameFX;
 
 const CERT_SZ={min:36,max:96,step:3};
+const CERT_INTRO_FZ=96,CERT_NAME_FZ=104;
+window.CERT_INTRO_FZ=CERT_INTRO_FZ;window.CERT_NAME_FZ=CERT_NAME_FZ;
 /* مواضع حقول الشهادة: المقدمة قبل الاسم. إن خلت المقدمة بقي موضع الاسم كما كان (TOP). */
 const certStackYs=(d,Z,top)=>{
   const intro=String(d&&d.intro||'').trim();
-  const introSize=(d&&d.introSize)||(Z&&Z.body)||72, nameSize=Z&&Z.name||104;
+  const introSize=CERT_INTRO_FZ, nameSize=CERT_NAME_FZ;
   const introLh=introSize*1.22, introLines=Math.max(1,Number(d&&d.introLines)||1);
   let y0=top;
   const out={};
@@ -6245,15 +6246,16 @@ const CERT_TYPES=[
    closing:'معًا نصنع أثرًا في المجتمع.'}
 ];
 window.CERT_TYPES=CERT_TYPES;
-const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#928888',p2:'#928888',p3:'#928888'};const FSO={ceIntro:0,ceP1:0,ceP2:0,ceP3:0};
+const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#928888',p2:'#928888',p3:'#928888'};const FSO={ceP1:0,ceP2:0,ceP3:0};
   const CKEY={ceIntro:'intro',ceName:'name',ceP1:'p1',ceP2:'p2',ceP3:'p3'};
-  const fsz=(id)=>id==='ceName'?Z.name:Math.min(CERT_SZ.max,Math.max(CERT_SZ.min,Z.body+(FSO[id]||0)));
+  const fsz=(id)=>id==='ceIntro'?CERT_INTRO_FZ:id==='ceName'?CERT_NAME_FZ:Math.min(CERT_SZ.max,Math.max(CERT_SZ.min,Z.body+(FSO[id]||0)));
+  const lockCertSizes=()=>{Z.name=DEF.name};
   /* ألوان عينات الشهادة المعروضة فقط (أسود موجود في لون الاسم ولون النص). أي كود خارجها يعود للون الافتراضي للحقل. */
   const certSnap=(k,v)=>{const fb=k==='intro'?'#E6B022':k==='name'?'#951A41':'#928888';const allow=['#951A41','#E6B022','#928888','#FFFFFF','grad',fb.toUpperCase()];const want=String(v==null?'':v).trim();if(want==='grad')return 'grad';const up=want.toUpperCase();const hex=up.charAt(0)==='#'?up:'#'+up;return allow.includes(hex)?hex:fb};
   /* ألوان النص بالتدرج: دوران وامتداد لكل حقل من ZadColorFX */
   const CROT={intro:{ang:270,span:58},name:{ang:270,span:58},body:{ang:270,span:58},p1:{ang:270,span:58},p2:{ang:270,span:58},p3:{ang:270,span:58}};
   const certGradFill=(x,k,bx,by,bw,bh)=>{const r=CROT[k]||CROT.body;return ZadColorFX.gradient(x,bx,by,bw,bh,r.ang,r.span/100)};
-  const hexSync=()=>{Object.keys(CKEY).forEach(id=>{const k=CKEY[id];if(TC[k])TC[k]=certSnap(k,TC[k]);const v=document.getElementById('ceFsV_'+id);if(v)v.textContent=fsz(id)})};
+  const hexSync=()=>{Object.keys(CKEY).forEach(id=>{const k=CKEY[id];if(TC[k])TC[k]=certSnap(k,TC[k]);if(id==='ceIntro'||id==='ceName')return;const v=document.getElementById('ceFsV_'+id);if(v)v.textContent=fsz(id)})};
   const tcSync=()=>{$$('#ceCN .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.name));$$('#ceCB .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.p1&&TC.p1===TC.p2&&TC.p2===TC.p3));$$('#ceCI .cdot').forEach(d=>d.setAttribute('aria-checked',d.dataset.c===TC.intro));hexSync()};const BG='assets/cert-bg.jpg';let bg=null,started=false,rows=[];
   /* نصوص الصيغة رجالي/نسائي من نوع الشهادة المختار (CERT_TYPES) */
   let certType=CERT_TYPES[0];const TXT={get m(){return certType.texts.m},get f(){return certType.texts.f}};
@@ -6276,10 +6278,10 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#92
   const OP=ZadOpacity.store(()=>draw());
   function render(x,d,noBg){if(!noBg)ZadArtwork.paint(x,bg,3508,2480);x.direction='rtl';x.textBaseline='middle';
     const st=al(),intro=(d.intro||'').trim(),name=(d.name||'').trim(),fields=[{id:'ceP1',t:d.p1},{id:'ceP2',t:d.p2},{id:'ceP3',t:d.p3}].filter(f=>f.t&&f.t.trim());
-    const introSize=fsz('ceIntro');
+    const introSize=fsz('ceIntro'),nameSize=fsz('ceName');
     x.font=`400 ${introSize}px ${FONT}`;const introLines=intro?wrap(x,intro,R-L):[];
     const widths=[];introLines.forEach(w=>widths.push(x.measureText(w.join(' ')).width));
-    x.font=`400 ${Z.name}px ${FONT}`;if(name)widths.push(x.measureText(name).width);
+    x.font=`400 ${nameSize}px ${FONT}`;if(name)widths.push(x.measureText(name).width);
     const wrapped=fields.map(f=>{x.font=`${bw()} ${fsz(f.id)}px ${FONT}`;return wrap(x,f.t,R-L)});
     wrapped.forEach((ls,j)=>{x.font=`${bw()} ${fsz(fields[j].id)}px ${FONT}`;ls.forEach(w=>widths.push(x.measureText(w.join(' ')).width))});
     const box=ZadTextFX.boxOf(L,R,[],widths,st),B={L:box.left,R:box.right};
@@ -6295,10 +6297,10 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#92
       next.push(Object.assign(ZadTextFX.textHit(hb,mw,iy0,introSize,{lines:introLines.length,lineH:introLh,baseline:'middle'}),{inputId:'ceIntro'}));rA();
     }
     const rN=OP.on(x,'ceName');const nOff=ND.get('ceName');
-    x.fillStyle=certSnap('name',TC.name);x.font=`400 ${Z.name}px ${FONT}`;const ny0=stack.name,ny=ny0+nOff.dy;
-    if(TC.name==='grad'){const nb0=ZadTextFX.boxOf(B.L+nOff.dx,B.R+nOff.dx,[name],[x.measureText(name).width],st);x.fillStyle=certGradFill(x,'name',nb0.left,ny-Z.name*.6,(nb0.right-nb0.left)||1,Z.name*1.2)}
-    if(name){const nb=ZadTextFX.boxOf(B.L+nOff.dx,B.R+nOff.dx,[name],[x.measureText(name).width],st);x.textAlign=nb.align;x.fillText(name,nb.x,ny);const nw=x.measureText(name).width;next.push(Object.assign(ZadTextFX.textHit(nb,nw,ny,Z.name,{baseline:'middle'}),{inputId:'ceName'}))}rN();
-    const lhK=Z.lh*(TX&&TX.lhScale?TX.lhScale():1);let lh=fsz(fields.length?fields[0].id:'ceP1')*lhK;let y=ny0+Z.name*.66+fsz(fields.length?fields[0].id:'ceP1')*.85;
+    x.fillStyle=certSnap('name',TC.name);x.font=`400 ${nameSize}px ${FONT}`;const ny0=stack.name,ny=ny0+nOff.dy;
+    if(TC.name==='grad'){const nb0=ZadTextFX.boxOf(B.L+nOff.dx,B.R+nOff.dx,[name],[x.measureText(name).width],st);x.fillStyle=certGradFill(x,'name',nb0.left,ny-nameSize*.6,(nb0.right-nb0.left)||1,nameSize*1.2)}
+    if(name){const nb=ZadTextFX.boxOf(B.L+nOff.dx,B.R+nOff.dx,[name],[x.measureText(name).width],st);x.textAlign=nb.align;x.fillText(name,nb.x,ny);const nw=x.measureText(name).width;next.push(Object.assign(ZadTextFX.textHit(nb,nw,ny,nameSize,{baseline:'middle'}),{inputId:'ceName'}))}rN();
+    const lhK=Z.lh*(TX&&TX.lhScale?TX.lhScale():1);let lh=fsz(fields.length?fields[0].id:'ceP1')*lhK;let y=ny0+nameSize*.66+fsz(fields.length?fields[0].id:'ceP1')*.85;
     wrapped.forEach((ls,j)=>{const rF=OP.on(x,fields[j].id);const fz=fsz(fields[j].id);lh=fz*lhK;x.fillStyle=certSnap(CKEY[fields[j].id],TC[CKEY[fields[j].id]]);x.font=`${bw()} ${fz}px ${FONT}`;const off=ND.get(fields[j].id),Bj={L:B.L+off.dx,R:B.R+off.dx},y0=y+off.dy,ws=ls.map(w=>x.measureText(w.join(' ')).width),mw=Math.max(0,...ws);
       if(TC[CKEY[fields[j].id]]==='grad'){const hb0=ZadTextFX.boxOf(Bj.L,Bj.R,[],ws,st);x.fillStyle=certGradFill(x,CKEY[fields[j].id],hb0.left,y0-fz*.6,(hb0.right-hb0.left)||1,(ls.length-1)*lh+fz*1.2)}
       ls.forEach((w,i)=>{drawLine(x,w,y+off.dy,i<ls.length-1,Bj,st);y+=lh});
@@ -6320,8 +6322,8 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#92
   /* ---- شعار البرنامج أو المشروع: بجانب شعار الزاد في الترويسة، مطفأ افتراضيًا ---- */
   const formData=()=>({intro:$('#ceIntro').value,name:$('#ceName').value,p1:$('#ceP1').value,p2:$('#ceP2').value,p3:$('#ceP3').value});
   document.addEventListener('zad-artwork',e=>{if(bg&&e.detail.ids.includes('cert'))draw()});
-  async function draw(){await ready();const fit=render($('#ceCv').getContext('2d'),formData());$('#ceWarn').hidden=fit;
-    $('#ceNameV').textContent=Z.name;$('#ceBodyV').textContent=Z.body;hexSync();$('#ceLhV').textContent=Z.lh.toFixed(2);if(rows.length)checkRows()}
+  async function draw(){lockCertSizes();await ready();const fit=render($('#ceCv').getContext('2d'),formData());$('#ceWarn').hidden=fit;
+    $('#ceBodyV').textContent=Z.body;hexSync();$('#ceLhV').textContent=Z.lh.toFixed(2);if(rows.length)checkRows()}
   function setG(v){const p1=$('#ceP1');if(!p1.value.trim()||p1.value===TXT.m[0]||p1.value===TXT.f[0])p1.value=TXT[v][0];g=v;$('#ceP2').value=TXT[g][1];$$('#ceG button').forEach(b=>{const on=b.dataset.g===g;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});draw()}
   const safe=n=>(n.trim()||'دون اسم').replace(/[\/\\:*?"<>|]/g,'-');
   const loadScript=(test,src)=>test()?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('lib'));document.head.append(sc)});
@@ -6411,11 +6413,11 @@ const CERT=(()=>{const TC={name:'#951A41',body:'#928888',intro:'#E6B022',p1:'#92
     ['ceP1','ceP2'].forEach(id=>ZadTextFX.bindLineHeight(id,TX.lhGroup));ZadTextFX.bindCanvasHit($('#ceCv'),()=>hits);setG('m');
     $$('#ceG button').forEach(b=>b.onclick=()=>setG(b.dataset.g));
     ['#ceIntro','#ceName','#ceP1','#ceP3'].forEach(id=>$(id).addEventListener('input',draw));
-    $$('.cesz .btn').forEach(b=>b.onclick=()=>{const t=b.dataset.t,d=+b.dataset.d;if(t==='lh')Z.lh=Math.min(2,Math.max(1.1,+(Z.lh+d).toFixed(2)));else Z[t]=Math.min(t==='name'?160:96,Math.max(t==='name'?60:36,Z[t]+d));draw()});
-    $('#ceReset').onclick=()=>{Z=Object.assign({},DEF);TX&&TX.reset();Object.keys(FSO).forEach(k=>{FSO[k]=0});TC.name='#951A41';TC.body='#928888';TC.p1=TC.p2=TC.p3='#928888';TC.intro='#E6B022';tcSync();draw()};
-    /* ART/161-و: لكل حقل نص (عدا الاسم فله أزرار قائمة) أزرار + و− لحجم الخط (جانب العرض والتصدير يستعملان الحالة نفسها) */
+    $$('.cesz .btn').forEach(b=>b.onclick=()=>{const t=b.dataset.t,d=+b.dataset.d;if(t==='name')return;if(t==='lh')Z.lh=Math.min(2,Math.max(1.1,+(Z.lh+d).toFixed(2)));else Z[t]=Math.min(96,Math.max(36,Z[t]+d));draw()});
+    $('#ceReset').onclick=()=>{Z=Object.assign({},DEF);lockCertSizes();TX&&TX.reset();Object.keys(FSO).forEach(k=>{FSO[k]=0});TC.name='#951A41';TC.body='#928888';TC.p1=TC.p2=TC.p3='#928888';TC.intro='#E6B022';tcSync();draw()};
+    /* ART/161-و: لكل حقل نص (عدا المقدمة والاسم مقفلان) أزرار + و− لحجم الخط (جانب العرض والتصدير يستعملان الحالة نفسها) */
     const FLAB={ceIntro:'المقدمة',ceName:'الاسم',ceP1:'سبب الشكر',ceP2:'الدعاء',ceP3:'الخاتمة'};
-    Object.keys(CKEY).forEach(id=>{if(id==='ceName')return;const inp=document.getElementById(id);if(!inp||document.getElementById('ceFx_'+id))return;const host=inp.closest('label')||inp;
+    Object.keys(CKEY).forEach(id=>{if(id==='ceName'||id==='ceIntro')return;const inp=document.getElementById(id);if(!inp||document.getElementById('ceFx_'+id))return;const host=inp.closest('label')||inp;
       const row=document.createElement('div');row.className='cfx';row.id='ceFx_'+id;
       row.innerHTML='<div class="cfsz" role="group" aria-label="حجم خط '+FLAB[id]+'"><span>حجم الخط</span><span class="zad-step" dir="ltr"><button type="button" class="btn cfa" data-f="'+id+'" data-d="-'+CERT_SZ.step+'" aria-label="تصغير خط '+FLAB[id]+'">−</button><b id="ceFsV_'+id+'">'+fsz(id)+'</b><button type="button" class="btn cfa" data-f="'+id+'" data-d="'+CERT_SZ.step+'" aria-label="تكبير خط '+FLAB[id]+'">+</button></span></div>';
       host.insertAdjacentElement('afterend',row)});
