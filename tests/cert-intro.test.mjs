@@ -37,8 +37,12 @@ function extract(name) {
 }
 
 const { zadBrandColors, zadBrandColor, certStackYs, certIntroDefault } = new Function(
-  extract('zadBrandColors') + extract('zadBrandColor') + extract('certStackYs') + extract('certIntroDefault') +
-  '; return { zadBrandColors, zadBrandColor, certStackYs, certIntroDefault };'
+  extract('zadBrandColors') +
+    extract('zadBrandColor') +
+    'const CERT_INTRO_FZ=96,CERT_NAME_FZ=104;' +
+    extract('certStackYs') +
+    extract('certIntroDefault') +
+    '; return { zadBrandColors, zadBrandColor, certStackYs, certIntroDefault };'
 )();
 
 test('المقدمة في النموذج قبل الاسم وبنصها الافتراضي', () => {
@@ -78,11 +82,12 @@ test('اللون غير المعتمد يُرفض ويُعاد إلى الذهب
 test('المقدمة تُرسم قبل الاسم، وإن خلت بقي موضع الاسم كما كان', () => {
   const Z = { name: 104, body: 72 };
   const TOP = 1226;
+  const NAME_FZ = 104;
   const withIntro = certStackYs({ intro: certIntroDefault, name: 'أ/ عبدالرحمن بن محمد العودة', introLines: 1 }, Z, TOP);
   assert.ok(withIntro.intro < withIntro.name);
   const empty = certStackYs({ intro: '', name: 'فهد', introLines: 1 }, Z, TOP);
   assert.equal(empty.intro, undefined);
-  assert.equal(empty.name, TOP + Z.name * 0.62);
+  assert.equal(empty.name, TOP + NAME_FZ * 0.62);
   const two = certStackYs({ intro: 'سطر طويل', name: 'فهد', introLines: 2 }, Z, TOP);
   assert.ok(two.name > withIntro.name);
   /* التصدير والمعاينة يمرّان على formData/dataOf مع المقدمة */
