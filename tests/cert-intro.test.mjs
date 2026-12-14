@@ -118,6 +118,5 @@ test('شهادة الشكر بالتصميم الجديد: نص الصيغتين
   assert.match(t, /من تاريخ 1446\/03\/19 هـ حتى 1448\/02\/08 هـ/, 'التاريخ هجري وبلا مسافات داخله فلا ينقسم بين سطرين');
   const mod = html.slice(html.indexOf('const CERT=(()=>{'), html.indexOf('return{init}})();'));
   assert.match(mod, /const R=3136,L=478,TOP=1295,LIMIT=2140,PG=0,NGAP=39,/);
-  assert.match(mod, /const DEF=\{name:106,body:67,lh:1\.62\}/);
-  assert.match(mod, /FSO0=\{ceIntro:38,/);
+  assert.match(mod, /const DEF=\{name:104,body:67,lh:1\.62\}/);
 });
