@@ -120,3 +120,8 @@ test('شهادة الشكر بالتصميم الجديد: نص الصيغتين
   assert.match(mod, /const R=3136,L=478,TOP=1295,LIMIT=2140,PG=0,NGAP=39,/);
   assert.match(mod, /const DEF=\{name:104,body:67,lh:1\.62\}/);
 });
+
+test('ART/205: خلفية الشهادة بمسار مُرقَّم ?v=3 لكسر ذاكرة المتصفح (24 ساعة) في الموضعين', () => {
+  assert.match(html, /const DEF=\{cert:'assets\/cert-bg\.jpg\?v=3',/);
+  assert.match(html, /const BG='assets\/cert-bg\.jpg\?v=3'/);
+});
