@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DONOR, LETTERHEAD_DOC, canUseLetters, letterById, missingFields, publicCatalog, readValues, replacementPairs
+  DONOR, LETTERHEAD_DOC, canUseLetters, letterById, missingFields,   labelFills, publicCatalog, readValues, replacementPairs
 } from './letters-catalog.mjs';
 
 const FILL = path.join(path.dirname(fileURLToPath(import.meta.url)), 'letters_fill.py');
@@ -50,6 +50,7 @@ export async function renderLetter(root, letter, values, formats) {
         source: path.posix.join('letters/library', letter.file),
         paragraphs: letter.paragraphs || null,
         replacements: replacementPairs(letter, values),
+        labelFills: labelFills(letter, values),
         letterhead: letter.letterhead,
         donor: DONOR,
         letterheadDoc: LETTERHEAD_DOC,

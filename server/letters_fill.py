@@ -205,6 +205,61 @@ def to_pdf(docx, outdir):
     return pdfs[0]
 
 
+def fill_blank_after(xml, label, value):
+    """يضع القيمة في الفقرة الفارغة التي تلي عنوان الخانة، دون تغيير كلمة العنوان."""
+    idx = xml.find(label)
+    if idx < 0 or xml.find(label, idx + len(label)) >= 0:
+        raise SystemExit("missing_label")
+    end_p = xml.find("</w:p>", idx)
+    if end_p < 0:
+        raise SystemExit("missing_label")
+    start = xml.find("<w:p", end_p)
+    end = xml.find("</w:p>", start)
+    if start < 0 or end < 0 or "<w:t" in xml[start:end]:
+        raise SystemExit("label_not_blank")
+    insert = f'<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">{esc(value)}</w:t></w:r>'
+    return xml[:end] + insert + xml[end:]
+
+
+def force_a4_page(xml):
+    def repl(match):
+        tag = match.group(0)
+        tag = re.sub(r'\bw:w="[^"]*"', 'w:w="11906"', tag)
+        tag = re.sub(r'\bw:h="[^"]*"', 'w:h="16838"', tag)
+        return tag
+    return re.sub(r"<w:pgSz\b[^>]*/>", repl, xml)
+
+
+def fit_official_a4(files, image):
+    """الصفحة A4، وصورة الورق الرسمي تملؤها. نسبة الصورة أصلاً نسبة A4، فالتكبير منتظم."""
+    xml = files["word/document.xml"].decode("utf-8")
+    files["word/document.xml"] = force_a4_page(xml).encode("utf-8")
+    for name in list(files):
+        if not (name.startswith("word/header") and name.endswith(".xml")):
+            continue
+        text = files[name].decode("utf-8")
+        text = re.sub(
+            r"width:\d+(?:\.\d+)?pt;height:\d+(?:\.\d+)?pt",
+            "width:595.2pt;height:841.9pt",
+            text,
+        )
+        files[name] = text.encode("utf-8")
+    for name in list(files):
+        if name.startswith("word/_rels/header") and name.endswith(".rels"):
+            rel = files[name].decode("utf-8")
+            rel = re.sub(r'Target="media/image1\.[A-Za-z0-9]+"', 'Target="media/image1.jpg"', rel)
+            files[name] = rel.encode("utf-8")
+    for name in list(files):
+        if name.startswith("word/media/image"):
+            del files[name]
+    files["word/media/image1.jpg"] = image
+    ct = files["[Content_Types].xml"].decode("utf-8")
+    if 'Extension="jpg"' not in ct:
+        needle = 'xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        ct = ct.replace(needle, needle + '<Default Extension="jpg" ContentType="image/jpeg"/>', 1)
+    files["[Content_Types].xml"] = ct.encode("utf-8")
+
+
 def to_png(pdf, dest):
     # الصفحة الأولى هي الخطاب. بعض ملفات الأصل فيها صفحة تالية فارغة فيها الترويسة فقط.
     folder = dest.parent / "pages"
@@ -235,14 +290,17 @@ def main():
     if rng:
         xml = slice_paragraphs(xml, int(rng[0]), int(rng[1]))
     xml = apply_replacements(xml, job.get("replacements") or [])
+    for label, value in job.get("labelFills") or []:
+        xml = fill_blank_after(xml, label, value)
     files["word/document.xml"] = xml.encode("utf-8")
-    if job.get("letterhead") == "official":
-        if not any(name.startswith("word/header") for name in files):
-            donor = (root / job["donor"]).resolve()
-            image_doc = (root / job["letterheadDoc"]).resolve()
-            with zipfile.ZipFile(image_doc) as z:
-                image = z.read("word/media/image1.jpg")
-            graft_letterhead(files, donor, image)
+    image_doc = (root / job["letterheadDoc"]).resolve()
+    with zipfile.ZipFile(image_doc) as z:
+        image = z.read("word/media/image1.jpg")
+    if not any(name.startswith("word/header") and name.endswith(".xml") for name in files):
+        donor = (root / job["donor"]).resolve()
+        graft_letterhead(files, donor, image)
+    # الورق الرسمي المرسل صفحته Letter، وصورته 1080×1527 بنسبة A4. المخرجات صفحة A4 والصورة تملؤها بتكبير منتظم.
+    fit_official_a4(files, image)
     out = Path(job["outDir"])
     out.mkdir(parents=True, exist_ok=True)
     docx = out / "letter.docx"

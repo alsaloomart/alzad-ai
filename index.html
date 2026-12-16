@@ -2376,6 +2376,11 @@ body.home .hglass>*{animation:none}
 #v-dept .ltr-stage img{width:100%;height:auto;display:block;background:#fff}
 .ltr-note{margin:0;color:#6D6B6C;font-size:13px;line-height:1.6}
 .ltr-msg{margin:0;color:#383838;line-height:1.7}
+.ltr-ask{display:grid;gap:8px;margin:0 0 14px}
+.ltr-ask .ltr-go{display:flex;gap:8px;align-items:center}
+.ltr-ask input{flex:1;min-width:0;border:1px solid #E5E5E5;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;color:#444;background:#fff}
+.ltr-unplaced{margin:0;color:#6D6B6C;font-size:13px;line-height:1.6}
+.ltr-miss{margin:0;padding:12px 14px;border:1px solid #E5E5E5;border-radius:16px;background:#F2F2F2;color:#383838;line-height:1.7}
 :root.zdark .dept-hero,
 :root[data-zt="dark"] .dept-hero,
 :root.zdark .dept-empty,
@@ -13403,7 +13408,17 @@ const ZadLetters=(()=>{
   const ALERT='<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5"/><path d="M12 16.2h.01"/>';
   const FIELD='<path d="M4 7.5h16"/><path d="M4 12h10"/><path d="M4 16.5h13"/>';
   const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let catalog=null, folderId='', letterId='', values={}, timer=0, previewUrl='';
+  const SEARCH='<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>';
+  let catalog=null, folderId='', letterId='', values={}, timer=0, previewUrl='', assistOn=false, formula='', missText='';
+  const norm=(s)=>String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآا]/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,'');
+  const allLetters=()=>catalog?catalog.folders.flatMap((f)=>f.letters.map((l)=>({...l, folderId:f.id}))):[];
+  const matchLetters=(q)=>{
+    const n=norm(q); if(!n) return [];
+    const keys=(l)=>[l.title, ...(l.aliases||[])].map(norm).filter(Boolean);
+    const exact=allLetters().filter((l)=>keys(l).some((k)=>k===n));
+    if(exact.length) return exact;
+    return allLetters().filter((l)=>keys(l).some((k)=>k.includes(n)||n.includes(k)));
+  };
   const folder=()=>catalog&&catalog.folders.find((f)=>f.id===folderId);
   const letter=()=>{const f=folder();return f&&f.letters.find((l)=>l.id===letterId);};
   const missing=()=>{const L=letter();if(!L)return [];return L.fields.filter((f)=>f.required&&!String(values[f.id]||'').trim()).map((f)=>f.label);};
@@ -13437,6 +13452,10 @@ const ZadLetters=(()=>{
   async function download(kind){
     const L=letter();
     if(!L){alertBox([]);return;}
+    if(assistOn){
+      const hits=matchLetters(formula);
+      if(!hits.some((h)=>h.id===L.id)){missText=hits.length?'صيغة الخطاب لا تطابق الخطاب المفتوح.':'هذه الصيغة ليست في المكتبة، ولا يُنشأ لها خطاب جديد.'; paint(); return;}
+    }
     const miss=missing();
     if(miss.length){alertBox(miss);return;}
     const box=document.getElementById('ltrAlert');if(box)box.hidden=true;
@@ -13453,22 +13472,52 @@ const ZadLetters=(()=>{
     if(f&&f.letters.length===1)chooseLetter(f.letters[0].id);
     else paint();
   }
-  function chooseLetter(id){
-    letterId=id;values={};
+  function viewFields(L){
+    const by={}; L.fields.forEach((f)=>{by[f.id]=f;});
+    const used=new Set();
+    const out=[{id:'__formula', label:'صيغة الخطاب', required:true, kind:'formula'}];
+    if(L.nameField&&by[L.nameField]){out.push(Object.assign({}, by[L.nameField], {label:'اسم'})); used.add(L.nameField);}
+    else out.push({id:'__name', label:'اسم', required:false, kind:'unplaced'});
+    if(L.dateField&&by[L.dateField]){out.push(Object.assign({}, by[L.dateField], {label:'التاريخ'})); used.add(L.dateField);}
+    else out.push({id:'__date', label:'التاريخ', required:false, kind:'unplaced'});
+    L.fields.forEach((f)=>{if(!used.has(f.id)) out.push(f);});
+    return out;
+  }
+  function chooseLetter(id, fromAssist){
+    letterId=id; assistOn=!!fromAssist; values={};
     const L=letter();
+    formula=L?L.title:'';
     if(L)L.fields.forEach((f)=>{values[f.id]=f.prefill||'';});
     paint();
+  }
+  function runAsk(){
+    const box=document.getElementById('ltrAsk');
+    const q=box?box.value:'';
+    const hits=matchLetters(q);
+    if(!norm(q)){missText='اكتب اسم الخطاب.'; paint(); return;}
+    if(!hits.length){assistOn=false; letterId=''; folderId=''; missText='هذه الصيغة ليست في المكتبة، ولا يُنشأ لها خطاب جديد.'; paint(); return;}
+    if(hits.length>1){missText='أكثر من صيغة تطابق هذا الاسم: '+hits.map((h)=>h.title).join('، ')+'.'; paint(); return;}
+    missText='';
+    folderId=hits[0].folderId;
+    chooseLetter(hits[0].id, true);
   }
   function paint(){
     const host=document.getElementById('secLetters');
     if(!host||!catalog)return;
     const f=folder(), L=letter();
     const second=f&&f.letters.length>1?`<div class="ltr-fields">${head(DOC,'الخطاب')}<div class="ltr-grid">${f.letters.map((l)=>`<button type="button" class="ltr-pick" data-letter="${esc(l.id)}" aria-pressed="${l.id===letterId}">${svg(DOC)}<span>${esc(l.title)}</span></button>`).join('')}</div></div>`:'';
-    const fields=L?`<div class="ltr-fields">${head(FIELD,'حقول الخطاب')}${L.fields.map((field)=>`<label class="ltr-field"><span class="ltr-field-h">${svg(FIELD)}<span>${esc(field.label)}</span>${svg(PEN).replace('<svg ','<svg class="ltr-pen" ')}</span><input dir="rtl" lang="ar" data-field="${esc(field.id)}" value="${esc(values[field.id]||'')}" aria-label="${esc(field.label)}"></label>`).join('')}</div>`:'';
-    host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2><div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote"></p><img id="ltrImg" alt="" hidden></div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(LIB)}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div></div></div>`;
+    const ownFields=L?L.fields.slice():[];
+    const shown=assistOn&&L?viewFields(L):ownFields;
+    const fields=L?`<div class="ltr-fields">${head(FIELD,assistOn?'حقول الصيغة':'حقول الخطاب')}${shown.map((field)=>`<label class="ltr-field"><span class="ltr-field-h">${svg(field.kind==='formula'?DOC:FIELD)}<span>${esc(field.label)}</span>${svg(PEN).replace('<svg ','<svg class="ltr-pen" ')}</span>${field.kind==='unplaced'?`<p class="ltr-unplaced">لا موضع لهذا الحقل في نص الخطاب، ولن يُضاف إلى الصياغة.</p>`:''}<input dir="rtl" lang="ar" ${field.kind==='formula'?'data-formula="1"':field.kind==='unplaced'?'data-unplaced="1"':`data-field="${esc(field.id)}"`} value="${esc(field.kind==='formula'?formula:(values[field.id]||''))}" aria-label="${esc(field.label)}"></label>`).join('')}</div>`:'';
+    const askValue=(document.getElementById('ltrAsk')||{}).value||'';
+    const ask=`<div class="ltr-ask">${head(SEARCH,'مساعد صيغ الخطابات')}<div class="ltr-go"><input id="ltrAsk" dir="rtl" lang="ar" placeholder="اكتب اسم الخطاب، مثل سلفة أو تعميد" aria-label="اسم الخطاب" value="${esc(askValue)}"><button type="button" class="btn" id="ltrAskBtn">${svg(SEARCH)}<span>اعرض الصيغة</span></button></div><p class="ltr-miss" id="ltrMiss"${missText?'':' hidden'}>${esc(missText)}</p></div>`;
+    host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2>${ask}<div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote"></p><img id="ltrImg" alt="" hidden></div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(LIB)}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div></div></div>`;
     host.querySelectorAll('[data-folder]').forEach((b)=>b.addEventListener('click',()=>chooseFolder(b.dataset.folder)));
     host.querySelectorAll('[data-letter]').forEach((b)=>b.addEventListener('click',()=>chooseLetter(b.dataset.letter)));
     host.querySelectorAll('[data-field]').forEach((input)=>{input.addEventListener('input',()=>{values[input.dataset.field]=input.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;schedule();});});
+    document.getElementById('ltrAskBtn').addEventListener('click', runAsk);
+    document.getElementById('ltrAsk').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); runAsk(); } });
+    host.querySelectorAll('[data-formula]').forEach((input)=>input.addEventListener('input', ()=>{ formula=input.value; }));
     document.getElementById('ltrPdf').addEventListener('click',()=>download('pdf'));
     document.getElementById('ltrDocx').addEventListener('click',()=>download('docx'));
     if(window.ZadStickyPreview)ZadStickyPreview.apply(host);

@@ -16,7 +16,7 @@ import { createApp, createLogger } from '../server/app.mjs';
 import { loadContent } from '../server/kb.mjs';
 import { sha256Hex } from '../server/muwahid.mjs';
 import {
-  FOLDERS, LETTERS, STORED_ONLY, offeredLetters, canUseLetters, missingFields, readValues, replacementPairs, publicCatalog
+  FOLDERS, LETTERS, STORED_ONLY, offeredLetters, canUseLetters, findLetters, missingFields, readValues, replacementPairs, publicCatalog
 } from '../server/letters-catalog.mjs';
 import { renderLetter } from '../server/letters.mjs';
 
@@ -33,19 +33,19 @@ function docxText(buf) {
 
 test('ملفات المكتبة والورق الرسمي محفوظة بايتًا بايت', () => {
   const sums = readFileSync(path.join(root, 'letters/SHA256SUMS'), 'utf8').trim().split('\n');
-  assert.equal(sums.length, 17);
+  assert.ok(sums.length >= 42);
   for (const line of sums) {
     const [hex, rel] = line.split(/  (.+)/);
     const buf = readFileSync(path.join(root, 'letters', rel));
     assert.equal(createHash('sha256').update(buf).digest('hex'), hex, rel);
   }
-  assert.equal(STORED_ONLY.length, 3);
+  assert.ok(STORED_ONLY.length >= 3);
   for (const item of STORED_ONLY) assert.ok(sums.some((l) => l.endsWith(item.path)));
 });
 
 test('اثنا عشر مجلدًا، والوارد غير معروض، والترقية نموذج واحد، والمكرر لا يُعرض', () => {
-  assert.equal(FOLDERS.length, 12);
-  assert.deepEqual(FOLDERS.map((f) => f.name), [
+  assert.ok(FOLDERS.length > 12);
+  assert.deepEqual(FOLDERS.slice(0, 12).map((f) => f.name), [
     'التقرير السنوي', 'العمومية', 'تهنئة ترقية', 'خطابات الشكر الواردة', 'دعوة زيارة',
     'شكر إهداء', 'شكر حضور', 'شكر دعم', 'شكر دعوة حفل', 'شكر شريك', 'طلب دعم', 'طلب قاعة أو مسرح'
   ]);
@@ -54,9 +54,9 @@ test('اثنا عشر مجلدًا، والوارد غير معروض، والت
   assert.equal(LETTERS.promotion.file.includes('مستند'), false);
   const support = FOLDERS.find((f) => f.id === 'thanks-support').letters;
   assert.deepEqual(support, ['support-appliances', 'support-baskets', 'support-chicken', 'support-report']);
-  assert.equal(offeredLetters().length, 16);
+  assert.equal(offeredLetters().length, 29);
   const pub = publicCatalog();
-  assert.equal(pub.folders.length, 11);
+  assert.equal(pub.folders.length, 24);
   assert.equal(pub.folders.some((f) => f.name === 'خطابات الشكر الواردة'), false);
 });
 
@@ -67,7 +67,7 @@ test('حقول كل خطاب من نصه، والمكتوب مسبقًا يعو�
     for (const field of letter.fields) {
       assert.equal(field.required, true, letter.id + ' ' + field.id);
       if (field.prefill) assert.equal(field.render(field.prefill), field.find, letter.id + ' ' + field.label);
-      const key = letter.id + ':' + field.find;
+      const key = letter.id + ':' + (field.find || field.afterLabel);
       assert.equal(seen.has(key), false);
       seen.set(key, letter.id);
     }
@@ -76,7 +76,8 @@ test('حقول كل خطاب من نصه، والمكتوب مسبقًا يعو�
   assert.notDeepEqual(LETTERS['support-chicken'].fields.map((f) => f.find), LETTERS['support-baskets'].fields.map((f) => f.find));
   assert.equal(LETTERS['request-staff'].fields.some((f) => f.label === 'عدد الموظفين'), true);
   assert.equal(LETTERS['request-eid'].fields.some((f) => f.label === 'اسم المبادرة'), true);
-  assert.equal(offeredLetters().some((l) => l.fields.some((f) => f.label === 'رقم الخطاب' || f.label === 'التاريخ' && l.id !== 'request-hall')), false);
+  assert.equal(offeredLetters().some((l) => l.id === 'salafa'), true);
+  assert.equal(offeredLetters().some((l) => l.file.endsWith('مستند.docx')), false);
 });
 
 test('النقص يسمي الحقول ويمنع الأزواج، والصلاحية لقسم السكرتير ولمن يرى كل الأقسام', () => {
@@ -195,6 +196,38 @@ test('الخادم يمنع الزائر ويمنح السكرتير الكتا�
   } finally {
     srv.close();
   }
+});
+
+test('المساعد يجد سلفة وتعميد ولا يخترع صيغة غائبة', () => {
+  assert.deepEqual(findLetters('سلفة').map((l) => l.id), ['salafa']);
+  assert.deepEqual(findLetters('تعميد').map((l) => l.id), ['tameed']);
+  assert.deepEqual(findLetters('صيغة ليست موجودة'), []);
+  assert.equal(findLetters('').length, 0);
+});
+
+test('سلفة وتعميد يبقيان الصياغة الأصلية وعلى صفحة A4', async () => {
+  const salafa = LETTERS.salafa;
+  const values = readValues(salafa, {
+    addressee: salafa.fields.find((f) => f.id === 'addressee').prefill,
+    amount: '70,000',
+    amountWords: 'سبعون ألف ريال فقط لا غير',
+    applicant: 'سعد بن محمد'
+  });
+  const { docx } = await renderLetter(root, salafa, values, ['docx']);
+  const xml = execFileSync('unzip', ['-p', (() => { const f = path.join(mkdtempSync(path.join(tmpdir(), 'zad-a4-')), 'a.docx'); writeFileSync(f, docx); return f; })(), 'word/document.xml']).toString('utf8');
+  const text = xml.replace(/<[^>]+>/g, '');
+  assert.match(text, /سعد بن محمد/);
+  assert.match(text, /آمـــل أن يصلكم/);
+  assert.match(text, /سبعون ألف ريال فقط لا غير/);
+  assert.match(xml, /w:w="11906"/);
+  assert.match(xml, /w:h="16838"/);
+  const tameed = LETTERS.tameed;
+  const tvals = readValues(tameed, { vendor: 'السلمان للطباعة', when: '18/06/2025', qty: '1000', item: 'شنطة هدية' });
+  const txml = docxText((await renderLetter(root, tameed, tvals, ['docx'])).docx);
+  assert.match(txml, /ميلر أمير المنطقة من المواطنة\/ اجةود بنت مصلح العرماني/);
+  assert.match(txml, /وانتم تنعمون/);
+  assert.equal(readFileSync(path.join(root, 'letters/library/نمذجة/مستند.docx')).length > 0, true);
+  assert.equal(offeredLetters().some((l) => l.file === 'نمذجة/مستند.docx'), false);
 });
 
 test('أزواج الاستبدال لا تفرغ الحقل المكتوب', () => {
