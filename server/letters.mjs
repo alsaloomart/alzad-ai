@@ -58,6 +58,10 @@ function layoutOf(raw) {
     const x = Number(src.lineSpacing);
     if (Number.isFinite(x)) layout.lineSpacing = Math.max(60, Math.min(200, Math.round(x)));
   }
+  if (src.fontWeight != null && src.fontWeight !== '' && src.fontWeight !== 'original') {
+    const x = Number(src.fontWeight);
+    if (x === 400 || x === 700) layout.fontWeight = x;
+  }
   return layout;
 }
 
@@ -79,6 +83,7 @@ export async function renderLetter(root, letter, values, formats, layout) {
         body: Object.prototype.hasOwnProperty.call(extra, 'body') ? extra.body : null,
         signature: extra.signature || null,
         lineSpacing: extra.lineSpacing == null ? null : extra.lineSpacing,
+        fontWeight: extra.fontWeight == null ? null : extra.fontWeight,
         emitText: formats.includes('text'),
         outDir: dir
       });

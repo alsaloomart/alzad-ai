@@ -407,6 +407,30 @@ def apply_signature_offset(xml, dx, dy):
     return map_paragraphs(xml, one)
 
 
+def apply_font_weight(xml, weight):
+    """يبدّل وجه الخط إلى AL-Mohanad أو AL-Mohanad Bold. نص الحروف لا يتغير."""
+    bold = int(weight) >= 700
+    font = "AL-Mohanad Bold" if bold else "AL-Mohanad"
+    fonts = f'<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}" w:eastAsia="{font}"/>'
+    marks = "<w:b/><w:bCs/>" if bold else ""
+
+    def repl(match):
+        tag = match.group(0)
+        if tag.endswith("/>"):
+            return "<w:rPr>" + fonts + marks + "</w:rPr>"
+        tag = re.sub(r"<w:rFonts\b[^>]*/>", fonts, tag)
+        tag = re.sub(r"<w:rFonts\b[^>]*>.*?</w:rFonts>", fonts, tag, flags=re.S)
+        tag = re.sub(r"<w:bCs\b[^>]*/>", "", tag)
+        tag = re.sub(r"<w:b\b[^>]*/>", "", tag)
+        if "<w:rFonts" not in tag:
+            tag = re.sub(r"(<w:rPr\b[^>]*>)", r"\1" + fonts, tag, count=1)
+        if bold and "<w:b/>" not in tag and "<w:b " not in tag:
+            tag = tag.replace(fonts, fonts + marks, 1)
+        return tag
+
+    return re.sub(r"<w:rPr\b[^>]*>.*?</w:rPr>|<w:rPr\b[^>]*/>", repl, xml, flags=re.S)
+
+
 def to_png(pdf, dest):
     # الصفحة الأولى هي الخطاب. بعض ملفات الأصل فيها صفحة تالية فارغة فيها الترويسة فقط.
     folder = dest.parent / "pages"
@@ -453,6 +477,9 @@ def main():
     dy = int(sig.get("dy") or 0)
     if dx or dy:
         xml = apply_signature_offset(xml, dx, dy)
+    weight = job.get("fontWeight")
+    if weight in (400, 700, "400", "700"):
+        xml = apply_font_weight(xml, weight)
     files["word/document.xml"] = xml.encode("utf-8")
     image_doc = (root / job["letterheadDoc"]).resolve()
     with zipfile.ZipFile(image_doc) as z:

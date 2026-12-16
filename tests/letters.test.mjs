@@ -152,6 +152,7 @@ test('الواجهة فيها الاختيار والتنبيه وزرّا ال�
   assert.match(html, /نص الخطاب/);
   assert.match(html, /توقيع المدير التنفيذي/);
   assert.match(html, /التباعد بين الأسطر/);
+  assert.match(html, /سماكة الخط/);
   assert.match(html, /تحميل PDF/);
   assert.match(html, /تحميل ملف وورد/);
   assert.match(html, /ltr-hold/);
@@ -255,6 +256,16 @@ test('نص السكرتير والتوقيع والتباعد يصدران في 
   assert.match(text, /المدير التنفيذي/);
   assert.match(xml, /w:line="360"/);
   assert.match(xml, /w:x="400"/);
+  const heavy = await renderLetter(root, tameed, values, ['docx'], { body: edited, fontWeight: 700 });
+  const light = await renderLetter(root, tameed, values, ['docx'], { body: edited, fontWeight: 400 });
+  const heavyXml = execFileSync('unzip', ['-p', (() => { const f = path.join(mkdtempSync(path.join(tmpdir(), 'zad-wt-')), 'a.docx'); writeFileSync(f, heavy.docx); return f; })(), 'word/document.xml']).toString('utf8');
+  const lightXml = execFileSync('unzip', ['-p', (() => { const f = path.join(mkdtempSync(path.join(tmpdir(), 'zad-wt-')), 'a.docx'); writeFileSync(f, light.docx); return f; })(), 'word/document.xml']).toString('utf8');
+  assert.match(heavyXml, /AL-Mohanad Bold/);
+  assert.match(heavyXml, /<w:b\/>/);
+  assert.match(lightXml, /w:cs="AL-Mohanad"/);
+  assert.equal(lightXml.includes('w:cs="AL-Mohanad Bold"'), false);
+  assert.match(heavyXml.replace(/<[^>]+>/g, ''), /مطبعة السكرتير/);
+  assert.match(lightXml.replace(/<[^>]+>/g, ''), /مطبعة السكرتير/);
   assert.match(xml, /w:y="600"/);
   const after = createHash('sha256').update(readFileSync(path.join(root, 'letters/library', tameed.file))).digest('hex');
   assert.equal(after, before);
