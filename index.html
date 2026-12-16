@@ -2352,6 +2352,30 @@ body.home .hglass>*{animation:none}
 .dept-chatbtn:hover{filter:brightness(1.05)}
 .dept-chatbtn:focus,.dept-chatbtn:focus-visible{outline:none!important}
 .dept-chatbtn svg{width:18px;height:18px;flex:0 0 18px}
+/* مكتبة الخطابات الجاهزة — قسم السكرتير */
+.ltr-title,.ltr-sub,.ltr-pick,.ltr-field,.ltr-alert,.ltr-dl{border:1px solid #E5E5E5;border-radius:16px;background:#fff;box-sizing:border-box}
+.ltr-title{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;color:#951A41;font-size:22px;font-weight:700;background:rgba(109,107,108,.07)}
+.ltr-title svg,.ltr-sub svg,.ltr-pick svg,.ltr-field-h svg,.ltr-alert svg,.ltr-dl svg{flex:none}
+.ltr-sub{display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;color:#951A41;font-size:15px;font-weight:700;background:rgba(109,107,108,.07)}
+.ltr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0}
+.ltr-pick{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:10px 12px;color:#383838;font:inherit;font-weight:700;text-align:right;cursor:pointer}
+.ltr-pick[aria-pressed="true"]{background:#F2F2F2;color:#951A41}
+.ltr-pick:focus-visible,.ltr-field input:focus-visible,.ltr-dl .btn:focus-visible{outline:2px solid #951A41;outline-offset:2px}
+.ltr-field{display:grid;gap:8px;padding:10px 12px 12px}
+.ltr-field-h{display:flex;align-items:center;gap:8px;color:#951A41;font-weight:700;font-size:15px}
+.ltr-pen{margin-inline-start:auto}
+.ltr-field input{width:100%;box-sizing:border-box;border:1px solid #E5E5E5;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;color:#444;background:#fff}
+.ltr-fields{display:grid;gap:12px;margin-top:12px}
+.ltr-alert{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:12px 14px;background:#F2F2F2;color:#383838}
+.ltr-alert p{margin:0;line-height:1.7}
+.ltr-alert strong{color:#951A41}
+.ltr-dl{display:grid;gap:10px;margin-top:14px;padding:12px}
+.ltr-dl .btn{width:100%;justify-content:center}
+.ltr-dl .btn.ltr-hold{background:#E5E5E5;color:#6D6B6C}
+#v-dept .ltr-stage{background:#fff;border:1px solid #E5E5E5;border-radius:16px;padding:8px;max-height:calc(100dvh - var(--hdr-h) - 24px);overflow:auto}
+#v-dept .ltr-stage img{width:100%;height:auto;display:block;background:#fff}
+.ltr-note{margin:0;color:#6D6B6C;font-size:13px;line-height:1.6}
+.ltr-msg{margin:0;color:#383838;line-height:1.7}
 :root.zdark .dept-hero,
 :root[data-zt="dark"] .dept-hero,
 :root.zdark .dept-empty,
@@ -8009,8 +8033,12 @@ const DEPTUI = (()=>{
         '<div class="dept-empty" style="margin-top:16px"><p>القسم التقني يتولى تهيئة البوابة والمساعد الذكي. بعد ربط منفذ الذكاء الاصطناعي يمكن تفعيل التوليد الحي من إعدادات المساعد.</p>'+
         '<p class="dept-note">الملفات والإعدادات المعتمدة للتهيئة: AUTH_CONFIG لتسجيل الدخول والصلاحيات، وZAD_CHAT_CONFIG لربط منفذ المساعد، وملف knowledge-base.json للبيانات المعتمدة التي يستند إليها المساعد.</p></div>';
     }
-    html += `<div class="dept-empty${o.kit==='it'?' dept-block':''}"><p>مساحة عمل ${o.name} — جاهزة لإضافة الأقسام والأدوات الداخلية حسب طلب الإدارة.</p>`+
-      `<a class="dept-chatbtn" href="#chat">${ICO('<path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/>')}<span>فتح المساعد الذكي</span></a></div>`;
+    const chat = `<a class="dept-chatbtn" href="#chat">${ICO('<path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/>')}<span>فتح المساعد الذكي</span></a>`;
+    if(id==='sec-secretary'){
+      html += '<div id="secLetters"></div><div class="dept-empty">'+chat+'</div>';
+    }else{
+      html += `<div class="dept-empty${o.kit==='it'?' dept-block':''}"><p>مساحة عمل ${o.name} — جاهزة لإضافة الأقسام والأدوات الداخلية حسب طلب الإدارة.</p>`+chat+'</div>';
+    }
     body.innerHTML = html;
   };
   return { is, render, crumbOf, ORG };
@@ -8020,7 +8048,7 @@ const VT={'upload-tpl':['قوالب التصميم','قالب مرفوع'],audio
 const views={'upload-tpl':$('#v-upload-tpl'),audio:$('#v-audio'),logos:$('#v-logos'),'staff-admin':$('#v-staff-admin'),'guide-hub':$('#v-dept'),'templates-hub':$('#v-dept'),'depts-hub':$('#v-dept'),dashboard:$('#v-dashboard'),chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo'),'welcome-back':$('#v-welcome-back'),newborn:$('#v-newborn'),'prof-cert':$('#v-prof-cert'),'wa-dp':$('#v-wa-dp'),monthly:$('#v-monthly'),pptx:$('#v-pptx'),'dept-care':$('#v-dept'),'sec-care':$('#v-dept'),'sec-empower':$('#v-dept'),'dept-growth':$('#v-dept'),'dept-comm':$('#v-dept'),'sec-media':$('#v-dept'),'sec-pr':$('#v-dept'),'sec-fundraising':$('#v-dept'),'sec-secretary':$('#v-dept'),'dept-solidarity':$('#v-dept'),'sec-community':$('#v-dept'),'sec-volunteer':$('#v-dept'),'dept-performance':$('#v-dept'),'sec-pmo':$('#v-dept'),'dept-admin':$('#v-dept'),'sec-it':$('#v-dept'),'sec-hr':$('#v-dept'),'dept-finance':$('#v-dept'),'dept-thameen':$('#v-dept')};
 document.addEventListener('click',e=>{const a=e.target.closest('.menu a[data-v="prof-cert"][data-sec]');if(a){const prev=window.ZAD_PC_SRC;window.ZAD_PC_SRC=a.dataset.sec;if(location.hash==='#prof-cert'&&prev!==a.dataset.sec)setTimeout(route,0)}},true);
 document.addEventListener('click',e=>{const a=e.target.closest('.sonav a[data-sec]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.sec);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
-const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('up-')){window.ZAD_UPLOAD_TPL=v;v='upload-tpl'}if(v.startsWith('m-')){mid=MLUI.fromHk(v.slice(2));v='mlib'}if(!v||v==='home'||v==='top'||!views[v]){const dest='#'+((window.ZadAuth&&ZadAuth.homeSection)?ZadAuth.homeSection():'guide-hub');if(location.hash!==dest){location.hash=dest;return}v=dest.slice(1)}document.body.classList.remove('home');$('#crumb').hidden=false;Object.values(views).forEach(el=>el.hidden=true);const k=v;views[k].hidden=false;if(k==='sec-hr'||k==='cert'||k==='newborn')window.ZAD_PC_SRC='sec-hr';else if(['sec-media','endcard','qr','wa-dp','monthly'].includes(k))window.ZAD_PC_SRC='sec-media';if(k==='prof-cert'){let src=window.ZAD_PC_SRC||'sec-media';const A=window.ZadAuth;if(A&&A.canDept&&!A.canDept(src)){const alt=['sec-media','sec-hr'].find(s=>A.canDept(s));if(alt)src=alt}window.ZAD_PC_SRC=src;VT['prof-cert']=src==='sec-hr'?['قسم الموارد البشرية','الحصول على شهادة مهنية']:['أدوات قسم الإعلام','الحصول على شهادة مهنية']}if(k==='sec-hr'||k==='cert'||k==='newborn')window.ZAD_WB_SRC='sec-hr';else if(k==='sec-pr'||k==='condo')window.ZAD_WB_SRC='sec-pr';else if(['sec-media','endcard','qr','wa-dp','monthly'].includes(k))window.ZAD_WB_SRC='sec-media';if(k==='welcome-back'){let src=window.ZAD_WB_SRC||'sec-media';const A=window.ZadAuth;if(A&&A.canDept&&!A.canDept(src)){const alt=['sec-media','sec-pr','sec-hr'].find(s=>A.canDept(s));if(alt)src=alt}window.ZAD_WB_SRC=src;VT['welcome-back']=src==='sec-hr'?['قسم الموارد البشرية','عودًا حميدًا للموظف']:src==='sec-pr'?['قسم العلاقات والشراكات','عودًا حميدًا للموظف']:['أدوات قسم الإعلام','عودًا حميدًا للموظف']}if(window.DEPTUI&&DEPTUI.is(k))DEPTUI.render(k);
+const route=()=>{let v=location.hash.slice(1),mid=null;if(v.startsWith('up-')){window.ZAD_UPLOAD_TPL=v;v='upload-tpl'}if(v.startsWith('m-')){mid=MLUI.fromHk(v.slice(2));v='mlib'}if(!v||v==='home'||v==='top'||!views[v]){const dest='#'+((window.ZadAuth&&ZadAuth.homeSection)?ZadAuth.homeSection():'guide-hub');if(location.hash!==dest){location.hash=dest;return}v=dest.slice(1)}document.body.classList.remove('home');$('#crumb').hidden=false;Object.values(views).forEach(el=>el.hidden=true);const k=v;views[k].hidden=false;if(k==='sec-hr'||k==='cert'||k==='newborn')window.ZAD_PC_SRC='sec-hr';else if(['sec-media','endcard','qr','wa-dp','monthly'].includes(k))window.ZAD_PC_SRC='sec-media';if(k==='prof-cert'){let src=window.ZAD_PC_SRC||'sec-media';const A=window.ZadAuth;if(A&&A.canDept&&!A.canDept(src)){const alt=['sec-media','sec-hr'].find(s=>A.canDept(s));if(alt)src=alt}window.ZAD_PC_SRC=src;VT['prof-cert']=src==='sec-hr'?['قسم الموارد البشرية','الحصول على شهادة مهنية']:['أدوات قسم الإعلام','الحصول على شهادة مهنية']}if(k==='sec-hr'||k==='cert'||k==='newborn')window.ZAD_WB_SRC='sec-hr';else if(k==='sec-pr'||k==='condo')window.ZAD_WB_SRC='sec-pr';else if(['sec-media','endcard','qr','wa-dp','monthly'].includes(k))window.ZAD_WB_SRC='sec-media';if(k==='welcome-back'){let src=window.ZAD_WB_SRC||'sec-media';const A=window.ZadAuth;if(A&&A.canDept&&!A.canDept(src)){const alt=['sec-media','sec-pr','sec-hr'].find(s=>A.canDept(s));if(alt)src=alt}window.ZAD_WB_SRC=src;VT['welcome-back']=src==='sec-hr'?['قسم الموارد البشرية','عودًا حميدًا للموظف']:src==='sec-pr'?['قسم العلاقات والشراكات','عودًا حميدًا للموظف']:['أدوات قسم الإعلام','عودًا حميدًا للموظف']}if(window.DEPTUI&&DEPTUI.is(k))DEPTUI.render(k);if(k==='sec-secretary'&&window.ZadLetters)ZadLetters.show();
   $$('.menu a[data-v]').forEach(a=>{if((a.dataset.v===k&&(!a.dataset.sec||(k!=='welcome-back'&&k!=='prof-cert')||(k==='welcome-back'&&a.dataset.sec===window.ZAD_WB_SRC)||(k==='prof-cert'&&a.dataset.sec===window.ZAD_PC_SRC)))||(k==='social'&&a.dataset.v==='logo'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   const mediaMenuEl=document.getElementById('mediaMenu');if(mediaMenuEl&&!mediaMenuEl.hidden&&(['sec-media','endcard','qr','wa-dp','monthly'].includes(k)||(k==='welcome-back'&&window.ZAD_WB_SRC==='sec-media')||(k==='prof-cert'&&window.ZAD_PC_SRC==='sec-media')))mediaMenuEl.open=true;
   [['prMenu',['sec-pr','condo']],['hrMenu',['sec-hr','cert','newborn']]].forEach(([id,ks])=>{const el=document.getElementById(id);if(el&&!el.hidden&&(ks.includes(k)||(k==='prof-cert'&&id==='hrMenu'&&window.ZAD_PC_SRC==='sec-hr')||(k==='welcome-back'&&((id==='hrMenu'&&window.ZAD_WB_SRC==='sec-hr')||(id==='prMenu'&&window.ZAD_WB_SRC==='sec-pr')))))el.open=true});
@@ -13367,6 +13395,107 @@ window.ZadLogos = (() => {
   };
   return { show() { bind(); load(); } };
 })();
+const ZadLetters=(()=>{
+  const svg=(d)=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const DOC='<path d="M7 3.5h7.2L19 8.2V20a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.6V8.4h4.6"/><path d="M8.2 12.2h7.6M8.2 16h5"/>';
+  const PEN='<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z"/>';
+  const LIB='<path d="M4 6.5h5.2A2.8 2.8 0 0 1 12 9.3V19a2.5 2.5 0 0 0-2.8-1.5H4z"/><path d="M20 6.5h-5.2A2.8 2.8 0 0 0 12 9.3V19a2.5 2.5 0 0 1 2.8-1.5H20z"/>';
+  const ALERT='<circle cx="12" cy="12" r="8"/><path d="M12 8v4.5"/><path d="M12 16.2h.01"/>';
+  const FIELD='<path d="M4 7.5h16"/><path d="M4 12h10"/><path d="M4 16.5h13"/>';
+  const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let catalog=null, folderId='', letterId='', values={}, timer=0, previewUrl='';
+  const folder=()=>catalog&&catalog.folders.find((f)=>f.id===folderId);
+  const letter=()=>{const f=folder();return f&&f.letters.find((l)=>l.id===letterId);};
+  const missing=()=>{const L=letter();if(!L)return [];return L.fields.filter((f)=>f.required&&!String(values[f.id]||'').trim()).map((f)=>f.label);};
+  const head=(icon,text)=>`<p class="ltr-sub">${svg(icon)}${esc(text)}</p>`;
+  function alertBox(names){
+    const box=document.getElementById('ltrAlert');
+    if(!box)return;
+    box.hidden=false;
+    const strong=names.map(esc).join('، ');
+    box.querySelector('p').innerHTML=names.length?`تعذّر إصدار الخطاب. الحقول المطلوبة الناقصة: <strong>${strong}</strong>`:'اختر الخطاب أولًا.';
+  }
+  function hold(){
+    const blocked=!letter()||missing().length>0;
+    ['ltrPdf','ltrDocx'].forEach((id)=>{const b=document.getElementById(id);if(!b)return;b.classList.toggle('ltr-hold',blocked);b.setAttribute('aria-disabled',blocked?'true':'false');});
+  }
+  async function preview(){
+    const L=letter(), note=document.getElementById('ltrPrevNote'), img=document.getElementById('ltrImg');
+    if(!note||!img)return;
+    const miss=missing();
+    if(!L||miss.length){img.hidden=true;img.removeAttribute('src');note.textContent=L?'تكتمل المعاينة عند تعبئة الحقول المطلوبة.':'اختر خطابًا لمعاينته على الورق الرسمي.';return;}
+    note.textContent='جارٍ تجهيز المعاينة…';
+    const r=await fetch('/api/letters/'+L.id+'/preview',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({values})});
+    if(!r.ok){note.textContent='تعذّرت معاينة الخطاب.';return;}
+    const blob=await r.blob();
+    if(previewUrl)URL.revokeObjectURL(previewUrl);
+    previewUrl=URL.createObjectURL(blob);
+    img.src=previewUrl;img.hidden=false;img.alt='الخطاب بعد التعبئة على الورق الرسمي';
+    note.textContent=L.letterhead==='plain'?'هذا الخطاب يبقى بلا ورق رسمي كما في مصدره، لأن الخلفية تزاحم متنه.':'';
+  }
+  function schedule(){hold();clearTimeout(timer);timer=setTimeout(()=>{preview().catch(()=>{});},450);}
+  async function download(kind){
+    const L=letter();
+    if(!L){alertBox([]);return;}
+    const miss=missing();
+    if(miss.length){alertBox(miss);return;}
+    const box=document.getElementById('ltrAlert');if(box)box.hidden=true;
+    const r=await fetch('/api/letters/'+L.id+'/'+kind,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({values})});
+    if(!r.ok){let j={};try{j=await r.json();}catch(e){}alertBox(j.missing&&j.missing.length?j.missing:['تعذّر إصدار الخطاب']);return;}
+    const blob=await r.blob();
+    const name=L.title+(kind==='pdf'?'.pdf':'.docx');
+    if(window.ZadDownloadBlob)await ZadDownloadBlob(blob,name);
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();}
+  }
+  function chooseFolder(id){
+    folderId=id;letterId='';values={};
+    const f=folder();
+    if(f&&f.letters.length===1)chooseLetter(f.letters[0].id);
+    else paint();
+  }
+  function chooseLetter(id){
+    letterId=id;values={};
+    const L=letter();
+    if(L)L.fields.forEach((f)=>{values[f.id]=f.prefill||'';});
+    paint();
+  }
+  function paint(){
+    const host=document.getElementById('secLetters');
+    if(!host||!catalog)return;
+    const f=folder(), L=letter();
+    const second=f&&f.letters.length>1?`<div class="ltr-fields">${head(DOC,'الخطاب')}<div class="ltr-grid">${f.letters.map((l)=>`<button type="button" class="ltr-pick" data-letter="${esc(l.id)}" aria-pressed="${l.id===letterId}">${svg(DOC)}<span>${esc(l.title)}</span></button>`).join('')}</div></div>`:'';
+    const fields=L?`<div class="ltr-fields">${head(FIELD,'حقول الخطاب')}${L.fields.map((field)=>`<label class="ltr-field"><span class="ltr-field-h">${svg(FIELD)}<span>${esc(field.label)}</span>${svg(PEN).replace('<svg ','<svg class="ltr-pen" ')}</span><input dir="rtl" lang="ar" data-field="${esc(field.id)}" value="${esc(values[field.id]||'')}" aria-label="${esc(field.label)}"></label>`).join('')}</div>`:'';
+    host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2><div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote"></p><img id="ltrImg" alt="" hidden></div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(LIB)}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div></div></div>`;
+    host.querySelectorAll('[data-folder]').forEach((b)=>b.addEventListener('click',()=>chooseFolder(b.dataset.folder)));
+    host.querySelectorAll('[data-letter]').forEach((b)=>b.addEventListener('click',()=>chooseLetter(b.dataset.letter)));
+    host.querySelectorAll('[data-field]').forEach((input)=>{input.addEventListener('input',()=>{values[input.dataset.field]=input.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;schedule();});});
+    document.getElementById('ltrPdf').addEventListener('click',()=>download('pdf'));
+    document.getElementById('ltrDocx').addEventListener('click',()=>download('docx'));
+    if(window.ZadStickyPreview)ZadStickyPreview.apply(host);
+    if(window.ZadBtnIcons)ZadBtnIcons.decorate(host);
+    hold();
+    preview().catch(()=>{});
+  }
+  async function show(){
+    const host=document.getElementById('secLetters');
+    if(!host)return;
+    if(!catalog){
+      host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2><p class="ltr-msg">جارٍ تحميل الخطابات…</p>`;
+      try{
+        const r=await fetch('/api/letters',{credentials:'same-origin',headers:{'x-requested-with':'zad',Accept:'application/json'}});
+        if(r.status===401||r.status===403){host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2><p class="ltr-msg">مكتبة الخطابات لموظفي قسم السكرتير.</p>`;return;}
+        if(!r.ok)throw new Error('load');
+        catalog=await r.json();
+      }catch(e){
+        host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2><p class="ltr-msg">تعذّر تحميل المكتبة من خادم المنصة.</p>`;
+        return;
+      }
+    }
+    paint();
+  }
+  return {show};
+})();
+window.ZadLetters=ZadLetters;
 window.ZadAuth=ZadAuth;window.addEventListener('hashchange',()=>{if(!ZadAuth.allowRoute())return;route();ZadAuth.afterRoute()});ZadChat.init();Promise.resolve(window.ZadTemplates && ZadTemplates.boot()).then(() => ZadAuth.boot(route));
 $('#onbCopy').onclick=async e=>{const b=e.currentTarget,t=$('#onbRaw').textContent.replace(/<\\\//g,'</');const ok=await copyText(t);
   b.textContent=ok?'نُسخ البرومبت ✓':'تعذّر النسخ';setTimeout(()=>b.textContent='انسخ البرومبت',2000)};

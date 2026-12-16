@@ -16,6 +16,7 @@ import { handleAudio } from './audio.mjs';
 import { handleLogos } from './logos.mjs';
 import { hasMediaGrant } from './authz.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
+import { handleLetters } from './letters.mjs';
 
 const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -505,6 +506,19 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       /* موحّد وحده (بلا إنترَا): المسار القديم يحوّل إلى مسار موحّد الجديد. */
       if (p === '/auth/start' && method === 'GET') return send(res, 303, '', null, { Location: M.START_PATH, 'Cache-Control': 'no-store' });
       return json(res, 404, { error: 'not_found' });
+    }
+
+    /* مكتبة الخطابات الجاهزة: لموظفي قسم السكرتير ومن يرى كل الأقسام. الملفات من خادم المنصة. */
+    if ((p === '/api/letters' || p.startsWith('/api/letters/')) && (method === 'GET' || method === 'POST')) {
+      if (req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
+      const staff = await currentStaff(req);
+      await handleLetters(p, method, {
+        root, staff,
+        readJson: async () => { const raw = await readBody(req, 65536); return raw ? JSON.parse(raw) : {}; },
+        json: (status, obj) => json(res, status, obj),
+        send: (status, body, type, extra) => send(res, status, body, type, extra)
+      });
+      return;
     }
 
     /* كل ما سواه غير متاح، ومنه /api/chat وملف الوسيط chat-worker.js والوثائق */

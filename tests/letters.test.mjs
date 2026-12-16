@@ -1,0 +1,206 @@
+/**
+ * مكتبة الخطابات الجاهزة: الملفات الأصلية كما هي، وحقول كل خطاب من نصه،
+ * ومنع الإصدار إذا نقص حقل، وملف وورد وPDF لموظفي قسم السكرتير.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { loadConfig } from '../server/config.mjs';
+import { createApp, createLogger } from '../server/app.mjs';
+import { loadContent } from '../server/kb.mjs';
+import { sha256Hex } from '../server/muwahid.mjs';
+import {
+  FOLDERS, LETTERS, STORED_ONLY, offeredLetters, canUseLetters, missingFields, readValues, replacementPairs, publicCatalog
+} from '../server/letters-catalog.mjs';
+import { renderLetter } from '../server/letters.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+
+function docxText(buf) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'zad-letter-'));
+  const file = path.join(dir, 't.docx');
+  writeFileSync(file, buf);
+  const xml = execFileSync('unzip', ['-p', file, 'word/document.xml']);
+  return xml.toString('utf8').replace(/<[^>]+>/g, '');
+}
+
+test('ملفات المكتبة والورق الرسمي محفوظة بايتًا بايت', () => {
+  const sums = readFileSync(path.join(root, 'letters/SHA256SUMS'), 'utf8').trim().split('\n');
+  assert.equal(sums.length, 17);
+  for (const line of sums) {
+    const [hex, rel] = line.split(/  (.+)/);
+    const buf = readFileSync(path.join(root, 'letters', rel));
+    assert.equal(createHash('sha256').update(buf).digest('hex'), hex, rel);
+  }
+  assert.equal(STORED_ONLY.length, 3);
+  for (const item of STORED_ONLY) assert.ok(sums.some((l) => l.endsWith(item.path)));
+});
+
+test('اثنا عشر مجلدًا، والوارد غير معروض، والترقية نموذج واحد، والمكرر لا يُعرض', () => {
+  assert.equal(FOLDERS.length, 12);
+  assert.deepEqual(FOLDERS.map((f) => f.name), [
+    'التقرير السنوي', 'العمومية', 'تهنئة ترقية', 'خطابات الشكر الواردة', 'دعوة زيارة',
+    'شكر إهداء', 'شكر حضور', 'شكر دعم', 'شكر دعوة حفل', 'شكر شريك', 'طلب دعم', 'طلب قاعة أو مسرح'
+  ]);
+  assert.deepEqual(FOLDERS.find((f) => f.id === 'incoming').letters, []);
+  assert.deepEqual(FOLDERS.find((f) => f.id === 'promotion').letters, ['promotion']);
+  assert.equal(LETTERS.promotion.file.includes('مستند'), false);
+  const support = FOLDERS.find((f) => f.id === 'thanks-support').letters;
+  assert.deepEqual(support, ['support-appliances', 'support-baskets', 'support-chicken', 'support-report']);
+  assert.equal(offeredLetters().length, 16);
+  const pub = publicCatalog();
+  assert.equal(pub.folders.length, 11);
+  assert.equal(pub.folders.some((f) => f.name === 'خطابات الشكر الواردة'), false);
+});
+
+test('حقول كل خطاب من نصه، والمكتوب مسبقًا يعود كما هو إن بقي', () => {
+  const seen = new Map();
+  for (const letter of offeredLetters()) {
+    assert.ok(letter.fields.length >= 1, letter.id);
+    for (const field of letter.fields) {
+      assert.equal(field.required, true, letter.id + ' ' + field.id);
+      if (field.prefill) assert.equal(field.render(field.prefill), field.find, letter.id + ' ' + field.label);
+      const key = letter.id + ':' + field.find;
+      assert.equal(seen.has(key), false);
+      seen.set(key, letter.id);
+    }
+  }
+  assert.notDeepEqual(LETTERS['support-appliances'].fields.map((f) => f.find), LETTERS['support-baskets'].fields.map((f) => f.find));
+  assert.notDeepEqual(LETTERS['support-chicken'].fields.map((f) => f.find), LETTERS['support-baskets'].fields.map((f) => f.find));
+  assert.equal(LETTERS['request-staff'].fields.some((f) => f.label === 'عدد الموظفين'), true);
+  assert.equal(LETTERS['request-eid'].fields.some((f) => f.label === 'اسم المبادرة'), true);
+  assert.equal(offeredLetters().some((l) => l.fields.some((f) => f.label === 'رقم الخطاب' || f.label === 'التاريخ' && l.id !== 'request-hall')), false);
+});
+
+test('النقص يسمي الحقول ويمنع الأزواج، والصلاحية لقسم السكرتير ولمن يرى كل الأقسام', () => {
+  const letter = LETTERS.visit;
+  assert.deepEqual(missingFields(letter, readValues(letter, {})), ['اسم الجهة أو المخاطب']);
+  assert.deepEqual(missingFields(letter, readValues(letter, { addressee: '   ' })), ['اسم الجهة أو المخاطب']);
+  assert.deepEqual(missingFields(letter, readValues(letter, { addressee: 'بلدية بريدة' })), []);
+  const attend = LETTERS['thanks-attend'];
+  assert.deepEqual(missingFields(attend, readValues(attend, { addressee: 'جهة' })), ['اسم الفعالية أو اللقاء', 'تاريخ الإقامة']);
+  const sec = { role: 'staff', isActive: true, departments: ['sec-secretary'] };
+  const mediaStaff = { role: 'staff', isActive: true, departments: ['sec-media'] };
+  const fund = { role: 'staff', isActive: true, departments: ['sec-fundraising'] };
+  assert.equal(canUseLetters(sec), true);
+  assert.equal(canUseLetters({ role: 'admin', isActive: true, departments: [] }), true);
+  assert.equal(canUseLetters({ role: 'media', isActive: true, departments: ['sec-media'] }), true);
+  assert.equal(canUseLetters({ role: 'staff', isActive: true, departments: ['dept-comm'] }), true);
+  assert.equal(canUseLetters(mediaStaff), false);
+  assert.equal(canUseLetters(fund), false);
+  assert.equal(canUseLetters({ role: 'staff', isActive: false, departments: ['sec-secretary'] }), false);
+  assert.equal(canUseLetters(null), false);
+});
+
+test('التعبئة تبقي نص الخطاب وتستبدل موضعه فقط', async () => {
+  const visit = LETTERS.visit;
+  const values = readValues(visit, { addressee: 'مؤسسة الراجحي' });
+  const { docx } = await renderLetter(root, visit, values, ['docx']);
+  const text = docxText(docx);
+  assert.match(text, /مؤسسة الراجحي/);
+  assert.equal(text.includes('...............................'), false);
+  assert.equal((text.match(/السلام عليكم ورحمة الله وبركاته وبعد/g) || []).length, 2);
+  assert.match(text, /موسى بن عبد الله اليحيى/);
+  const appliances = LETTERS['support-appliances'];
+  const filled = readValues(appliances, { name: 'أبو سعد', program: 'برنامج الماء', qty: '12', kind: 'جهاز' });
+  const out = docxText((await renderLetter(root, appliances, filled, ['docx'])).docx);
+  assert.match(out, /أبو سعد/);
+  assert.match(out, /برنامج الماء/);
+  assert.equal(out.includes('شركة دواجن الوطنية'), false);
+  assert.equal(out.includes('١٣٠٠'), false);
+  assert.match(out, /موسى بن عبد الله اليحيى/);
+  const asm = LETTERS.assembly;
+  const asmText = docxText((await renderLetter(root, asm, readValues(asm, { link: asm.fields[0].prefill }), ['docx'])).docx);
+  assert.match(asmText, /ىالجمعية العمومية/);
+  assert.match(asmText, /\[الصفحة الثانية: قيمة الانضمام\]/);
+  assert.match(asmText, /رابط نموذج طلب العضوية الإلكتروني/);
+  const annual = docxText((await renderLetter(root, LETTERS.annual, readValues(LETTERS.annual, { year: '2025' }), ['docx'])).docx);
+  assert.match(annual, /لعام 2025/);
+  assert.match(annual, /2030/);
+});
+
+test('PDF يفتح عربيًا وعلى الورق الرسمي', { timeout: 120000 }, async () => {
+  const visit = LETTERS.visit;
+  const { pdf } = await renderLetter(root, visit, readValues(visit, { addressee: 'مؤسسة الراجحي' }), ['pdf']);
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(pdf.length > 20000);
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'zad-pdf-')), 'letter.pdf');
+  writeFileSync(file, pdf);
+  const txt = execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' });
+  assert.match(txt, /الراجحي/);
+  assert.match(txt, /موسى/);
+  assert.match(txt, /وبعد/);
+});
+
+test('الواجهة فيها الاختيار والتنبيه وزرّا التحميل والمعاينة اللاصقة', () => {
+  assert.match(html, /مكتبة الخطابات الجاهزة/);
+  assert.match(html, /تحميل PDF/);
+  assert.match(html, /تحميل ملف وورد/);
+  assert.match(html, /تعذّر إصدار الخطاب\. الحقول المطلوبة الناقصة/);
+  assert.match(html, /id="secLetters"/);
+  assert.match(html, /cestage ltr-stage/);
+  assert.match(html, /ZadStickyPreview\.apply/);
+  assert.match(html, /if\(k==='sec-secretary'&&window\.ZadLetters\)ZadLetters\.show\(\)/);
+  assert.match(html, /ltr-hold/);
+  assert.match(html, /role="alert"/);
+});
+
+test('الخادم يمنع الزائر ويمنح السكرتير الكتالوج ويمنع الملف الناقص', async () => {
+  const token = 'L'.repeat(43);
+  const issuer = 'https://login.microsoftonline.com/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/v2.0';
+  const staff = { id: 'sec1', email: 'sec@alzaad.org.sa', name: 'سكرتير', role: 'staff', departments: ['sec-secretary'], isActive: true };
+  const store = {
+    async findSession(hash, now) {
+      if (hash !== sha256Hex(token)) return null;
+      return { issuer, accessExpiresAt: now + 60_000, staffId: staff.id };
+    },
+    async findStaff(id) { return id === staff.id ? staff : null; }
+  };
+  const cfg = loadConfig({
+    NODE_ENV: 'test', COOKIE_SECURE: 'false', DATABASE_URL: 'postgres://127.0.0.1/art_test', SESSION_SECRET: 's'.repeat(48),
+    ENTRA_ENABLED: 'true', ENTRA_TENANT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    ENTRA_CLIENT_ID: 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff', ENTRA_CLIENT_SECRET: 'test-only-not-a-secret',
+    ENTRA_REDIRECT_URI: 'https://art.example.test/auth/callback'
+  });
+  const app = createApp({ cfg, content: loadContent(root), store, root, log: createLogger('error', { write() {} }) });
+  const srv = http.createServer(app);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const call = (url, opt = {}) => fetch(base + url, opt);
+  try {
+    const bare = await call('/api/letters');
+    assert.equal(bare.status, 403);
+    const anon = await call('/api/letters', { headers: { 'x-requested-with': 'zad' } });
+    assert.equal(anon.status, 401);
+    const cookie = 'art_session=' + token;
+    const ok = await call('/api/letters', { headers: { 'x-requested-with': 'zad', cookie } });
+    assert.equal(ok.status, 200);
+    const body = await ok.json();
+    assert.equal(body.title, 'مكتبة الخطابات الجاهزة');
+    assert.equal(body.folders.some((f) => f.name === 'خطابات الشكر الواردة'), false);
+    const bad = await call('/api/letters/visit/docx', {
+      method: 'POST', headers: { 'x-requested-with': 'zad', cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ values: {} })
+    });
+    assert.equal(bad.status, 400);
+    const miss = await bad.json();
+    assert.deepEqual(miss.missing, ['اسم الجهة أو المخاطب']);
+  } finally {
+    srv.close();
+  }
+});
+
+test('أزواج الاستبدال لا تفرغ الحقل المكتوب', () => {
+  const pairs = replacementPairs(LETTERS['request-hall'], readValues(LETTERS['request-hall'], {
+    addressee: 'بلدية بريدة', place: 'مسرح', event: 'لقاء', title: 'عنوان', day: 'الأحد', date: '1/1/2026', start: '5:00م', end: '6:00م'
+  }));
+  assert.equal(pairs.some((p) => p[1].includes('مسرح')), true);
+  assert.equal(pairs.some((p) => p[0] === 'قاعة'), true);
+});
