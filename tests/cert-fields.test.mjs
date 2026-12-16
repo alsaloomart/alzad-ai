@@ -47,7 +47,7 @@ test('حدود حجم الخط: خطوة 3 وحد أدنى 36 وأقصى 120 (م
   assert.equal(certSizeStep(NaN, 3, 36, 96), 39);
 });
 
-test('كل حقول نص الشهادة (عدا الاسم فله أزرار قائمة) لها أزرار حجم بلا كود لون حر', () => {
+test('حقول سبب الشكر والدعاء والخاتمة لها أزرار حجم؛ المقدمة والاسم مقفلان', () => {
   for (const id of ['ceIntro', 'ceName', 'ceP1', 'ceP2', 'ceP3']) {
     assert.ok(html.includes("'" + id + "'") || html.includes('id="' + id + '"'), id);
   }
@@ -69,7 +69,7 @@ test('كل حقول نص الشهادة (عدا الاسم فله أزرار ق�
 test('العرض والتصدير (PNG وPDF والجماعي) يمرّون بدالة render نفسها بحجم ولون هوية كل حقل', () => {
   const cert = html.slice(html.indexOf('const CERT=(()=>'), html.indexOf('/* ===== clip export'));
   /* الرسم يأخذ حجم كل حقل ولون الهوية لا قيمة حرّة */
-  assert.match(cert, /const introSize=fsz\('ceIntro'\)/);
+  assert.match(cert, /const introSize=fsz\('ceIntro'\),nameSize=fsz\('ceName'\)/);
   assert.match(cert, /fillStyle=certSnap\('intro',TC\.intro\)/);
   assert.match(cert, /fillStyle=certSnap\('name',TC\.name\)/);
   assert.match(cert, /fillStyle=certSnap\(CKEY\[fields\[j\]\.id\],TC\[CKEY\[fields\[j\]\.id\]\]\)/);

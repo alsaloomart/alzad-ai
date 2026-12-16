@@ -301,11 +301,13 @@ test('العلم مطفأ: كل مسارات /auth/* تعيد 404 والصحة 2
       assert.equal(h.ok, true);
       assert.equal(h.entra, 'off');
       assert.equal(h.ai, 'postponed');
-      for (const [m, p] of [['GET', '/auth/start'], ['POST', '/auth/start'], ['GET', '/auth/callback?code=a&state=b'], ['POST', '/auth/logout'], ['GET', '/auth/pending'], ['GET', '/auth/anything']]) {
+      for (const [m, p] of [['GET', '/auth/start'], ['POST', '/auth/start'], ['GET', '/auth/callback?code=a&state=b'], ['GET', '/auth/pending'], ['GET', '/auth/anything']]) {
         const r = await fetch(base + p, { method: m, redirect: 'manual', headers: { 'x-requested-with': 'zad' } });
         assert.equal(r.status, 404, m + ' ' + p);
         assert.equal(r.headers.get('set-cookie'), null);
       }
+      assert.equal((await fetch(base + '/auth/logout', { method: 'POST', redirect: 'manual', headers: { 'x-requested-with': 'zad', 'sec-fetch-site': 'same-origin' } })).status, 200);
+      assert.equal((await fetch(base + '/auth/local')).status, 503);
       assert.deepEqual(await (await fetch(base + '/api/auth/me')).json(), { authenticated: false, muwahidEnabled: false, capabilities: { manageTemplates: false } });
       assert.equal((await fetch(base + '/api/chat', { method: 'POST' })).status, 404);
     } finally { srv.close(); }

@@ -944,15 +944,106 @@ export function createStore(pool) {
     },
     async findSession(tokenHash, now) {
       const r = await pool.query(
-        `SELECT staff_id, issuer, subject, access_seal, access_expires_at, scope_id, guest_email, guest_name FROM art_sessions
+        `SELECT staff_id, local_admin_id, issuer, subject, access_seal, access_expires_at, scope_id, guest_email, guest_name FROM art_sessions
          WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > to_timestamp($2 / 1000.0)`,
         [tokenHash, now]);
       if (!r.rowCount) return null;
       const x = r.rows[0];
       return {
-        staffId: x.staff_id, issuer: x.issuer, subject: x.subject, accessSeal: x.access_seal, accessExpiresAt: ms(x.access_expires_at),
-        scopeId: x.scope_id, guestEmail: x.guest_email, guestName: x.guest_name
+        staffId: x.staff_id, localAdminId: x.local_admin_id || null, issuer: x.issuer, subject: x.subject, accessSeal: x.access_seal,
+        accessExpiresAt: ms(x.access_expires_at), scopeId: x.scope_id, guestEmail: x.guest_email, guestName: x.guest_name
       };
+    },
+    async clearExpiredLocalAdminLock(id, now) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, updated_at = now()
+         WHERE id = $1 AND locked_until IS NOT NULL AND locked_until <= to_timestamp($2 / 1000.0)`,
+        [id, now]);
+    },
+    async findLocalAdminByUsername(username, now = Date.now()) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, updated_at = now()
+         WHERE username = $1 AND locked_until IS NOT NULL AND locked_until <= to_timestamp($2 / 1000.0)`,
+        [username, now]);
+      const r = await pool.query(
+        `SELECT id, username, password_hash, failed_attempts, locked_until, disabled FROM art_local_admins WHERE username = $1 LIMIT 1`,
+        [username]);
+      if (!r.rowCount) return null;
+      const x = r.rows[0];
+      return {
+        id: x.id, username: x.username, passwordHash: x.password_hash, disabled: !!x.disabled,
+        failedAttempts: Number(x.failed_attempts) || 0,
+        lockedUntil: x.locked_until ? ms(x.locked_until) : null
+      };
+    },
+    async findLocalAdminById(id, now = Date.now()) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, updated_at = now()
+         WHERE id = $1 AND locked_until IS NOT NULL AND locked_until <= to_timestamp($2 / 1000.0)`,
+        [id, now]);
+      const r = await pool.query(
+        `SELECT id, username, password_hash, failed_attempts, locked_until, disabled FROM art_local_admins WHERE id = $1`,
+        [id]);
+      if (!r.rowCount) return null;
+      const x = r.rows[0];
+      return {
+        id: x.id, username: x.username, passwordHash: x.password_hash, disabled: !!x.disabled,
+        failedAttempts: Number(x.failed_attempts) || 0,
+        lockedUntil: x.locked_until ? ms(x.locked_until) : null
+      };
+    },
+    async upsertLocalAdmin({ username, passwordHash }) {
+      const r = await pool.query(
+        `INSERT INTO art_local_admins (username, password_hash) VALUES ($1, $2)
+         ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash, updated_at = now(),
+           failed_attempts = 0, locked_until = NULL
+         RETURNING id, (xmax = 0) AS created`,
+        [username, passwordHash]);
+      return { ok: true, id: r.rows[0].id, created: !!r.rows[0].created };
+    },
+    async recordLocalLoginFailure(id, { now, lockoutAttempts, lockoutMs }) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, updated_at = now()
+         WHERE id = $1 AND locked_until IS NOT NULL AND locked_until <= to_timestamp($2 / 1000.0)`,
+        [id, now]);
+      const r = await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = failed_attempts + 1, updated_at = now(),
+          locked_until = CASE WHEN failed_attempts + 1 >= $3
+            THEN to_timestamp($2 / 1000.0) + ($4::double precision / 1000.0) * interval '1 second'
+            ELSE locked_until END
+         WHERE id = $1 RETURNING failed_attempts`,
+        [id, now, lockoutAttempts, lockoutMs]);
+      return r.rowCount ? Number(r.rows[0].failed_attempts) : 0;
+    },
+    async recordLocalLoginSuccess(id, now) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, last_login_at = to_timestamp($2 / 1000.0), updated_at = now() WHERE id = $1`,
+        [id, now]);
+    },
+    async updateLocalAdminPassword(id, passwordHash, now, keepTokenHash = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `UPDATE art_local_admins SET password_hash = $2, updated_at = to_timestamp($3 / 1000.0), failed_attempts = 0, locked_until = NULL WHERE id = $1`,
+          [id, passwordHash, now]);
+        await client.query(
+          `UPDATE art_sessions SET revoked_at = to_timestamp($3 / 1000.0)
+           WHERE local_admin_id = $1 AND revoked_at IS NULL AND ($2::text IS NULL OR token_hash <> $2)`,
+          [id, keepTokenHash, now]);
+        await client.query('COMMIT');
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally {
+        client.release();
+      }
+    },
+    async createLocalAdminSession({ localAdminId, tokenHash, accessSeal, accessExpiresAt, expiresAt }) {
+      await pool.query(
+        `INSERT INTO art_sessions (token_hash, staff_id, local_admin_id, issuer, subject, access_seal, access_expires_at, expires_at)
+         VALUES ($1, NULL, $2, $3, $4, $5, to_timestamp($6 / 1000.0), to_timestamp($7 / 1000.0))`,
+        [tokenHash, localAdminId, 'urn:alzad-art:local-admin', String(localAdminId), accessSeal, accessExpiresAt, expiresAt]);
     },
     async revokeSession(tokenHash, now) {
       await pool.query('UPDATE art_sessions SET revoked_at = to_timestamp($2 / 1000.0) WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash, now]);
