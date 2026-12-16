@@ -286,6 +286,8 @@ test('المعاينة تظهر على الورق الرسمي فور الاخت
   assert.equal(html.includes('جارٍ تجهيز المعاينة'), false);
   assert.equal(html.includes('/preview'), false);
   assert.match(html, /drawSheet\(\)/);
+  assert.equal(html.includes("replace(/\\u00A0/g,' ')"), true);
+  assert.match(html, /unicode-range:U\+0000-009F,U\+00A1-10FFFF/);
   const iconKey = (id) => (/^[A-Za-z_][\w]*$/.test(id) ? id + ":'<" : "'" + id + "':'<");
   const pub = publicCatalog();
   for (const folder of pub.folders) {

@@ -2396,9 +2396,9 @@ body.home .hglass>*{animation:none}
 #v-dept .ltr-stage{background:#fff;border:1px solid #E5E5E5;border-radius:16px;padding:8px;max-height:calc(100dvh - var(--hdr-h) - 24px);overflow:auto}
 #v-dept .ltr-stage img{width:100%;height:auto;display:block;background:#fff}
 .ltr-note{margin:0;color:#6D6B6C;font-size:13px;line-height:1.6}
-@font-face{font-family:"ZadMohanad";font-style:normal;font-weight:400;font-display:swap;src:url("/letter-assets/AL-Mohanad.ttf") format("truetype")}
-@font-face{font-family:"ZadMohanadBold";font-style:normal;font-weight:700;font-display:swap;src:url("/letter-assets/AL-Mohanad-Bold.ttf") format("truetype")}
-@font-face{font-family:"ZadMohanadExtra";font-style:normal;font-weight:800;font-display:swap;src:url("/letter-assets/AL-Mohanad-ExtraBold.ttf") format("truetype")}
+@font-face{font-family:"ZadMohanad";font-style:normal;font-weight:400;font-display:swap;src:url("/letter-assets/AL-Mohanad.ttf") format("truetype");unicode-range:U+0000-009F,U+00A1-10FFFF}
+@font-face{font-family:"ZadMohanadBold";font-style:normal;font-weight:700;font-display:swap;src:url("/letter-assets/AL-Mohanad-Bold.ttf") format("truetype");unicode-range:U+0000-009F,U+00A1-10FFFF}
+@font-face{font-family:"ZadMohanadExtra";font-style:normal;font-weight:800;font-display:swap;src:url("/letter-assets/AL-Mohanad-ExtraBold.ttf") format("truetype");unicode-range:U+0000-009F,U+00A1-10FFFF}
 @font-face{font-family:"ZadMohanadDigits";font-style:normal;font-weight:700;font-display:swap;src:url("/letter-assets/AL-Mohanad-Bold.ttf") format("truetype");unicode-range:U+0030-0039,U+0660-0669,U+06F0-06F9}
 .ltr-sheet{position:relative;width:100%;aspect-ratio:210/297;container-type:size;background:#fff;overflow:hidden;border-radius:2px}
 .ltr-sheet-bg{position:absolute;inset:0;background:#fff url("/letter-assets/letterhead.jpg") center/cover no-repeat}
@@ -13812,7 +13812,8 @@ const ZadLetters=(()=>{
   const valuesKey=(id,vals)=>id+'|'+JSON.stringify(vals);
   const weightAttr=()=>{const id=WEIGHT_STEPS[weightStep].id;return id==='original'?'original':String(id);};
   function renderLines(text){
-    const lines=String(text||'').split('\n');
+    /* مسافة لا فاصلة U+00A0 في خط المهند مرسومها مثل حرف A. العرض فقط يستبدلها بمسافة، وملف الخطاب لا يتغير. */
+    const lines=String(text||'').replace(/\u00A0/g,' ').split('\n');
     const mark=new Set();
     lines.forEach((line,i)=>{
       if(!line.includes('المدير التنفيذي')) return;
