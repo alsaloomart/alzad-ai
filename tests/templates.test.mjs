@@ -143,7 +143,7 @@ function mem() {
       if (wasCurrent && exceptId == null && t.kind === 'upload' && !versions.some((v) => v.templateId === id && v.content && Buffer.compare(v.content, h) !== 0)) return { ok: false, error: 'last_file' };
       for (const v of versions) if (v.templateId === id && v.content && Buffer.compare(v.content, h) === 0 && v.id !== exceptId) { Object.assign(v, { content: null, mime: null, byteSize: null, width: null, height: null }); deleted += 1; }
       if (wasCurrent && exceptId == null && t.kind === 'upload') {
-        const other = [...versions].reverse().find((v) => v.templateId === id && v.content && Buffer.compare(v.content, h) !== 0);
+        const other = [...versions].reverse().find((v) => v.templateId === id && v.content && !v.archived && Buffer.compare(v.content, h) !== 0);
         if (!other) return { ok: false, error: 'last_file' };
         Object.assign(t, { versionId: other.id, hasFile: true });
         audit.push({ action: 'template.artwork_delete', target: id, actor });
@@ -496,6 +496,42 @@ test('القالب المرفوع: الرفع يبقي السابق، والحذ
   const del = await call(store, `/api/templates/${id}/artwork/delete`, 'POST', { staff: media, json: {} });
   assert.equal(del.status, 200);
   assert.equal(store.templates.find((t) => t.id === id).versionId, c.obj.versionId);
+});
+
+test('حذف ملف مرفوع معتمد: لا يُعتمد التالي إن كان مؤرشفًا', async () => {
+  const sharp = (await import('sharp')).default;
+  const store = mem();
+  const img = (c) => sharp({ create: { width: 800, height: 600, channels: 3, background: c } }).png().toBuffer();
+  const up = await call(store, '/api/templates', 'POST', { staff: media, raw: await img('#111111'), type: 'image/png', query: new URLSearchParams({ title: 'غلاف', visibility: '["sec-hr"]' }) });
+  const id = up.obj.id;
+  const a = up.obj.versionId;
+  const b = (await call(store, `/api/templates/${id}/file`, 'POST', { staff: media, raw: await img('#222222'), type: 'image/png' })).obj.versionId;
+  const c = (await call(store, `/api/templates/${id}/file`, 'POST', { staff: media, raw: await img('#333333'), type: 'image/png' })).obj.versionId;
+  await store.archiveTemplateVersions(id, [a], media);
+  store.templates.find((t) => t.id === id).versionId = c;
+  store.versions.find((v) => v.id === c).content = (await img('#333333'));
+  const r = await store.deleteTemplateDesign(id, c, media);
+  assert.equal(r.ok, true);
+  assert.equal(store.templates.find((t) => t.id === id).versionId, b);
+});
+
+test('حذف معتمد مرفوع: التالي النشيط لا المؤرشف (قاعدة)', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const pool = createPool({ databaseUrl: process.env.TEST_DATABASE_URL });
+  try {
+    await migrate(pool);
+    const store = createStore(pool);
+    const id = 'up-' + Date.now().toString(16).padStart(16, '0').slice(-16);
+    const v2buf = Buffer.concat([png, Buffer.from([9])]);
+    const v3buf = Buffer.concat([png, Buffer.from([8])]);
+    await store.createUploadTemplate({ id, title: 'أ', visibility: '*', mime: 'image/png', byteSize: png.length, content: png });
+    const v2 = await store.addTemplateVersion({ templateId: id, title: 'أ', visibility: '*', mime: 'image/png', byteSize: v2buf.length, content: v2buf });
+    const v3 = await store.addTemplateVersion({ templateId: id, title: 'أ', visibility: '*', mime: 'image/png', byteSize: v3buf.length, content: v3buf });
+    const up = await store.getTemplateRow(id);
+    await store.archiveTemplateVersions(id, [up.versionId], null);
+    const del = await store.deleteTemplateDesign(id, v3.versionId, null);
+    assert.equal(del.ok, true);
+    assert.equal((await store.getTemplateRow(id)).versionId, v2.versionId);
+  } finally { await pool.end(); }
 });
 
 test('ترحيل 016: عمود archived_at إضافي فقط وقابل لإعادة التطبيق', { skip: !process.env.TEST_DATABASE_URL }, async () => {

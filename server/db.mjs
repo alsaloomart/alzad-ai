@@ -651,7 +651,7 @@ export function createStore(pool) {
         let nextUp = null;
         if (cur.rows[0].kind === 'upload' && cur.rows[0].cur_h === h && exceptId == null) {
           const o = await client.query(
-            `SELECT id FROM art_template_versions WHERE template_id = $1 AND content IS NOT NULL AND md5(content) <> $2 ORDER BY id DESC LIMIT 1`, [id, h]);
+            `SELECT id FROM art_template_versions WHERE template_id = $1 AND content IS NOT NULL AND archived_at IS NULL AND md5(content) <> $2 ORDER BY id DESC LIMIT 1`, [id, h]);
           if (!o.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'last_file' }; }
           nextUp = Number(o.rows[0].id);
         }
