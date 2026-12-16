@@ -260,6 +260,153 @@ def fit_official_a4(files, image):
     files["[Content_Types].xml"] = ct.encode("utf-8")
 
 
+def paragraph_plain(xml):
+    lines = []
+    for start, end in paragraph_spans(xml):
+        parts = [html.unescape(m.group(2)) for m in W_T.finditer(xml[start:end])]
+        lines.append("".join(parts))
+    return lines
+
+
+def write_paragraph_text(para, text):
+    matches = list(W_T.finditer(para))
+    if not matches:
+        insert = f'<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">{esc(text)}</w:t></w:r>'
+        at = para.rfind("</w:p>")
+        return para[:at] + insert + para[at:]
+    out = []
+    last = 0
+    for i, match in enumerate(matches):
+        out.append(para[last : match.start()])
+        value = text if i == 0 else ""
+        attrs = match.group(1) or ""
+        if value[:1].isspace() or value[-1:].isspace():
+            if "xml:space" not in attrs:
+                attrs += ' xml:space="preserve"'
+        out.append(f"<w:t{attrs}>{esc(value)}</w:t>")
+        last = match.end()
+    out.append(para[last:])
+    return "".join(out)
+
+
+def apply_body_lines(xml, body):
+    """يستبدل نص الفقرات بنسخة السكرتير. تنسيق كل فقرة (الخط والمحاذاة والإخفاء) يبقى."""
+    lines = str(body).replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    spans = paragraph_spans(xml)
+    if not spans:
+        raise SystemExit("no_paragraphs")
+    guard = 0
+    while len(spans) < len(lines):
+        guard += 1
+        if guard > 80:
+            raise SystemExit("too_many_lines")
+        host = None
+        for start, end in spans:
+            if "<w:sectPr" not in xml[start:end]:
+                host = (start, end)
+        if host is None:
+            host = spans[0]
+        clone = re.sub(r"<w:sectPr\b.*?</w:sectPr>", "", xml[host[0] : host[1]], flags=re.S)
+        xml = xml[: host[1]] + clone + xml[host[1] :]
+        spans = paragraph_spans(xml)
+    parts = []
+    cursor = 0
+    for i, (start, end) in enumerate(spans):
+        parts.append(xml[cursor:start])
+        parts.append(write_paragraph_text(xml[start:end], lines[i] if i < len(lines) else ""))
+        cursor = end
+    parts.append(xml[cursor:])
+    return "".join(parts)
+
+
+def ensure_ppr(para):
+    match = re.search(r"<w:pPr\b[^>]*>.*?</w:pPr>|<w:pPr\b[^>]*/>", para, re.S)
+    if match:
+        return para, match.group(0), match.start(), match.end()
+    gt = para.find(">")
+    ppr = "<w:pPr></w:pPr>"
+    para = para[: gt + 1] + ppr + para[gt + 1 :]
+    return para, ppr, gt + 1, gt + 1 + len(ppr)
+
+
+def set_tag(ppr, name, attrs):
+    pattern = re.compile(rf"<{name}\b[^>]*/>")
+    match = pattern.search(ppr)
+    if not match:
+        inner = ppr.rfind("</w:pPr>")
+        if inner < 0:
+            inner = ppr.rfind("/>")
+            tag = "<" + name + "".join(f' w:{key}="{val}"' for key, val in attrs.items()) + "/>"
+            return ppr[:inner] + ">" + tag + "</w:pPr>"
+        tag = "<" + name + "".join(f' w:{key}="{val}"' for key, val in attrs.items()) + "/>"
+        return ppr[:inner] + tag + ppr[inner:]
+    tag = match.group(0)
+    for key, val in attrs.items():
+        if re.search(rf'\bw:{key}="', tag):
+            tag = re.sub(rf'\bw:{key}="[^"]*"', f'w:{key}="{val}"', tag)
+        else:
+            tag = tag[:-2] + f' w:{key}="{val}"/>'
+    return ppr[: match.start()] + tag + ppr[match.end() :]
+
+
+def map_paragraphs(xml, fn):
+    spans = paragraph_spans(xml)
+    parts = []
+    cursor = 0
+    for index, (start, end) in enumerate(spans):
+        parts.append(xml[cursor:start])
+        parts.append(fn(index, xml[start:end]))
+        cursor = end
+    parts.append(xml[cursor:])
+    return "".join(parts)
+
+
+def apply_line_spacing(xml, percent):
+    line = str(int(round(240 * (int(percent) / 100))))
+
+    def one(_index, para):
+        if not "".join(html.unescape(m.group(2)) for m in W_T.finditer(para)).strip():
+            return para
+        para, ppr, start, end = ensure_ppr(para)
+        ppr = set_tag(ppr, "w:spacing", {"line": line, "lineRule": "auto"})
+        return para[:start] + ppr + para[end:]
+
+    return map_paragraphs(xml, one)
+
+
+def apply_signature_offset(xml, dx, dy):
+    """يحرّك فقرة «المدير التنفيذي» وسطر الاسم الذي يليها معًا. dx لليمين وdy للأسفل، بوحدة twip."""
+    texts = paragraph_plain(xml)
+    targets = set()
+    for index, text in enumerate(texts):
+        if "المدير التنفيذي" not in text:
+            continue
+        targets.add(index)
+        nxt = index + 1
+        while nxt < len(texts) and not texts[nxt].strip():
+            nxt += 1
+        if nxt < len(texts):
+            targets.add(nxt)
+    if not targets:
+        return xml
+    frame = (
+        f'<w:framePr w:w="6800" w:hRule="auto" w:wrap="around" '
+        f'w:vAnchor="text" w:hAnchor="margin" w:x="{int(dx)}" w:y="{int(dy)}"/>'
+    )
+
+    def one(index, para):
+        if index not in targets:
+            return para
+        para, ppr, start, end = ensure_ppr(para)
+        if "<w:framePr" not in ppr:
+            ppr = ppr.replace("<w:pPr>", "<w:pPr>" + frame, 1)
+            if "<w:framePr" not in ppr:
+                ppr = re.sub(r"(<w:pPr\b[^>]*>)", r"\1" + frame, ppr, count=1)
+        return para[:start] + ppr + para[end:]
+
+    return map_paragraphs(xml, one)
+
+
 def to_png(pdf, dest):
     # الصفحة الأولى هي الخطاب. بعض ملفات الأصل فيها صفحة تالية فارغة فيها الترويسة فقط.
     folder = dest.parent / "pages"
@@ -292,6 +439,20 @@ def main():
     xml = apply_replacements(xml, job.get("replacements") or [])
     for label, value in job.get("labelFills") or []:
         xml = fill_blank_after(xml, label, value)
+    composed = paragraph_plain(xml)
+    body = job.get("body")
+    if isinstance(body, str):
+        lines = body.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        if lines != composed:
+            xml = apply_body_lines(xml, body)
+    spacing = job.get("lineSpacing")
+    if spacing not in (None, "", 100, "100"):
+        xml = apply_line_spacing(xml, spacing)
+    sig = job.get("signature") or {}
+    dx = int(sig.get("dx") or 0)
+    dy = int(sig.get("dy") or 0)
+    if dx or dy:
+        xml = apply_signature_offset(xml, dx, dy)
     files["word/document.xml"] = xml.encode("utf-8")
     image_doc = (root / job["letterheadDoc"]).resolve()
     with zipfile.ZipFile(image_doc) as z:
@@ -306,6 +467,8 @@ def main():
     docx = out / "letter.docx"
     write_docx(files, docx)
     result = {"docx": str(docx)}
+    if job.get("emitText"):
+        result["text"] = "\n".join(composed)
     formats = set(job.get("formats") or ["docx"])
     if "pdf" in formats or "png" in formats:
         pdf = to_pdf(docx, out)

@@ -149,6 +149,11 @@ test('الواجهة فيها الاختيار والتنبيه وزرّا ال�
   assert.match(html, /cestage ltr-stage/);
   assert.match(html, /ZadStickyPreview\.apply/);
   assert.match(html, /if\(k==='sec-secretary'&&window\.ZadLetters\)ZadLetters\.show\(\)/);
+  assert.match(html, /نص الخطاب/);
+  assert.match(html, /توقيع المدير التنفيذي/);
+  assert.match(html, /التباعد بين الأسطر/);
+  assert.match(html, /تحميل PDF/);
+  assert.match(html, /تحميل ملف وورد/);
   assert.match(html, /ltr-hold/);
   assert.match(html, /role="alert"/);
 });
@@ -228,6 +233,31 @@ test('سلفة وتعميد يبقيان الصياغة الأصلية وعلى 
   assert.match(txml, /وانتم تنعمون/);
   assert.equal(readFileSync(path.join(root, 'letters/library/نمذجة/مستند.docx')).length > 0, true);
   assert.equal(offeredLetters().some((l) => l.file === 'نمذجة/مستند.docx'), false);
+});
+
+test('نص السكرتير والتوقيع والتباعد يصدران في النسخة دون المساس بملف الأصل', async () => {
+  const tameed = LETTERS.tameed;
+  const before = createHash('sha256').update(readFileSync(path.join(root, 'letters/library', tameed.file))).digest('hex');
+  const values = readValues(tameed, { vendor: 'السلمان للطباعة', when: '18/06/2025', qty: '1000', item: 'شنطة هدية' });
+  const composed = await renderLetter(root, tameed, values, ['text']);
+  assert.match(composed.text, /السلمان للطباعة/);
+  assert.match(composed.text, /المدير التنفيذي/);
+  const edited = composed.text.replace('السلمان للطباعة', 'مطبعة السكرتير');
+  const { docx } = await renderLetter(root, tameed, values, ['docx'], {
+    body: edited, signature: { dx: 400, dy: 600 }, lineSpacing: 150
+  });
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'zad-edit-')), 'a.docx');
+  writeFileSync(file, docx);
+  const xml = execFileSync('unzip', ['-p', file, 'word/document.xml']).toString('utf8');
+  const text = xml.replace(/<[^>]+>/g, '');
+  assert.match(text, /مطبعة السكرتير/);
+  assert.equal(text.includes('السلمان للطباعة'), false);
+  assert.match(text, /المدير التنفيذي/);
+  assert.match(xml, /w:line="360"/);
+  assert.match(xml, /w:x="400"/);
+  assert.match(xml, /w:y="600"/);
+  const after = createHash('sha256').update(readFileSync(path.join(root, 'letters/library', tameed.file))).digest('hex');
+  assert.equal(after, before);
 });
 
 test('أزواج الاستبدال لا تفرغ الحقل المكتوب', () => {

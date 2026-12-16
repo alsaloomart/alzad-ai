@@ -41,7 +41,28 @@ function fill(payload) {
   });
 }
 
-export async function renderLetter(root, letter, values, formats) {
+function layoutOf(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const layout = {};
+  if (typeof src.body === 'string') layout.body = src.body.slice(0, 20000);
+  const sig = src.signature;
+  if (sig && typeof sig === 'object') {
+    const n = (v) => {
+      const x = Number(v);
+      if (!Number.isFinite(x)) return 0;
+      return Math.max(-4000, Math.min(4000, Math.round(x)));
+    };
+    layout.signature = { dx: n(sig.dx), dy: n(sig.dy) };
+  }
+  if (src.lineSpacing != null && src.lineSpacing !== '') {
+    const x = Number(src.lineSpacing);
+    if (Number.isFinite(x)) layout.lineSpacing = Math.max(60, Math.min(200, Math.round(x)));
+  }
+  return layout;
+}
+
+export async function renderLetter(root, letter, values, formats, layout) {
+  const extra = layout && typeof layout === 'object' ? layout : {};
   return queued(async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'zad-letter-'));
     try {
@@ -55,12 +76,16 @@ export async function renderLetter(root, letter, values, formats) {
         donor: DONOR,
         letterheadDoc: LETTERHEAD_DOC,
         formats,
+        body: Object.prototype.hasOwnProperty.call(extra, 'body') ? extra.body : null,
+        signature: extra.signature || null,
+        lineSpacing: extra.lineSpacing == null ? null : extra.lineSpacing,
+        emitText: formats.includes('text'),
         outDir: dir
       });
       const docx = made.docx ? await readFile(made.docx) : null;
       const pdf = made.pdf ? await readFile(made.pdf) : null;
       const png = made.png ? await readFile(made.png) : null;
-      return { docx, pdf, png };
+      return { docx, pdf, png, text: made.text || '' };
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -76,7 +101,7 @@ export async function handleLetters(p, method, ctx) {
   if (!staff) return json(401, { error: 'unauthorized' });
   if (!canUseLetters(staff)) return json(403, { error: 'forbidden' });
   if (p === '/api/letters' && method === 'GET') return json(200, publicCatalog());
-  const m = /^\/api\/letters\/([a-z0-9-]{1,40})\/(docx|pdf|preview)$/.exec(p);
+  const m = /^\/api\/letters\/([a-z0-9-]{1,40})\/(docx|pdf|preview|text)$/.exec(p);
   if (!m || method !== 'POST') return json(404, { error: 'not_found' });
   if (!ID_RE.test(m[1])) return json(404, { error: 'not_found' });
   const letter = letterById(m[1]);
@@ -84,16 +109,20 @@ export async function handleLetters(p, method, ctx) {
   let body = {};
   try { body = await readJson(); } catch { return json(400, { error: 'bad_request' }); }
   const values = readValues(letter, body && body.values);
-  const missing = missingFields(letter, values);
-  if (missing.length) return json(400, { error: 'missing_fields', missing });
   const kind = m[2];
-  const formats = kind === 'docx' ? ['docx'] : kind === 'pdf' ? ['pdf'] : ['png'];
+  if (kind !== 'text') {
+    const missing = missingFields(letter, values);
+    if (missing.length) return json(400, { error: 'missing_fields', missing });
+  }
+  const layout = kind === 'text' ? {} : layoutOf(body);
+  const formats = kind === 'docx' ? ['docx'] : kind === 'pdf' ? ['pdf'] : kind === 'text' ? ['text'] : ['png'];
   let made;
   try {
-    made = await renderLetter(root, letter, values, formats);
+    made = await renderLetter(root, letter, values, formats, layout);
   } catch {
     return json(500, { error: 'render_failed' });
   }
+  if (kind === 'text') return json(200, { text: made.text });
   const base = letter.title;
   if (kind === 'docx') {
     return send(200, made.docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', {
