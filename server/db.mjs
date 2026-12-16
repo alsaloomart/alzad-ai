@@ -425,23 +425,35 @@ export function createStore(pool) {
          WHERE t.id = $1`, [id]);
       return templateRow(r.rows[0]);
     },
-    /** قائمة تصاميم القالب: أحدث إصدار لكل تصميم مختلف (حسب بصمة الصورة)، و«التصميم الأصلي» بلا صورة صف واحد.
-     *  current يعلّم التصميم المعتمد الآن. O(v) حيث v إصدارات القالب. */
-    async listTemplateVersions(id) {
-      const r = await pool.query(
-        `WITH d AS (
-           SELECT DISTINCT ON (coalesce(md5(content), '')) id, title, visibility, byte_size, created_at, width, height,
-                  (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h
-           FROM art_template_versions WHERE template_id = $1
-           ORDER BY coalesce(md5(content), ''), id DESC)
-         SELECT d.*, (d.h = (SELECT coalesce(md5(v.content), '') FROM art_templates t
-                             JOIN art_template_versions v ON v.id = t.current_version_id WHERE t.id = $1)) AS is_current
-         FROM d ORDER BY d.id DESC LIMIT 100`, [id]);
-      return r.rows.map((x) => ({
+    mapVersRows(rows, templateId) {
+      return rows.map((x) => ({
         id: Number(x.id), title: x.title, visibility: x.visibility, byteSize: x.byte_size, createdAt: ms(x.created_at),
         hasFile: !!x.has_file, width: x.width == null ? null : Number(x.width), height: x.height == null ? null : Number(x.height),
         current: !!x.is_current
       }));
+    },
+    /** قائمة تصاميم القالب: أحدث إصدار لكل تصميم مختلف (حسب بصمة الصورة)، و«التصميم الأصلي» بلا صورة صف واحد.
+     *  current يعلّم التصميم المعتمد الآن. المؤرشف في archivedVersions. الزمن O(v) والمكان O(k) حيث k حد القائمة. */
+    async listTemplateVersions(id) {
+      const curH = `(SELECT coalesce(md5(v.content), '') FROM art_templates t
+                      JOIN art_template_versions v ON v.id = t.current_version_id WHERE t.id = $1)`;
+      const base = `WITH d AS (
+           SELECT DISTINCT ON (coalesce(md5(content), '')) id, title, visibility, byte_size, created_at, width, height,
+                  (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h
+           FROM art_template_versions WHERE template_id = $1 AND archived_at IS NULL
+           ORDER BY coalesce(md5(content), ''), id DESC)
+         SELECT d.*, (d.h = ${curH}) AS is_current FROM d ORDER BY d.id DESC LIMIT 100`;
+      const arch = `WITH d AS (
+           SELECT DISTINCT ON (coalesce(md5(content), '')) id, title, visibility, byte_size, created_at, width, height,
+                  (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h
+           FROM art_template_versions WHERE template_id = $1 AND archived_at IS NOT NULL
+           ORDER BY coalesce(md5(content), ''), id DESC)
+         SELECT d.*, false AS is_current FROM d ORDER BY d.id DESC LIMIT 100`;
+      const [r, a] = await Promise.all([
+        pool.query(base, [id]),
+        pool.query(arch, [id])
+      ]);
+      return { versions: this.mapVersRows(r.rows, id), archivedVersions: this.mapVersRows(a.rows, id) };
     },
     /** صورة إصدار بعينه من القالب نفسه (للمعاينة في قائمة التصاميم). O(1). */
     async getTemplateVersionFile(templateId, versionId) {
@@ -455,13 +467,103 @@ export function createStore(pool) {
         await client.query('BEGIN');
         const cur = await client.query('SELECT archived_at, current_version_id FROM art_templates WHERE id = $1 FOR UPDATE', [id]);
         if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
-        const v = await client.query('SELECT id FROM art_template_versions WHERE id = $1 AND template_id = $2', [versionId, id]);
+        const v = await client.query(
+          `SELECT id, coalesce(md5(content), '') AS h FROM art_template_versions WHERE id = $1 AND template_id = $2`,
+          [versionId, id]);
         if (!v.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        if (v.rows[0].h) {
+          const arch = await client.query(
+            `SELECT 1 FROM art_template_versions WHERE template_id = $1 AND coalesce(md5(content), '') = $2 AND archived_at IS NOT NULL LIMIT 1`,
+            [id, v.rows[0].h]);
+          if (arch.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'archived' }; }
+        }
         const from = cur.rows[0].current_version_id == null ? null : Number(cur.rows[0].current_version_id);
         await client.query('UPDATE art_templates SET current_version_id = $2, updated_at = now() WHERE id = $1', [id, versionId]);
         await writeAudit(client, actor, 'template.activate', id, { from, versionId });
         await client.query('COMMIT');
         return { ok: true, id, versionId };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    /** أرشفة تصاميم سابقة (علم archived_at لكل صف بنفس بصمة md5)، دون مس البايتات ولا المؤشر. الزمن O(n+v). */
+    async archiveTemplateVersions(id, versionIds, actor = null) {
+      if (!Array.isArray(versionIds) || !versionIds.length) return { ok: false, error: 'bad_body' };
+      if (versionIds.length > 50) return { ok: false, error: 'too_many' };
+      const ids = [...new Set(versionIds.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))];
+      if (!ids.length) return { ok: false, error: 'bad_body' };
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query(
+          `SELECT t.archived_at, coalesce(md5(cv.content), '') AS cur_h
+           FROM art_templates t
+           LEFT JOIN art_template_versions cv ON cv.id = t.current_version_id
+           WHERE t.id = $1 FOR UPDATE OF t`, [id]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const curH = cur.rows[0].cur_h || '';
+        const skipped = [];
+        const hashes = new Set();
+        for (const vid of ids) {
+          const v = await client.query(
+            `SELECT template_id, (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h, archived_at
+             FROM art_template_versions WHERE id = $1`, [vid]);
+          if (!v.rowCount || v.rows[0].template_id !== id) { skipped.push({ id: vid, reason: 'not_found' }); continue; }
+          if (!v.rows[0].has_file) { skipped.push({ id: vid, reason: 'no_file' }); continue; }
+          if (v.rows[0].h && v.rows[0].h === curH) { skipped.push({ id: vid, reason: 'current' }); continue; }
+          if (v.rows[0].archived_at) { skipped.push({ id: vid, reason: 'archived' }); continue; }
+          hashes.add(v.rows[0].h);
+        }
+        if (!hashes.size) {
+          await client.query('COMMIT');
+          return { ok: true, archived: 0, skipped };
+        }
+        await client.query(
+          `UPDATE art_template_versions SET archived_at = now()
+           WHERE template_id = $1 AND archived_at IS NULL AND content IS NOT NULL
+             AND coalesce(md5(content), '') = ANY($2::text[])`,
+          [id, [...hashes]]);
+        await writeAudit(client, actor, 'template.versions_archive', id, { ids, hashes: [...hashes] });
+        await client.query('COMMIT');
+        return { ok: true, archived: hashes.size, skipped };
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally { client.release(); }
+    },
+    /** استرجاع تصاميم مؤرشفة (archived_at = NULL) لكل صف بنفس بصمة md5. الزمن O(n+v). */
+    async restoreTemplateVersions(id, versionIds, actor = null) {
+      if (!Array.isArray(versionIds) || !versionIds.length) return { ok: false, error: 'bad_body' };
+      if (versionIds.length > 50) return { ok: false, error: 'too_many' };
+      const ids = [...new Set(versionIds.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))];
+      if (!ids.length) return { ok: false, error: 'bad_body' };
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const cur = await client.query('SELECT archived_at FROM art_templates WHERE id = $1 FOR UPDATE', [id]);
+        if (!cur.rowCount || cur.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
+        const skipped = [];
+        const hashes = new Set();
+        for (const vid of ids) {
+          const v = await client.query(
+            `SELECT template_id, (content IS NOT NULL) AS has_file, coalesce(md5(content), '') AS h, archived_at
+             FROM art_template_versions WHERE id = $1`, [vid]);
+          if (!v.rowCount || v.rows[0].template_id !== id) { skipped.push({ id: vid, reason: 'not_found' }); continue; }
+          if (!v.rows[0].has_file || !v.rows[0].archived_at) { skipped.push({ id: vid, reason: 'not_archived' }); continue; }
+          hashes.add(v.rows[0].h);
+        }
+        if (!hashes.size) {
+          await client.query('COMMIT');
+          return { ok: true, restored: 0, skipped };
+        }
+        await client.query(
+          `UPDATE art_template_versions SET archived_at = NULL
+           WHERE template_id = $1 AND archived_at IS NOT NULL AND coalesce(md5(content), '') = ANY($2::text[])`,
+          [id, [...hashes]]);
+        await writeAudit(client, actor, 'template.versions_restore', id, { ids, hashes: [...hashes] });
+        await client.query('COMMIT');
+        return { ok: true, restored: hashes.size, skipped };
       } catch (e) {
         try { await client.query('ROLLBACK'); } catch {}
         throw e;
@@ -534,9 +636,7 @@ export function createStore(pool) {
         throw e;
       } finally { client.release(); }
     },
-    /** حذف ملف تصميم واحد نهائيًا: تُفرَّغ بايتاته من كل إصدارات القالب التي تحمل الصورة نفسها (بصمة md5)،
-     *  وتبقى الملفات المحفوظة الأخرى. exceptId إصدار لا يُمس (النموذج الجديد عند الرفع).
-     *  إن كان المحذوف هو المعتمد عاد القالب لتصميم المنصة بإصدار بلا صورة. O(v). */
+    /** حذف ملف تصميم واحد نهائيًا يدويًا فقط (لا يُستدعى تلقائيًا عند الرفع). O(v). */
     async deleteTemplateDesign(id, versionId, actor = null, exceptId = null) {
       const client = await pool.connect();
       try {
@@ -548,11 +648,10 @@ export function createStore(pool) {
         const tgt = await client.query('SELECT md5(content) AS h FROM art_template_versions WHERE id = $1 AND template_id = $2 AND content IS NOT NULL', [versionId, id]);
         if (!tgt.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
         const h = tgt.rows[0].h;
-        /* القالب المرفوع لا تصميم أساسي له: حذف ملفه المعتمد ينقله لأحدث ملف مؤرشف، ولا يُحذف آخر ملف */
         let nextUp = null;
         if (cur.rows[0].kind === 'upload' && cur.rows[0].cur_h === h && exceptId == null) {
           const o = await client.query(
-            `SELECT id FROM art_template_versions WHERE template_id = $1 AND content IS NOT NULL AND md5(content) <> $2 ORDER BY id DESC LIMIT 1`, [id, h]);
+            `SELECT id FROM art_template_versions WHERE template_id = $1 AND content IS NOT NULL AND archived_at IS NULL AND md5(content) <> $2 ORDER BY id DESC LIMIT 1`, [id, h]);
           if (!o.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'last_file' }; }
           nextUp = Number(o.rows[0].id);
         }
@@ -615,6 +714,8 @@ export function createStore(pool) {
           [versionId, id]);
         if (!src.rowCount) { await client.query('ROLLBACK'); return { ok: false, error: 'not_found' }; }
         const s = src.rows[0];
+        const arch = await client.query('SELECT archived_at FROM art_template_versions WHERE id = $1', [versionId]);
+        if (arch.rowCount && arch.rows[0].archived_at) { await client.query('ROLLBACK'); return { ok: false, error: 'archived' }; }
         const ins = await client.query(
           `INSERT INTO art_template_versions (template_id, title, visibility, mime, byte_size, content, fields, width, height, created_by)
            VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7::jsonb, $8, $9, $10) RETURNING id`,
@@ -843,15 +944,106 @@ export function createStore(pool) {
     },
     async findSession(tokenHash, now) {
       const r = await pool.query(
-        `SELECT staff_id, issuer, subject, access_seal, access_expires_at, scope_id, guest_email, guest_name FROM art_sessions
+        `SELECT staff_id, local_admin_id, issuer, subject, access_seal, access_expires_at, scope_id, guest_email, guest_name FROM art_sessions
          WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > to_timestamp($2 / 1000.0)`,
         [tokenHash, now]);
       if (!r.rowCount) return null;
       const x = r.rows[0];
       return {
-        staffId: x.staff_id, issuer: x.issuer, subject: x.subject, accessSeal: x.access_seal, accessExpiresAt: ms(x.access_expires_at),
-        scopeId: x.scope_id, guestEmail: x.guest_email, guestName: x.guest_name
+        staffId: x.staff_id, localAdminId: x.local_admin_id || null, issuer: x.issuer, subject: x.subject, accessSeal: x.access_seal,
+        accessExpiresAt: ms(x.access_expires_at), scopeId: x.scope_id, guestEmail: x.guest_email, guestName: x.guest_name
       };
+    },
+    async clearExpiredLocalAdminLock(id, now) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, updated_at = now()
+         WHERE id = $1 AND locked_until IS NOT NULL AND locked_until <= to_timestamp($2 / 1000.0)`,
+        [id, now]);
+    },
+    async findLocalAdminByUsername(username, now = Date.now()) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, updated_at = now()
+         WHERE username = $1 AND locked_until IS NOT NULL AND locked_until <= to_timestamp($2 / 1000.0)`,
+        [username, now]);
+      const r = await pool.query(
+        `SELECT id, username, password_hash, failed_attempts, locked_until, disabled FROM art_local_admins WHERE username = $1 LIMIT 1`,
+        [username]);
+      if (!r.rowCount) return null;
+      const x = r.rows[0];
+      return {
+        id: x.id, username: x.username, passwordHash: x.password_hash, disabled: !!x.disabled,
+        failedAttempts: Number(x.failed_attempts) || 0,
+        lockedUntil: x.locked_until ? ms(x.locked_until) : null
+      };
+    },
+    async findLocalAdminById(id, now = Date.now()) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, updated_at = now()
+         WHERE id = $1 AND locked_until IS NOT NULL AND locked_until <= to_timestamp($2 / 1000.0)`,
+        [id, now]);
+      const r = await pool.query(
+        `SELECT id, username, password_hash, failed_attempts, locked_until, disabled FROM art_local_admins WHERE id = $1`,
+        [id]);
+      if (!r.rowCount) return null;
+      const x = r.rows[0];
+      return {
+        id: x.id, username: x.username, passwordHash: x.password_hash, disabled: !!x.disabled,
+        failedAttempts: Number(x.failed_attempts) || 0,
+        lockedUntil: x.locked_until ? ms(x.locked_until) : null
+      };
+    },
+    async upsertLocalAdmin({ username, passwordHash }) {
+      const r = await pool.query(
+        `INSERT INTO art_local_admins (username, password_hash) VALUES ($1, $2)
+         ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash, updated_at = now(),
+           failed_attempts = 0, locked_until = NULL
+         RETURNING id, (xmax = 0) AS created`,
+        [username, passwordHash]);
+      return { ok: true, id: r.rows[0].id, created: !!r.rows[0].created };
+    },
+    async recordLocalLoginFailure(id, { now, lockoutAttempts, lockoutMs }) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, updated_at = now()
+         WHERE id = $1 AND locked_until IS NOT NULL AND locked_until <= to_timestamp($2 / 1000.0)`,
+        [id, now]);
+      const r = await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = failed_attempts + 1, updated_at = now(),
+          locked_until = CASE WHEN failed_attempts + 1 >= $3
+            THEN to_timestamp($2 / 1000.0) + ($4::double precision / 1000.0) * interval '1 second'
+            ELSE locked_until END
+         WHERE id = $1 RETURNING failed_attempts`,
+        [id, now, lockoutAttempts, lockoutMs]);
+      return r.rowCount ? Number(r.rows[0].failed_attempts) : 0;
+    },
+    async recordLocalLoginSuccess(id, now) {
+      await pool.query(
+        `UPDATE art_local_admins SET failed_attempts = 0, locked_until = NULL, last_login_at = to_timestamp($2 / 1000.0), updated_at = now() WHERE id = $1`,
+        [id, now]);
+    },
+    async updateLocalAdminPassword(id, passwordHash, now, keepTokenHash = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `UPDATE art_local_admins SET password_hash = $2, updated_at = to_timestamp($3 / 1000.0), failed_attempts = 0, locked_until = NULL WHERE id = $1`,
+          [id, passwordHash, now]);
+        await client.query(
+          `UPDATE art_sessions SET revoked_at = to_timestamp($3 / 1000.0)
+           WHERE local_admin_id = $1 AND revoked_at IS NULL AND ($2::text IS NULL OR token_hash <> $2)`,
+          [id, keepTokenHash, now]);
+        await client.query('COMMIT');
+      } catch (e) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw e;
+      } finally {
+        client.release();
+      }
+    },
+    async createLocalAdminSession({ localAdminId, tokenHash, accessSeal, accessExpiresAt, expiresAt }) {
+      await pool.query(
+        `INSERT INTO art_sessions (token_hash, staff_id, local_admin_id, issuer, subject, access_seal, access_expires_at, expires_at)
+         VALUES ($1, NULL, $2, $3, $4, $5, to_timestamp($6 / 1000.0), to_timestamp($7 / 1000.0))`,
+        [tokenHash, localAdminId, 'urn:alzad-art:local-admin', String(localAdminId), accessSeal, accessExpiresAt, expiresAt]);
     },
     async revokeSession(tokenHash, now) {
       await pool.query('UPDATE art_sessions SET revoked_at = to_timestamp($2 / 1000.0) WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash, now]);

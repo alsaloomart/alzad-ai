@@ -72,8 +72,8 @@ test('القلم في زاوية البطاقة أعلى اليمين', () => {
 test('النافذة العائمة في الوسط بزر إغلاق واضح، وبلا زر استرجاع وبلا «إضافة حقل»', () => {
   assert.match(html, /\.tplbox\{[^}]*align-items:center/);
   assert.match(html, /<div class="tplhead"><h3 id="tplTitle">القالب<\/h3><button type="button" class="tplclose" id="tplClose" aria-label="إغلاق"/);
-  assert.doesNotMatch(html, /استرجاع/);
   assert.doesNotMatch(html, /\/rollback/);
+  assert.doesNotMatch(html, /\/rollbackTemplate/);
   assert.doesNotMatch(html, /tplAddField|إضافة حقل/);
   assert.match(html, /id="tplVers"/, 'قائمة الإصدارات باقية للعرض');
   assert.match(html, /e\.key === 'Escape'/);
@@ -198,9 +198,8 @@ test('نافذة قلم القالب المدمج (T-44): تحديث التصم�
   assert.match(html, /\/artwork\/revert/);
   assert.match(html, /هل أنت متأكد من رفع الملف الجديد؟/);
   assert.match(html, /id="tplArtDelete"[^>]*>حذف ملف</);
-  assert.match(html, /id="tplArtKeep"/);
-  assert.match(html, /أرشفة الملف السابق/);
   assert.match(html, />رفع ملف جديد</);
+  assert.match(html, /id="tplVersArchBtn"/);
   assert.match(html, /\/artwork\/delete/);
 });
 

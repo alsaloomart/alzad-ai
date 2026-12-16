@@ -1,0 +1,1 @@
+ALTER TABLE art_template_versions ADD COLUMN IF NOT EXISTS archived_at timestamptz;

@@ -210,8 +210,13 @@ export async function handleTemplates(p, method, deps) {
   if (one && method === 'GET') {
     const row = await store.getTemplateRow(one[1]);
     if (!row || !templateVisible(row, staff)) { json(404, { error: 'not_found' }); return true; }
-    const versions = canEdit ? await store.listTemplateVersions(row.id) : [];
-    json(200, { ...publicRow(row), versions });
+    let versions = [], archivedVersions = [];
+    if (canEdit && typeof store.listTemplateVersions === 'function') {
+      const listed = await store.listTemplateVersions(row.id);
+      if (Array.isArray(listed)) { versions = listed; }
+      else { versions = listed.versions || []; archivedVersions = listed.archivedVersions || []; }
+    }
+    json(200, { ...publicRow(row), versions, archivedVersions });
     return true;
   }
 
@@ -251,6 +256,39 @@ export async function handleTemplates(p, method, deps) {
 
   /* اعتماد تصميم من قائمة «الإصدارات» (مربع الصح ثم حفظ): يشير القالب لإصدار قائم، فيصل لكل الموظفين.
      المدمج بتصميم صورة لمدير المنصة فقط (مثل تحديث التصميم)، والمرفوع لمن يملك التعديل. */
+  const versionBatchPost = async (id, run) => {
+    if (BUILTIN_IDS.has(id)) {
+      if (!canManageArtwork(staff)) { json(403, { error: 'forbidden' }); return null; }
+      if (!ARTWORK[id]) { json(409, { error: 'no_artwork' }); return null; }
+    } else if (!canEdit) { json(staff ? 403 : 401, { error: staff ? 'forbidden' : 'unauthenticated' }); return null; }
+    if (!deps.sameOrigin) { json(403, { error: 'forbidden' }); return null; }
+    let body;
+    try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return null; }
+    const raw = body && body.versionIds;
+    if (!Array.isArray(raw) || !raw.length) { json(400, { error: 'bad_body' }); return null; }
+    return run(id, raw);
+  };
+
+  const verArch = /^\/api\/templates\/([a-z0-9-]+)\/versions\/archive$/.exec(p);
+  if (verArch) {
+    if (method !== 'POST') { json(405, { error: 'method_not_allowed' }); return true; }
+    if (typeof store.archiveTemplateVersions !== 'function') { json(503, { error: 'unavailable' }); return true; }
+    const r = await versionBatchPost(verArch[1], (id, versionIds) => store.archiveTemplateVersions(id, versionIds, actor));
+    if (!r) return true;
+    json(r.ok ? 200 : r.error === 'not_found' ? 404 : 400, r);
+    return true;
+  }
+
+  const verRest = /^\/api\/templates\/([a-z0-9-]+)\/versions\/restore$/.exec(p);
+  if (verRest) {
+    if (method !== 'POST') { json(405, { error: 'method_not_allowed' }); return true; }
+    if (typeof store.restoreTemplateVersions !== 'function') { json(503, { error: 'unavailable' }); return true; }
+    const r = await versionBatchPost(verRest[1], (id, versionIds) => store.restoreTemplateVersions(id, versionIds, actor));
+    if (!r) return true;
+    json(r.ok ? 200 : r.error === 'not_found' ? 404 : 400, r);
+    return true;
+  }
+
   const act = /^\/api\/templates\/([a-z0-9-]+)\/activate$/.exec(p);
   if (act) {
     const id = act[1];
@@ -276,29 +314,35 @@ export async function handleTemplates(p, method, deps) {
     return true;
   }
 
-  /* T-44: تحديث تصميم قالب مدمج في مكانه (إصدار جديد بالصورة)، والرجوع للتصميم الأصلي (إصدار بلا صورة). مدير المنصة فقط. */
-  const art = /^\/api\/templates\/([a-z0-9-]+)\/artwork(\/revert|\/delete)?$/.exec(p);
-  if (art) {
-    const id = art[1];
-    /* «حذف ملف» يعمل في كل القوالب ذات الصورة: المدمجة لمدير المنصة، والمرفوعة (وأي قالب يُرفع لاحقًا) لمن يملك التعديل */
-    const upload = !BUILTIN_IDS.has(id) && art[2] === '/delete';
+  const artDel = /^\/api\/templates\/([a-z0-9-]+)\/artwork\/delete$/.exec(p);
+  if (artDel && method === 'POST') {
+    const id = artDel[1];
+    const upload = !BUILTIN_IDS.has(id);
     if (!upload && !canManageArtwork(staff)) { json(403, { error: 'forbidden' }); return true; }
     if (!upload && (!BUILTIN_IDS.has(id) || !ARTWORK[id])) { json(409, { error: 'no_artwork' }); return true; }
+    if (upload && !canEdit) { json(staff ? 403 : 401, { error: staff ? 'forbidden' : 'unauthenticated' }); return true; }
     const row = await store.getTemplateRow(id);
     if (!row || row.archivedAt) { json(404, { error: 'not_found' }); return true; }
     if (upload && row.kind !== 'upload') { json(409, { error: 'no_artwork' }); return true; }
-    /* «حذف ملف»: يُحذف ملف التصميم المختار (المعتمد إن لم يُحدَّد) نهائيًا، وتبقى الملفات المحفوظة الأخرى */
-    if (art[2] === '/delete') {
-      if (typeof store.deleteTemplateDesign !== 'function') { json(503, { error: 'unavailable' }); return true; }
-      let body;
-      try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return true; }
-      const vid = body && body.versionId != null ? Number(body.versionId) : row.versionId;
-      if (!Number.isInteger(vid) || vid < 1) { json(400, { error: 'bad_version' }); return true; }
-      if (body && body.versionId == null && !row.hasFile) { json(200, { ok: true, id, versionId: row.versionId, unchanged: true }); return true; }
-      const r = await store.deleteTemplateDesign(id, vid, actor);
-      json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
-      return true;
-    }
+    if (typeof store.deleteTemplateDesign !== 'function') { json(503, { error: 'unavailable' }); return true; }
+    let body;
+    try { body = await deps.readJson(); } catch { json(400, { error: 'bad_body' }); return true; }
+    const vid = body && body.versionId != null ? Number(body.versionId) : row.versionId;
+    if (!Number.isInteger(vid) || vid < 1) { json(400, { error: 'bad_version' }); return true; }
+    if (body && body.versionId == null && !row.hasFile) { json(200, { ok: true, id, versionId: row.versionId, unchanged: true }); return true; }
+    const r = await store.deleteTemplateDesign(id, vid, actor);
+    json(r.ok ? 200 : r.error === 'not_found' ? 404 : 409, r);
+    return true;
+  }
+
+  /* T-44: تحديث تصميم قالب مدمج في مكانه (إصدار جديد بالصورة)، والرجوع للتصميم الأصلي (إصدار بلا صورة). مدير المنصة فقط. */
+  const art = /^\/api\/templates\/([a-z0-9-]+)\/artwork(\/revert)?$/.exec(p);
+  if (art) {
+    const id = art[1];
+    if (!canManageArtwork(staff)) { json(403, { error: 'forbidden' }); return true; }
+    if (!BUILTIN_IDS.has(id) || !ARTWORK[id]) { json(409, { error: 'no_artwork' }); return true; }
+    const row = await store.getTemplateRow(id);
+    if (!row || row.archivedAt) { json(404, { error: 'not_found' }); return true; }
     if (art[2]) {
       if (!row.hasFile) { json(200, { ok: true, id, versionId: row.versionId, unchanged: true }); return true; }
       if (typeof store.clearTemplateFile !== 'function') { json(503, { error: 'unavailable' }); return true; }
@@ -314,9 +358,6 @@ export async function handleTemplates(p, method, deps) {
       mime: made.mime, byteSize: made.content.length, content: made.content,
       width: made.width, height: made.height, fields: row.fields, actor
     });
-    /* «رفع ملف جديد» يحل محل المعتمد. بلا «أرشفة الملف السابق» يُحذف الملف السابق نهائيًا حتى لا يركب تصميم على تصميم */
-    const keepPrev = ((deps.query && deps.query.get('keep')) || deps.header('x-zad-keep')) === '1';
-    if (r.ok && row.hasFile && !keepPrev && typeof store.deleteTemplateDesign === 'function') await store.deleteTemplateDesign(id, row.versionId, actor, r.versionId);
     json(r.ok ? 200 : 409, r);
     return true;
   }
@@ -333,9 +374,6 @@ export async function handleTemplates(p, method, deps) {
       mime: made.mime, byteSize: made.content.length, content: made.content,
       width: made.width, height: made.height, fields: row.fields, actor
     });
-    /* مثل القوالب المدمجة: الملف الجديد يحل محل السابق، ويُحذف السابق إلا مع «أرشفة الملف السابق» */
-    const keepPrev = ((deps.query && deps.query.get('keep')) || deps.header('x-zad-keep')) === '1';
-    if (r.ok && row.hasFile && !keepPrev && typeof store.deleteTemplateDesign === 'function') await store.deleteTemplateDesign(row.id, row.versionId, actor, r.versionId);
     json(r.ok ? 200 : 409, r);
     return true;
   }

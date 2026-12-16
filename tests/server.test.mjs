@@ -114,11 +114,13 @@ test('الإعداد: موحّد مطفأ افتراضياً، وإعداد نا
 test('العلم مطفأ: كل مسارات /auth/* تعيد 404 (ومنها logout وpending) ولا جلسة', async () => {
   const { srv, base } = await listen(createApp({ cfg: loadConfig({}), content, root, log: quiet }));
   try {
-    for (const [m, p] of [['GET', '/auth/start'], ['POST', '/auth/start'], ['GET', '/auth/callback?code=a&state=b'], ['POST', '/auth/logout'], ['GET', '/auth/pending'], ['GET', '/auth/anything']]) {
+    for (const [m, p] of [['GET', '/auth/start'], ['POST', '/auth/start'], ['GET', '/auth/callback?code=a&state=b'], ['GET', '/auth/pending'], ['GET', '/auth/anything']]) {
       const r = await fetch(base + p, { method: m, redirect: 'manual', headers: { 'x-requested-with': 'zad' } });
       assert.equal(r.status, 404, m + ' ' + p);
       assert.equal(r.headers.get('set-cookie'), null, p);
     }
+    assert.equal((await fetch(base + '/auth/logout', { method: 'POST', redirect: 'manual', headers: { 'x-requested-with': 'zad', 'sec-fetch-site': 'same-origin' } })).status, 200);
+    assert.equal((await fetch(base + '/auth/local')).status, 503);
   } finally { srv.close(); }
 });
 

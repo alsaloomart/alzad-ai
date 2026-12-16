@@ -9,6 +9,7 @@ import * as M from './muwahid.mjs';
 import { createButton } from './muwahid-button.mjs';
 import { jwkThumbprint, publicJwkFromPem } from './muwahid-enroll.mjs';
 import * as E from './entra.mjs';
+import * as L from './local-admin.mjs';
 import { compressAll } from './kb.mjs';
 import { handleAdmin, readVisibility } from './admin.mjs';
 import { handleTemplates, canManageArtwork } from './templates.mjs';
@@ -154,6 +155,7 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
     return muwahid;
   };
   const authLimit = rateLimiter(30, 10 * 60_000);
+  const localAuthLimit = rateLimiter(30, 10 * 60_000);
   const admissionCache = new Map();
   const assetsRoot = realpathSync(path.join(root, 'assets'));
   const version = (() => { try { return JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version; } catch { return '0'; } })();
@@ -203,15 +205,17 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
     const raw = parseCookies(req.headers.cookie)[SESSION];
     if (!raw) return null;
     const st = getStore();
+    if (!st) return null;
     const muwahid = getMuwahid();
     const entra = getEntra();
+    let row = null;
+    try { row = await st.findSession(M.sha256Hex(raw), now()); } catch { return null; }
+    if (!row) return null;
+    const localStaff = await L.authorizeLocalSession({ store: st, nowMs: now() }, row);
+    if (localStaff) return localStaff;
     const viaMuwahid = () => M.authorizeLiveSession({ config: muwahid, store: st, fetchImpl, nowMs: now(), admissionCache }, raw, { fresh });
     const viaEntra = () => E.authorizeLiveSession({ config: entra, store: st, nowMs: now() }, raw);
     if (entra && muwahid) {
-      /* المزوّدان معًا: الجلسة تُوجَّه حسب مُصدِرها المخزَّن، لا حسب التخمين. */
-      let row = null;
-      try { row = await st.findSession(M.sha256Hex(raw), now()); } catch { return null; }
-      if (!row) return null;
       return row.issuer === muwahid.issuer ? viaMuwahid() : viaEntra();
     }
     if (entra) return viaEntra();
@@ -387,20 +391,102 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
       return;
     }
 
+    if (p === '/auth/local' || p === '/auth/local/password') {
+      const st = getStore();
+      if (!st) return html(res, 503, page('غير متاح', '<h1>قاعدة البيانات غير متاحة</h1>'));
+      if (!localAuthLimit(clientIp(req), now())) {
+        return html(res, 429, page('محاولات كثيرة', '<h1>محاولات كثيرة</h1><p>حاول بعد قليل.</p>'));
+      }
+      const secure = cfg.cookieSecure;
+      const sealSecret = cfg.sessionSecret;
+      if (!sealSecret || sealSecret.length < 32) return html(res, 503, page('غير مفعّل', '<h1>إعداد الجلسة ناقص</h1>'));
+      const origin = req.headers.origin || '';
+      const site = req.headers['sec-fetch-site'] || null;
+      const appOrigin = cfg.publicOrigin || expectedOrigin() || `http://127.0.0.1:${cfg.port}`;
+      const sameOriginPost = (origin && origin === appOrigin) || site === 'same-origin';
+      if (p === '/auth/local' && method === 'GET') {
+        const form = await L.issueLoginForm({ store: st, nowMs: now() });
+        return html(res, 200, L.localLoginPage({ csrf: form.token }), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
+      }
+      if (p === '/auth/local' && method === 'POST') {
+        let body = '';
+        try { body = await readBody(req, 4096); } catch { return html(res, 413, page('خطأ', '<h1>طلب غير صالح</h1>')); }
+        const form = new URLSearchParams(body);
+        const csrfOk = await L.verifyLoginCsrf(
+          { store: st, nowMs: now() },
+          {
+            origin: origin || null, secFetchSite: site,
+            csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null, csrfForm: form.get('csrf'), appOrigin
+          }
+        );
+        if (!csrfOk) {
+          return html(res, 403, L.localLoginPage({ csrf: '', err: L.GENERIC_ERR }));
+        }
+        const r = await L.completeLocalLogin(
+          { store: st, sealSecret, nowMs: now() },
+          { username: form.get('username'), password: form.get('password') }
+        );
+        if (r.outcome === 'session') {
+          log.info('auth_local_success');
+          return send(res, 303, '', null, {
+            Location: r.location, 'Cache-Control': 'no-store',
+            'Set-Cookie': cookie(SESSION, r.sessionToken, { maxAge: r.maxAgeSec, secure })
+          });
+        }
+        log.warn('auth_local_denied');
+        const form2 = await L.issueLoginForm({ store: st, nowMs: now() });
+        return html(res, 200, L.localLoginPage({ csrf: form2.token, err: r.message }), { 'Set-Cookie': cookie(CSRF, form2.token, { maxAge: form2.maxAgeSec, secure }) });
+      }
+      if (p === '/auth/local/password' && method === 'GET') {
+        const staff = await currentStaff(req);
+        if (!staff || !staff.isLocalAdmin) return html(res, 403, page('مرفوض', '<h1>غير مصرح</h1>'));
+        const form = await L.issueLoginForm({ store: st, nowMs: now() });
+        return html(res, 200, L.localPasswordPage({ csrf: form.token }), { 'Set-Cookie': cookie(CSRF, form.token, { maxAge: form.maxAgeSec, secure }) });
+      }
+      if (p === '/auth/local/password' && method === 'POST') {
+        if (!sameOriginPost && req.headers['x-requested-with'] !== 'zad') return html(res, 403, page('مرفوض', '<h1>غير مصرح</h1>'));
+        const staff = await currentStaff(req);
+        if (!staff || !staff.isLocalAdmin) return html(res, 403, page('مرفوض', '<h1>غير مصرح</h1>'));
+        let body = '';
+        try { body = await readBody(req, 4096); } catch { return html(res, 413, page('خطأ', '<h1>طلب غير صالح</h1>')); }
+        const form = new URLSearchParams(body);
+        const csrfOk = await L.verifyLoginCsrf(
+          { store: st, nowMs: now() },
+          {
+            origin: origin || null, secFetchSite: site,
+            csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null, csrfForm: form.get('csrf'), appOrigin
+          }
+        );
+        if (!csrfOk) return html(res, 403, page('مرفوض', '<h1>غير مصرح</h1>'));
+        const sessRaw = parseCookies(req.headers.cookie)[SESSION];
+        const keepTokenHash = sessRaw ? M.sha256Hex(sessRaw) : null;
+        const ch = await L.changeLocalPassword(
+          { store: st, nowMs: now() },
+          staff,
+          { current: form.get('current'), next: form.get('next'), keepTokenHash }
+        );
+        const form2 = await L.issueLoginForm({ store: st, nowMs: now() });
+        if (!ch.ok) {
+          const err = ch.error === 'weak' ? 'كلمة المرور الجديدة قصيرة.' : L.GENERIC_ERR;
+          return html(res, 200, L.localPasswordPage({ csrf: form2.token, err }), { 'Set-Cookie': cookie(CSRF, form2.token, { maxAge: form2.maxAgeSec, secure }) });
+        }
+        return html(res, 200, L.localPasswordPage({ csrf: form2.token, ok: true }), { 'Set-Cookie': cookie(CSRF, form2.token, { maxAge: form2.maxAgeSec, secure }) });
+      }
+      return json(res, 404, { error: 'not_found' });
+    }
+
     if (p.startsWith('/auth/')) {
       if (!authLimit(clientIp(req), now())) return html(res, 429, page('محاولات كثيرة', '<h1>محاولات كثيرة</h1><p>حاول بعد قليل.</p>'));
 
       const st = getStore();
       const muwahid = ensureMuwahidUi();
       const entra = getEntra();
-      if (!muwahid && !entra) {
-        return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل في الزاد بعد اعتماد الإعداد. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
-      }
 
       if (p === '/auth/logout' && method === 'POST') {
         const origin = req.headers.origin || '';
         const site = req.headers['sec-fetch-site'];
-        const sameOrigin = (origin && origin === expectedOrigin()) || site === 'same-origin';
+        const originCheck = cfg.publicOrigin || expectedOrigin() || `http://127.0.0.1:${cfg.port}`;
+        const sameOrigin = (origin && origin === originCheck) || site === 'same-origin';
         if (!sameOrigin && req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
         const raw = parseCookies(req.headers.cookie)[SESSION];
         let row = null;
@@ -411,6 +497,10 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
         /* خروج مايكروسوفت لجلسات إنترَا فقط. جلسة موحّد تنتهي محليًا. */
         if (entra && !(muwahid && row && row.issuer === muwahid.issuer)) done.endSessionUrl = E.endSessionUrl(entra);
         return json(res, 200, done, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
+      }
+
+      if (!muwahid && !entra) {
+        return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل في الزاد بعد اعتماد الإعداد. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
       }
 
       if (p === '/auth/switch' && method === 'POST') {
