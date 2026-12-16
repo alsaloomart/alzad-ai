@@ -30,9 +30,13 @@ try {
   await migrate(pool, log);
   const store = createStore(pool);
   const passwordHash = await hashPassword(String(password));
-  const r = await store.upsertLocalAdmin({ username, passwordHash });
+  const displayRaw = process.env.LOCAL_ADMIN_DISPLAY_NAME;
+  const displayName = displayRaw != null && String(displayRaw).trim() !== ''
+    ? String(displayRaw).normalize('NFC').trim()
+    : null;
+  const r = await store.upsertLocalAdmin({ username, passwordHash, displayName });
   if (!r.ok) { console.error(r.error || 'upsert_failed'); process.exit(1); }
-  console.log(JSON.stringify({ ok: true, id: r.id, username, created: !!r.created }));
+  console.log(JSON.stringify({ ok: true, id: r.id, username, displayName, created: !!r.created }));
 } finally {
   await pool.end();
 }

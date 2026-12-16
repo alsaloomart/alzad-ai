@@ -982,23 +982,24 @@ export function createStore(pool) {
          WHERE id = $1 AND locked_until IS NOT NULL AND locked_until <= to_timestamp($2 / 1000.0)`,
         [id, now]);
       const r = await pool.query(
-        `SELECT id, username, password_hash, failed_attempts, locked_until, disabled FROM art_local_admins WHERE id = $1`,
+        `SELECT id, username, display_name, password_hash, failed_attempts, locked_until, disabled FROM art_local_admins WHERE id = $1`,
         [id]);
       if (!r.rowCount) return null;
       const x = r.rows[0];
       return {
-        id: x.id, username: x.username, passwordHash: x.password_hash, disabled: !!x.disabled,
+        id: x.id, username: x.username, displayName: x.display_name ?? null, passwordHash: x.password_hash, disabled: !!x.disabled,
         failedAttempts: Number(x.failed_attempts) || 0,
         lockedUntil: x.locked_until ? ms(x.locked_until) : null
       };
     },
-    async upsertLocalAdmin({ username, passwordHash }) {
+    async upsertLocalAdmin({ username, passwordHash, displayName = null }) {
       const r = await pool.query(
-        `INSERT INTO art_local_admins (username, password_hash) VALUES ($1, $2)
+        `INSERT INTO art_local_admins (username, password_hash, display_name) VALUES ($1, $2, $3)
          ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash, updated_at = now(),
-           failed_attempts = 0, locked_until = NULL
+           failed_attempts = 0, locked_until = NULL,
+           display_name = COALESCE(EXCLUDED.display_name, art_local_admins.display_name)
          RETURNING id, (xmax = 0) AS created`,
-        [username, passwordHash]);
+        [username, passwordHash, displayName]);
       return { ok: true, id: r.rows[0].id, created: !!r.rows[0].created };
     },
     async recordLocalLoginFailure(id, { now, lockoutAttempts, lockoutMs }) {

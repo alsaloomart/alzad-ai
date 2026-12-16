@@ -24,13 +24,13 @@ async function fresh() {
   return { pool, store: createStore(pool) };
 }
 
-async function insertAdmin(pool, { username = USER, password = PASS, disabled = false, failedAttempts = 0, lockedUntilMs = null } = {}) {
+async function insertAdmin(pool, { username = USER, password = PASS, displayName = null, disabled = false, failedAttempts = 0, lockedUntilMs = null } = {}) {
   const passwordHash = await L.hashPassword(password);
   const r = await pool.query(
-    `INSERT INTO art_local_admins (username, password_hash, disabled, failed_attempts, locked_until)
-     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    `INSERT INTO art_local_admins (username, password_hash, display_name, disabled, failed_attempts, locked_until)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
   [
-      username, passwordHash, disabled, failedAttempts,
+      username, passwordHash, displayName, disabled, failedAttempts,
       lockedUntilMs == null ? null : new Date(lockedUntilMs)
     ]);
   return { id: r.rows[0].id, passwordHash };
@@ -73,6 +73,27 @@ test('PostgreSQL: الحساب المعطّل يرفض الدخول والجلس
     const session = await store.findSession(tokenHash, NOW);
     const staff = await L.authorizeLocalSession({ store, nowMs: NOW }, session);
     assert.equal(staff, null);
+  } finally {
+    await pool.end();
+  }
+});
+
+test('PostgreSQL: display_name يظهر في الجلسة وإلا username', { skip: skipDb }, async () => {
+  const { pool, store } = await fresh();
+  try {
+    const { id } = await insertAdmin(pool, { displayName: 'مدير المنصة' });
+    const exp = NOW + L.LOCAL_SESSION_MAX_MS;
+    const tokenHash = 'd'.repeat(64);
+    await store.createLocalAdminSession({
+      localAdminId: id, tokenHash, accessSeal: sealString(SEAL, 'local-admin'),
+      accessExpiresAt: exp, expiresAt: exp
+    });
+    const session = await store.findSession(tokenHash, NOW);
+    const withName = await L.authorizeLocalSession({ store, nowMs: NOW }, session);
+    assert.equal(withName.name, 'مدير المنصة');
+    await pool.query('UPDATE art_local_admins SET display_name = NULL WHERE id = $1', [id]);
+    const bare = await L.authorizeLocalSession({ store, nowMs: NOW }, session);
+    assert.equal(bare.name, USER);
   } finally {
     await pool.end();
   }

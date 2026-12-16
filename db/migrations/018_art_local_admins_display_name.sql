@@ -1,0 +1,1 @@
+ALTER TABLE art_local_admins ADD COLUMN IF NOT EXISTS display_name text NULL;

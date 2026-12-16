@@ -73,6 +73,27 @@ test('تطبيع اسم مستخدم عربي بمسافات', () => {
   assert.equal(L.normalizeUsername('  مدير\u200C احتياطي  '), 'مدير احتياطي');
 });
 
+test('authorizeLocalSession يعرض display_name عند توفره', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const staff = await L.authorizeLocalSession(
+    { store: { async findLocalAdminById() { return { id, username: 'login-user', displayName: 'الاسم الظاهر', disabled: false }; } }, nowMs: NOW },
+    { issuer: L.LOCAL_ISSUER, localAdminId: id, accessExpiresAt: NOW + 60_000 }
+  );
+  assert.equal(staff.name, 'الاسم الظاهر');
+});
+
+test('authorizeLocalSession يستخدم username عند غياب display_name', async () => {
+  const id = '22222222-2222-4222-8222-222222222222';
+  const base = { id, username: 'login-user', disabled: false };
+  for (const displayName of [null, '', '   ']) {
+    const staff = await L.authorizeLocalSession(
+      { store: { async findLocalAdminById() { return { ...base, displayName }; } }, nowMs: NOW },
+      { issuer: L.LOCAL_ISSUER, localAdminId: id, accessExpiresAt: NOW + 60_000 }
+    );
+    assert.equal(staff.name, 'login-user');
+  }
+});
+
 function memoryStore(nowMs = () => NOW) {
   const csrf = new Map();
   const sessions = new Map();

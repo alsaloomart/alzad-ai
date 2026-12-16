@@ -85,7 +85,9 @@ export async function authorizeLocalSession(deps, row) {
     return {
       id: admin.id,
       email: `local-admin+${admin.id}@art.local`,
-      name: admin.username,
+      name: (admin.displayName != null && String(admin.displayName).trim() !== '')
+        ? String(admin.displayName).trim()
+        : admin.username,
       role: 'admin',
       departments: '*',
       isActive: true,
