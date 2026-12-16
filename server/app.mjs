@@ -124,23 +124,35 @@ async function readChunks(req, max) {
 async function readBody(req, max) { return (await readChunks(req, max)).toString('utf8'); }
 async function readRaw(req, max) { return readChunks(req, max); }
 
-export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch, log = createLogger(cfg.logLevel), root, now = () => Date.now(), dbStatus }) {
+export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl = fetch, log = createLogger(cfg.logLevel), root, now = () => Date.now(), dbStatus }) {
   const secure = cfg.cookieSecure;
   const SESSION = secure ? '__Host-art_session' : 'art_session';
   const CSRF = secure ? '__Host-art_csrf' : 'art_csrf';
   const STATE = secure ? '__Host-art_state' : 'art_state';
-  const muwahid = cfg.muwahid && store ? cfg.muwahid : null;
-  const entra = cfg.entra && store ? cfg.entra : null;
+  const getStore = () => (live ? live.store : store);
+  const getFullKb = () => (live ? live.fullKb : fullKb);
+  const getMuwahid = () => (cfg.muwahid && getStore() ? cfg.muwahid : null);
+  const getEntra = () => (cfg.entra && getStore() ? cfg.entra : null);
+  const healthAuth = (configured, stateKey) => {
+    const st = cfg[stateKey];
+    if (st === 'off' || st === 'invalid') return st;
+    if (!configured) return st || 'off';
+    return getStore() ? 'on' : 'db_unavailable';
+  };
   /* زر موحّد الرسمي: إن تعذّر تحميل الحزمة يبقى زر نصي عادي، فلا يتعطل الدخول بسبب المظهر. */
   let button = null;
-  if (muwahid) { try { button = createButton(root); } catch { log.warn('muwahid_button_kit_unavailable'); } }
-  /* معلومات عامة فقط لشاشة المدير: بصمة المفتاح العام لا المفتاح الخاص. */
   let muwahidAdminInfo = null;
-  if (muwahid) {
-    let thumbprint = null;
-    try { thumbprint = jwkThumbprint(publicJwkFromPem(muwahid.privateKeyPem, muwahid.kid)); } catch { /* تبقى null */ }
-    muwahidAdminInfo = { issuer: muwahid.issuer, trustEmail: muwahid.trustEmail !== false, kid: muwahid.kid, thumbprint, redirectUri: muwahid.redirectUri, startUrl: muwahid.startUrl };
-  }
+  const ensureMuwahidUi = () => {
+    const muwahid = getMuwahid();
+    if (!muwahid) return null;
+    if (!button) { try { button = createButton(root); } catch { log.warn('muwahid_button_kit_unavailable'); } }
+    if (!muwahidAdminInfo) {
+      let thumbprint = null;
+      try { thumbprint = jwkThumbprint(publicJwkFromPem(muwahid.privateKeyPem, muwahid.kid)); } catch { /* تبقى null */ }
+      muwahidAdminInfo = { issuer: muwahid.issuer, trustEmail: muwahid.trustEmail !== false, kid: muwahid.kid, thumbprint, redirectUri: muwahid.redirectUri, startUrl: muwahid.startUrl };
+    }
+    return muwahid;
+  };
   const authLimit = rateLimiter(30, 10 * 60_000);
   const admissionCache = new Map();
   const assetsRoot = realpathSync(path.join(root, 'assets'));
@@ -190,12 +202,15 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
   const currentStaff = async (req, { fresh = false } = {}) => {
     const raw = parseCookies(req.headers.cookie)[SESSION];
     if (!raw) return null;
-    const viaMuwahid = () => M.authorizeLiveSession({ config: muwahid, store, fetchImpl, nowMs: now(), admissionCache }, raw, { fresh });
-    const viaEntra = () => E.authorizeLiveSession({ config: entra, store, nowMs: now() }, raw);
+    const st = getStore();
+    const muwahid = getMuwahid();
+    const entra = getEntra();
+    const viaMuwahid = () => M.authorizeLiveSession({ config: muwahid, store: st, fetchImpl, nowMs: now(), admissionCache }, raw, { fresh });
+    const viaEntra = () => E.authorizeLiveSession({ config: entra, store: st, nowMs: now() }, raw);
     if (entra && muwahid) {
       /* المزوّدان معًا: الجلسة تُوجَّه حسب مُصدِرها المخزَّن، لا حسب التخمين. */
       let row = null;
-      try { row = await store.findSession(M.sha256Hex(raw), now()); } catch { return null; }
+      try { row = await st.findSession(M.sha256Hex(raw), now()); } catch { return null; }
       if (!row) return null;
       return row.issuer === muwahid.issuer ? viaMuwahid() : viaEntra();
     }
@@ -236,7 +251,11 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     createReadStream(file).pipe(res);
   };
 
-  const expectedOrigin = () => (entra ? entra.appOrigin : muwahid ? muwahid.appOrigin : cfg.publicOrigin) || '';
+  const expectedOrigin = () => {
+    const entra = getEntra();
+    const muwahid = getMuwahid();
+    return (entra ? entra.appOrigin : muwahid ? muwahid.appOrigin : cfg.publicOrigin) || '';
+  };
 
   async function handle(req, res) {
     const url = new URL(req.url, 'http://local');
@@ -246,7 +265,12 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     if (p === '/health' && (method === 'GET' || method === 'HEAD')) {
       const db = dbStatus ? await dbStatus() : 'off';
-      return json(res, 200, { ok: true, service: 'alzad-art', version, db, muwahid: cfg.muwahidState, entra: cfg.entraState || 'off', ai: 'postponed' });
+      return json(res, 200, {
+        ok: true, service: 'alzad-art', version, db,
+        muwahid: healthAuth(cfg.muwahid, 'muwahidState'),
+        entra: healthAuth(cfg.entra, 'entraState'),
+        ai: 'postponed'
+      });
     }
 
     if ((p === '/' || p === '/index.html') && (method === 'GET' || method === 'HEAD')) {
@@ -255,7 +279,8 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     if (p === '/knowledge-base.json' && (method === 'GET' || method === 'HEAD')) {
       const staff = await currentStaff(req, { fresh: true });
-      const full = staff && fullKb ? await fullKb() : null;
+      const kbFn = getFullKb();
+      const full = staff && kbFn ? await kbFn() : null;
       let variants = content.kbPublic;
       if (full) {
         const scoped = scopeKnowledge(JSON.parse(full.raw.toString('utf8')), staff);
@@ -267,6 +292,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) return serveAsset(req, res, p);
     if (p.startsWith('/muwahid-button/') && (method === 'GET' || method === 'HEAD')) {
       const m = /^\/muwahid-button\/([a-f0-9]{64})\.css$/.exec(p);
+      const muwahid = ensureMuwahidUi();
       const css = muwahid && button && m ? button.cssFor(m[1]) : null;
       if (!css) return json(res, 404, { error: 'not_found' });
       return send(res, 200, method === 'HEAD' ? '' : css, 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
@@ -275,6 +301,8 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     if (p === '/api/auth/me' && method === 'GET') {
       const staff = await currentStaff(req);
+      const muwahid = ensureMuwahidUi();
+      const entra = getEntra();
       const body = { authenticated: !!staff, muwahidEnabled: !!muwahid };
       if (entra) body.entraEnabled = true;
       if (muwahid && button) body.muwahidButtonCss = button.cssHref();
@@ -286,7 +314,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
     /* صلاحيات ظهور القوالب والأدوات: عامة للقراءة (لا أسرار فيها)، والتعديل لمدير المنصة فقط */
     if (p === '/api/visibility' && method === 'GET') {
-      return json(res, 200, { visibility: await readVisibility(store) });
+      return json(res, 200, { visibility: await readVisibility(getStore()) });
     }
 
     if (p === '/api/templates' || p.startsWith('/api/templates/')) {
@@ -295,7 +323,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
         && req.headers['x-requested-with'] === 'zad';
       await handleTemplates(p, method, {
-        store, staff, sameOrigin,
+        store: getStore(), staff, sameOrigin,
         contentType: req.headers['content-type'] || '',
         query: url.searchParams,
         header: (name) => { const v = req.headers[name]; return Array.isArray(v) ? v[0] : (v || ''); },
@@ -314,7 +342,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
         && req.headers['x-requested-with'] === 'zad';
       await handleLogos(p, method, {
-        store, staff, sameOrigin,
+        store: getStore(), staff, sameOrigin,
         contentType: req.headers['content-type'] || '',
         query: url.searchParams,
         header: (name) => { const v = req.headers[name]; return Array.isArray(v) ? v[0] : (v || ''); },
@@ -333,7 +361,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
         && req.headers['x-requested-with'] === 'zad';
       await handleAudio(p, method, {
-        store, staff, sameOrigin,
+        store: getStore(), staff, sameOrigin,
         contentType: req.headers['content-type'] || '',
         query: url.searchParams,
         header: (name) => { const v = req.headers[name]; return Array.isArray(v) ? v[0] : (v || ''); },
@@ -351,7 +379,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
       const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
         && req.headers['x-requested-with'] === 'zad';
       await handleAdmin(p, method, {
-        store, staff, sameOrigin, query: url.searchParams, muwahid: muwahidAdminInfo,
+        store: getStore(), staff, sameOrigin, query: url.searchParams, muwahid: muwahidAdminInfo,
         readJson: async () => { const raw = await readBody(req, 16384); return raw ? JSON.parse(raw) : {}; },
         json: (status, obj) => json(res, status, obj),
         send: (status, body, type, extra) => send(res, status, body, type, extra)
@@ -362,6 +390,9 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
     if (p.startsWith('/auth/')) {
       if (!authLimit(clientIp(req), now())) return html(res, 429, page('محاولات كثيرة', '<h1>محاولات كثيرة</h1><p>حاول بعد قليل.</p>'));
 
+      const st = getStore();
+      const muwahid = ensureMuwahidUi();
+      const entra = getEntra();
       if (!muwahid && !entra) {
         return html(res, 404, page('غير مفعّل', '<h1>دخول الموظفين غير مفعّل بعد</h1><p>سيُفعَّل الدخول بحساب العمل في الزاد بعد اعتماد الإعداد. يمكنك التصفح كزائر.</p><a class="btn alt" href="/">العودة إلى المنصة</a>'));
       }
@@ -373,8 +404,8 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         if (!sameOrigin && req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
         const raw = parseCookies(req.headers.cookie)[SESSION];
         let row = null;
-        if (raw && store && muwahid) { try { row = await store.findSession(M.sha256Hex(raw), now()); } catch {} }
-        if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
+        if (raw && st && muwahid) { try { row = await st.findSession(M.sha256Hex(raw), now()); } catch {} }
+        if (raw && st) { try { await st.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
         log.info('auth_logout');
         const done = { ok: true };
         /* خروج مايكروسوفت لجلسات إنترَا فقط. جلسة موحّد تنتهي محليًا. */
@@ -388,7 +419,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         const sameOrigin = (origin && origin === expectedOrigin()) || site === 'same-origin';
         if (!sameOrigin && req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
         const raw = parseCookies(req.headers.cookie)[SESSION];
-        if (raw && store) { try { await store.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
+        if (raw && st) { try { await st.revokeSession(M.sha256Hex(raw), now()); } catch {} admissionCache.delete(M.sha256Hex(raw)); }
         log.info('auth_switch');
         return json(res, 200, { ok: true }, { 'Set-Cookie': cookie(SESSION, '', { maxAge: 0, secure }) });
       }
@@ -405,7 +436,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
           conflict: 'هذا الحساب في المنصة مرتبط بهوية موحّد أخرى. تواصل مع مدير المنصة.'
         };
         if (p === M.START_PATH && method === 'GET') {
-          const form = await M.issueLoginForm({ config: muwahid, store, nowMs: now() });
+          const form = await M.issueLoginForm({ config: muwahid, store: st, nowMs: now() });
           const e = url.searchParams.get('e');
           const err = e && NOTICE[e] ? `<p class="err">${NOTICE[e]}</p>` : '';
           const btn = button ? button.buttonHtml() : '<button type="submit">الدخول باستخدام موحّد</button>';
@@ -418,7 +449,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
           let body = '';
           try { body = await readBody(req, 4096); } catch { return html(res, 413, page('خطأ', '<h1>طلب غير صالح</h1>')); }
           const form = new URLSearchParams(body);
-          const r = await M.beginAuthorization({ config: muwahid, store, nowMs: now() }, {
+          const r = await M.beginAuthorization({ config: muwahid, store: st, nowMs: now() }, {
             origin: req.headers.origin || null,
             secFetchSite: req.headers['sec-fetch-site'] || null,
             csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null,
@@ -433,7 +464,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         }
         /* بدء مباشر من بطاقة التطبيق في بوابة موحّد: تنقّل GET فقط (ترويسات Sec-Fetch)، والمحاولة مرتبطة بـstate وPKCE ولا تفعل شيئًا بذاتها. */
         if (p === '/auth/muwahid/direct' && method === 'GET') {
-          const r = await M.beginDirectAuthorization({ config: muwahid, store, nowMs: now() }, {
+          const r = await M.beginDirectAuthorization({ config: muwahid, store: st, nowMs: now() }, {
             secFetchMode: req.headers['sec-fetch-mode'] || null, secFetchDest: req.headers['sec-fetch-dest'] || null
           });
           if (r.outcome !== 'redirect') { log.warn('auth_start_denied', { reason: r.reason, provider: 'muwahid', direct: true }); return json(res, 400, { error: 'bad_request' }); }
@@ -441,7 +472,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
           return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store' });
         }
         if (p === '/auth/muwahid/callback' && method === 'GET') {
-          const r = await M.completeCallback({ config: muwahid, store, fetchImpl, nowMs: now(), log }, url.search);
+          const r = await M.completeCallback({ config: muwahid, store: st, fetchImpl, nowMs: now(), log }, url.search);
           log.info('auth_callback', { outcome: r.outcome, provider: 'muwahid' });
           if (r.outcome === 'session') {
             return send(res, 303, '', null, { Location: r.location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie(SESSION, r.sessionToken, { maxAge: r.maxAgeSec, secure }) });
@@ -456,7 +487,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
 
       if (entra) {
         if (p === '/auth/start' && method === 'GET') {
-          const form = await E.issueLoginForm({ config: entra, store, nowMs: now() });
+          const form = await E.issueLoginForm({ config: entra, store: st, nowMs: now() });
           const ecode = url.searchParams.get('e');
           const err = ecode === 'dept'
             ? '<p class="err">القسم الذي اخترته لا يطابق قسمك المسجل في المنصة. اختر قسمك الصحيح، أو تواصل مع قسم الإعلام إذا كان تسجيلك يحتاج تصحيحًا.</p>'
@@ -467,7 +498,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
           let body = '';
           try { body = await readBody(req, 4096); } catch { return html(res, 413, page('خطأ', '<h1>طلب غير صالح</h1>')); }
           const form = new URLSearchParams(body);
-          const r = await E.beginAuthorization({ config: entra, store, nowMs: now() }, {
+          const r = await E.beginAuthorization({ config: entra, store: st, nowMs: now() }, {
             origin: req.headers.origin || null,
             secFetchSite: req.headers['sec-fetch-site'] || null,
             csrfCookie: parseCookies(req.headers.cookie)[CSRF] || null,
@@ -487,7 +518,7 @@ export function createApp({ cfg, content, fullKb, store, pool, fetchImpl = fetch
         }
         if (p === '/auth/callback' && method === 'GET') {
           const r = await E.completeCallback({
-            config: entra, store, fetchImpl, nowMs: now(), log,
+            config: entra, store: st, fetchImpl, nowMs: now(), log,
             stateCookie: parseCookies(req.headers.cookie)[STATE] || null
           }, url.search);
           log.info('auth_callback', { outcome: r.outcome, provider: 'entra' });

@@ -15,6 +15,8 @@ export const BUILTINS = [
   { id: 'cert', title: 'شهادة شكر وتقدير', visibility: ['sec-hr'] },
   { id: 'condo', title: 'تعزية', visibility: ['sec-pr'] },
   { id: 'welcome-back', title: 'عودًا حميدًا للموظف', visibility: ['sec-hr', 'sec-media', 'sec-pr'] },
+  { id: 'new-staff', title: 'ترحيب موظف ( عرضي )', visibility: ['sec-hr'] },
+  { id: 'new-staff-v', title: 'ترحيب موظف ( طولي )', visibility: ['sec-hr'] },
   { id: 'newborn', title: 'تهنئة مولود', visibility: ['sec-hr'] },
   { id: 'prof-cert', title: 'الحصول على شهادة مهنية', visibility: ['sec-hr', 'sec-media'] },
   { id: 'endcard', title: 'كليشة الختام', visibility: ['sec-media'] },
@@ -45,6 +47,8 @@ export const ARTWORK = {
   cert: { w: 3508, h: 2480 },
   condo: { w: 1821, h: 2576 },
   'welcome-back': { w: 1920, h: 1080 },
+  'new-staff': { w: 1920, h: 1080 },
+  'new-staff-v': { w: 1080, h: 1920 },
   newborn: { w: 1080, h: 1920 }
 };
 
