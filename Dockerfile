@@ -12,7 +12,7 @@ COPY index.html knowledge-base.json ./
 COPY assets ./assets
 COPY vendor ./vendor
 COPY letters ./letters
-RUN apk add --no-cache libreoffice-writer font-noto-arabic
+RUN apk add --no-cache libreoffice-writer font-noto-arabic poppler-utils
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
