@@ -2,13 +2,15 @@
  * دخول مدير احتياطي محلي (scrypt، قفل بعد المحاولات، جلسة بدور admin).
  * التعقيد: التطبيع O(n) لطول اسم المستخدم؛ scrypt O(1) لكل محاولة؛ البحث O(1) بفهرس فريد.
  */
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { issueLoginForm, randomToken, safeEqual, sealString, sha256Hex, validateStartOrigin } from './muwahid.mjs';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43,128}$/;
 
-const scryptAsync = promisify(scrypt);
+function scryptDerive(password, salt, keylen, opts) {
+  return promisify(crypto.scrypt)(password, salt, keylen, opts);
+}
 
 export const LOCAL_ISSUER = 'urn:alzad-art:local-admin';
 export const LOCAL_SESSION_MAX_MS = 8 * 60 * 60 * 1000;
@@ -20,14 +22,25 @@ const SCRYPT_N = 16384;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
 const KEY_LEN = 64;
+const DUMMY_PASSWORD_PLAINTEXT = '\0art-local-admin-timing-dummy\0';
+
+let dummyHashPromise = null;
+
+/** للاختبارات فقط */
+export function resetDummyPasswordHashForTests() { dummyHashPromise = null; }
+
+export async function dummyPasswordHash() {
+  if (!dummyHashPromise) dummyHashPromise = hashPassword(DUMMY_PASSWORD_PLAINTEXT);
+  return dummyHashPromise;
+}
 
 export function normalizeUsername(raw) {
   return String(raw ?? '').normalize('NFC').replace(/\p{Cf}/gu, '').trim().replace(/\s+/g, ' ');
 }
 
 export async function hashPassword(password) {
-  const salt = randomBytes(16);
-  const key = await scryptAsync(password, salt, KEY_LEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: 64 * 1024 * 1024 });
+  const salt = crypto.randomBytes(16);
+  const key = await scryptDerive(password, salt, KEY_LEN, { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: 64 * 1024 * 1024 });
   return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString('base64url')}$${Buffer.from(key).toString('base64url')}`;
 }
 
@@ -45,21 +58,30 @@ export async function verifyPassword(password, stored) {
     expect = Buffer.from(parts[5], 'base64url');
   } catch { return false; }
   if (expect.length !== KEY_LEN) return false;
-  const key = await scryptAsync(password, salt, KEY_LEN, { N, r, p, maxmem: 64 * 1024 * 1024 });
+  const key = await scryptDerive(password, salt, KEY_LEN, { N, r, p, maxmem: 64 * 1024 * 1024 });
   const got = Buffer.from(key);
   if (got.length !== expect.length) return false;
-  return timingSafeEqual(got, expect);
+  return crypto.timingSafeEqual(got, expect);
 }
 
-/** جلسة محلية: دور admin بلا صف في art_staff. */
+function adminLocked(admin, nowMs) {
+  return !!(admin && admin.lockedUntil && admin.lockedUntil > nowMs);
+}
+
+/** مسار تحقق موحّد: مجهول أو مقفول يستخدم بصمة وهمية ثابتة دائمًا. */
+export async function verifyLoginPassword(password, admin, nowMs) {
+  const useReal = admin && !admin.disabled && !adminLocked(admin, nowMs);
+  const stored = useReal ? admin.passwordHash : await dummyPasswordHash();
+  return verifyPassword(password || '', stored);
+}
+
+/** جلسة محلية: دور admin بلا صف في art_staff. القفل لا يلغي جلسة قائمة. */
 export async function authorizeLocalSession(deps, row) {
   if (!row || row.issuer !== LOCAL_ISSUER || !row.localAdminId) return null;
   if (row.accessExpiresAt <= deps.nowMs) return null;
   try {
-    const admin = await deps.store.findLocalAdminById(row.localAdminId);
-    if (!admin) return null;
-    const locked = admin.lockedUntil && admin.lockedUntil > deps.nowMs;
-    if (locked) return null;
+    const admin = await deps.store.findLocalAdminById(row.localAdminId, deps.nowMs);
+    if (!admin || admin.disabled) return null;
     return {
       id: admin.id,
       email: `local-admin+${admin.id}@art.local`,
@@ -111,15 +133,18 @@ button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:14px;backg
 </form></main></body></html>`;
 }
 
-export async function completeLocalLogin(deps, { username, password, clientIp }) {
+export async function completeLocalLogin(deps, { username, password }) {
   const user = normalizeUsername(username);
   if (!user || user.length > 120) return { outcome: 'deny', message: GENERIC_ERR };
-  const admin = await deps.store.findLocalAdminByUsername(user);
   const now = deps.nowMs;
-  if (admin && admin.lockedUntil && admin.lockedUntil > now) return { outcome: 'deny', message: GENERIC_ERR };
-  const ok = admin && await verifyPassword(password || '', admin.passwordHash);
-  if (!ok) {
-    if (admin) await deps.store.recordLocalLoginFailure(admin.id, { now, lockoutAttempts: LOCKOUT_ATTEMPTS, lockoutMs: LOCKOUT_MS });
+  const admin = await deps.store.findLocalAdminByUsername(user, now);
+  const match = await verifyLoginPassword(password, admin, now);
+  const locked = adminLocked(admin, now);
+  const canLogin = admin && !admin.disabled && !locked && match;
+  if (!canLogin) {
+    if (admin && !admin.disabled && !locked) {
+      await deps.store.recordLocalLoginFailure(admin.id, { now, lockoutAttempts: LOCKOUT_ATTEMPTS, lockoutMs: LOCKOUT_MS });
+    }
     return { outcome: 'deny', message: GENERIC_ERR };
   }
   await deps.store.recordLocalLoginSuccess(admin.id, now);
@@ -131,25 +156,25 @@ export async function completeLocalLogin(deps, { username, password, clientIp })
     tokenHash: sha256Hex(sessionToken),
     accessSeal,
     accessExpiresAt: expiresAt,
-    expiresAt,
-    clientIp
+    expiresAt
   });
   return { outcome: 'session', sessionToken, maxAgeSec: Math.floor(LOCAL_SESSION_MAX_MS / 1000), location: '/' };
 }
 
-export async function changeLocalPassword(deps, staff, { current, next }) {
+export async function changeLocalPassword(deps, staff, { current, next, keepTokenHash = null }) {
   if (!staff || !staff.isLocalAdmin) return { error: 'forbidden' };
   if (String(next || '').length < MIN_PASSWORD_LEN) return { error: 'weak' };
-  const admin = await deps.store.findLocalAdminById(staff.id);
-  if (!admin) return { error: 'forbidden' };
   const now = deps.nowMs;
-  if (admin.lockedUntil && admin.lockedUntil > now) return { error: 'locked' };
-  if (!(await verifyPassword(current || '', admin.passwordHash))) {
-    await deps.store.recordLocalLoginFailure(admin.id, { now, lockoutAttempts: LOCKOUT_ATTEMPTS, lockoutMs: LOCKOUT_MS });
+  const admin = await deps.store.findLocalAdminById(staff.id, now);
+  if (!admin || admin.disabled) return { error: 'forbidden' };
+  const match = await verifyLoginPassword(current, admin, now);
+  const locked = adminLocked(admin, now);
+  if (locked || !match) {
+    if (!locked) await deps.store.recordLocalLoginFailure(admin.id, { now, lockoutAttempts: LOCKOUT_ATTEMPTS, lockoutMs: LOCKOUT_MS });
     return { error: 'bad_current' };
   }
   const passwordHash = await hashPassword(next);
-  await deps.store.updateLocalAdminPassword(admin.id, passwordHash, now);
+  await deps.store.updateLocalAdminPassword(admin.id, passwordHash, now, keepTokenHash);
   return { ok: true };
 }
 
