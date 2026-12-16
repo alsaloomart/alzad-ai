@@ -115,7 +115,7 @@ export async function handleLetters(p, method, ctx) {
   try { body = await readJson(); } catch { return json(400, { error: 'bad_request' }); }
   const values = readValues(letter, body && body.values);
   const kind = m[2];
-  if (kind !== 'text') {
+  if (kind === 'docx' || kind === 'pdf') {
     const missing = missingFields(letter, values);
     if (missing.length) return json(400, { error: 'missing_fields', missing });
   }
