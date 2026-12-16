@@ -52,7 +52,8 @@ test('كل حقول نص الشهادة (عدا الاسم فله أزرار ق�
     assert.ok(html.includes("'" + id + "'") || html.includes('id="' + id + '"'), id);
   }
   const init = html.slice(html.indexOf('ART/161-و: لكل حقل نص'), html.indexOf('ART/161-و: لكل حقل نص') + 2600);
-  for (const id of ['ceIntro', 'ceName', 'ceP1', 'ceP2', 'ceP3']) assert.match(init, new RegExp(id));
+  assert.match(init, /id==='ceName'\|\|id==='ceIntro'\)return/);
+  for (const id of ['ceP1', 'ceP2', 'ceP3']) assert.match(init, new RegExp(id));
   assert.doesNotMatch(init, /ceHex_/);
   assert.doesNotMatch(init, /class="cfhex"/);
   assert.doesNotMatch(init, /class="hexin"/);
@@ -60,8 +61,9 @@ test('كل حقول نص الشهادة (عدا الاسم فله أزرار ق�
   assert.match(init, /aria-label="تصغير خط[^>]*>−</);
   assert.match(init, /aria-label="تكبير خط[^>]*>\+</);
   assert.doesNotMatch(init, />A[−+]</);
-  assert.match(html, /data-t="name" data-d="-6" aria-label="تصغير الاسم">−</);
-  assert.match(html, /data-t="name" data-d="6" aria-label="تكبير الاسم">\+</);
+  const form = html.slice(html.indexOf('id="v-cert"'), html.indexOf('id="v-condo"'));
+  assert.doesNotMatch(form, /data-t="name"/);
+  assert.doesNotMatch(form, /id="ceFsV_ceIntro"/);
 });
 
 test('العرض والتصدير (PNG وPDF والجماعي) يمرّون بدالة render نفسها بحجم ولون هوية كل حقل', () => {
@@ -73,7 +75,7 @@ test('العرض والتصدير (PNG وPDF والجماعي) يمرّون بد
   assert.match(cert, /fillStyle=certSnap\(CKEY\[fields\[j\]\.id\],TC\[CKEY\[fields\[j\]\.id\]\]\)/);
   assert.match(cert, /fsz\(fields\[j\]\.id\)/);
   /* PNG/PDF عبر draw → render، والجماعي عبر render مباشرة */
-  assert.match(cert, /async function draw\(\)\{await ready\(\);const fit=render\(\$\('#ceCv'\)/);
+  assert.match(cert, /async function draw\(\)\{lockCertSizes\(\);await ready\(\);const fit=render\(\$\('#ceCv'\)/);
   assert.match(cert, /render\(x,dataOf\(rows\[i\]\)\)/);
   assert.ok(cert.includes('rows.forEach(r=>r.fit=render(x,dataOf(r),true))'));
   /* لا بقايا لأحجام/ألوان مشتركة أو كود حر في الرسم */
