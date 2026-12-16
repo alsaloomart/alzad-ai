@@ -19,7 +19,7 @@ test('مساعد المعاينة الثابتة الموحّد موجود وي�
 
 test('كل قالب فيه معاينة يستخدم حاوية من الحاويات المشتركة', () => {
   const body = html.replace(/<script\b[\s\S]*?<\/script>/g, '');
-  const views = ['v-cert', 'v-prof-cert', 'v-condo', 'v-welcome-back', 'v-newborn', 'v-wa-dp', 'v-endcard', 'v-qr', 'v-lgm'];
+  const views = ['v-cert', 'v-prof-cert', 'v-condo', 'v-welcome-back', 'v-new-staff', 'v-new-staff-v', 'v-newborn', 'v-wa-dp', 'v-endcard', 'v-qr', 'v-lgm'];
   for (const v of views) {
     const i = body.indexOf(`id="${v}"`);
     assert.ok(i > 0, v);

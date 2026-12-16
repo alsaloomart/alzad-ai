@@ -32,5 +32,5 @@ test('كل قالب يربط الشفافية بعناصره ويطبقها في
     ["'frame',{label:'إطار الصورة'}", 1], ["'frame',{label:'الإطار'}", 1], ["'bg',{label:'الخلفية'}", 2], ["'logo',{label:'الشعار'}", 1],
   ];
   for (const [s, n] of need) assert.ok(html.split(s).length - 1 >= n, `${s} ×${n}`);
-  assert.equal(html.split('ZadOpacity.store(').length - 1, 7, 'مخزن لكل قالب (7)');
+  assert.equal(html.split('ZadOpacity.store(').length - 1, 8, 'مخزن لكل قالب (8: منها مصنع قالبي ترحيب موظف)');
 });
