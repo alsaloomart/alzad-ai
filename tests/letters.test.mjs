@@ -264,6 +264,12 @@ test('نص السكرتير والتوقيع والتباعد يصدران في 
   assert.match(heavyXml, /<w:b\/>/);
   assert.match(lightXml, /w:cs="AL-Mohanad"/);
   assert.equal(lightXml.includes('w:cs="AL-Mohanad Bold"'), false);
+  const extra = await renderLetter(root, tameed, values, ['docx'], { body: edited, fontWeight: 800 });
+  const extraXml = execFileSync('unzip', ['-p', (() => { const f = path.join(mkdtempSync(path.join(tmpdir(), 'zad-wt-')), 'a.docx'); writeFileSync(f, extra.docx); return f; })(), 'word/document.xml']).toString('utf8');
+  assert.match(extraXml, /AL-Mohanad Extra Bold/);
+  assert.match(extraXml.replace(/<[^>]+>/g, ''), /مطبعة السكرتير/);
+  const plainXml = execFileSync('unzip', ['-p', file, 'word/document.xml']).toString('utf8');
+  assert.match(plainXml, /w:ascii="AL-Mohanad Bold"/);
   assert.match(heavyXml.replace(/<[^>]+>/g, ''), /مطبعة السكرتير/);
   assert.match(lightXml.replace(/<[^>]+>/g, ''), /مطبعة السكرتير/);
   assert.match(xml, /w:y="600"/);

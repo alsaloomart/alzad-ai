@@ -60,7 +60,7 @@ function layoutOf(raw) {
   }
   if (src.fontWeight != null && src.fontWeight !== '' && src.fontWeight !== 'original') {
     const x = Number(src.fontWeight);
-    if (x === 400 || x === 700) layout.fontWeight = x;
+    if (x === 400 || x === 700 || x === 800) layout.fontWeight = x;
   }
   return layout;
 }

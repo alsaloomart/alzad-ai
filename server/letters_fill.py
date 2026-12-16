@@ -407,11 +407,17 @@ def apply_signature_offset(xml, dx, dy):
     return map_paragraphs(xml, one)
 
 
+MOHANAD = {
+    400: ("AL-Mohanad", False),
+    700: ("AL-Mohanad Bold", True),
+    800: ("AL-Mohanad Extra Bold", False),
+}
+
+
 def apply_font_weight(xml, weight):
-    """يبدّل وجه الخط إلى AL-Mohanad أو AL-Mohanad Bold. نص الحروف لا يتغير."""
-    bold = int(weight) >= 700
-    font = "AL-Mohanad Bold" if bold else "AL-Mohanad"
-    fonts = f'<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}" w:eastAsia="{font}"/>'
+    """يبدّل وجه الخط إلى أحد وجوه المهند الثلاثة. نص الحروف لا يتغير."""
+    font, bold = MOHANAD[int(weight)]
+    fonts = f'<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}" w:eastAsia="{font}" w:hint="cs"/>'
     marks = "<w:b/><w:bCs/>" if bold else ""
 
     def repl(match):
@@ -429,6 +435,78 @@ def apply_font_weight(xml, weight):
         return tag
 
     return re.sub(r"<w:rPr\b[^>]*>.*?</w:rPr>|<w:rPr\b[^>]*/>", repl, xml, flags=re.S)
+
+
+RUN_RE = re.compile(r"<w:r\b[^>]*>.*?</w:r>", re.S)
+RFONTS_RE = re.compile(r"<w:rFonts\b([^>]*)/>")
+
+
+def _put_font_attr(attrs, name, value):
+    attrs = re.sub(rf'\s*w:{name}Theme="[^"]*"', "", attrs)
+    if re.search(rf'\bw:{name}="', attrs):
+        return re.sub(rf'\bw:{name}="[^"]*"', f'w:{name}="{value}"', attrs)
+    return attrs + f' w:{name}="{value}"'
+
+
+def bind_digit_font(xml, font="AL-Mohanad Bold"):
+    """الأرقام تُرسم من خانة الخط اللاتيني. تُجعل نفس وجه المهند بولد دون تغيير الأرقام."""
+
+    def one(match):
+        run = match.group(0)
+        plain = "".join(html.unescape(part.group(2)) for part in W_T.finditer(run))
+        if not any(ch.isdigit() for ch in plain):
+            return run
+        found = RFONTS_RE.search(run)
+        if not found:
+            tag = f'<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:eastAsia="{font}" w:cs="{font}" w:hint="cs"/>'
+            if "<w:rPr" in run:
+                return re.sub(r"(<w:rPr\b[^>]*>)", r"\1" + tag, run, count=1)
+            return re.sub(r"(<w:r\b[^>]*>)", r"\1<w:rPr>" + tag + "</w:rPr>", run, count=1)
+        attrs = found.group(1)
+        for name in ("ascii", "hAnsi", "eastAsia"):
+            attrs = _put_font_attr(attrs, name, font)
+        if not re.search(r'\bw:cs="', attrs):
+            attrs = _put_font_attr(attrs, "cs", font)
+        return run[: found.start()] + "<w:rFonts" + attrs + "/>" + run[found.end() :]
+
+    return RUN_RE.sub(one, xml)
+
+
+def normalize_official_fonts(xml, fallback="AL-Mohanad Bold"):
+    """وجه غير المهند (مثل PT أو Tahoma) يُستبدل بمهند بولد. الأرقام تُرسم بمهند بولد. النص لا يتغير."""
+
+    def one(match):
+        attrs = match.group(1)
+        cs_m = re.search(r'\bw:cs="([^"]*)"', attrs)
+        cs = cs_m.group(1) if cs_m else ""
+        if "mohanad" in cs.lower():
+            arabic = cs
+        else:
+            arabic = fallback
+        attrs = _put_font_attr(attrs, "cs", arabic)
+        for name in ("ascii", "hAnsi", "eastAsia"):
+            attrs = _put_font_attr(attrs, name, fallback)
+        if "w:hint=" not in attrs:
+            attrs += ' w:hint="cs"'
+        return "<w:rFonts" + attrs + "/>"
+
+    return bind_digit_font(re.sub(r"<w:rFonts\b([^>]*)/>", one, xml), fallback)
+
+
+def stamp_style_font(files, font):
+    path = "word/styles.xml"
+    if path not in files:
+        return
+    styles = files[path].decode("utf-8")
+    styles = styles.replace(
+        '<w:rFonts w:asciiTheme="minorHAnsi" w:eastAsiaTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:cstheme="minorBidi"/>',
+        f'<w:rFonts w:ascii="{font}" w:eastAsia="{font}" w:hAnsi="{font}" w:cs="{font}"/>',
+    )
+    styles = styles.replace(
+        '<w:rFonts w:ascii="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>',
+        f'<w:rFonts w:ascii="{font}" w:eastAsia="{font}" w:hAnsi="{font}" w:cs="{font}"/>',
+    )
+    files[path] = styles.encode("utf-8")
 
 
 def to_png(pdf, dest):
@@ -478,9 +556,18 @@ def main():
     if dx or dy:
         xml = apply_signature_offset(xml, dx, dy)
     weight = job.get("fontWeight")
-    if weight in (400, 700, "400", "700"):
-        xml = apply_font_weight(xml, weight)
+    try:
+        weight_n = int(weight) if weight not in (None, "", "original") else 0
+    except (TypeError, ValueError):
+        weight_n = 0
+    if weight_n in MOHANAD:
+        xml = apply_font_weight(xml, weight_n)
+        face = MOHANAD[weight_n][0]
+    else:
+        xml = normalize_official_fonts(xml, "AL-Mohanad Bold")
+        face = "AL-Mohanad Bold"
     files["word/document.xml"] = xml.encode("utf-8")
+    stamp_style_font(files, face)
     image_doc = (root / job["letterheadDoc"]).resolve()
     with zipfile.ZipFile(image_doc) as z:
         image = z.read("word/media/image1.jpg")
