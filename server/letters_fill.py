@@ -735,10 +735,14 @@ def merge_docx_files(paths, dest):
     write_docx(files, dest)
 
 
-def to_pdf_many(docx_paths, outdir):
-    profile = Path(outdir) / "lo-profile-batch"
-    profile.mkdir(parents=True, exist_ok=True)
-    outdir = Path(outdir)
+def _pdf_path_for(docx, outdir):
+    return Path(outdir) / f"{Path(docx).stem}.pdf"
+
+
+def _soffice_convert(docx_paths, outdir, profile_dir, timeout=600):
+    if not docx_paths:
+        return subprocess.CompletedProcess(args=[], returncode=0, stdout=b"", stderr=b"")
+    profile_dir.mkdir(parents=True, exist_ok=True)
     paths = [str(Path(p).resolve()) for p in docx_paths]
     cmd = [
         "soffice",
@@ -746,25 +750,61 @@ def to_pdf_many(docx_paths, outdir):
         "--norestore",
         "--nolockcheck",
         "--nologo",
-        f"-env:UserInstallation=file://{profile}",
+        f"-env:UserInstallation=file://{profile_dir}",
         "--convert-to",
         "pdf",
         "--outdir",
         str(outdir),
         *paths,
     ]
-    run = subprocess.run(cmd, capture_output=True, timeout=600)
+    return subprocess.run(cmd, capture_output=True, timeout=timeout)
+
+
+def _convert_docx_one(docx, outdir, profile_dir):
+    run = _soffice_convert([docx], outdir, profile_dir, timeout=180)
+    pdf = _pdf_path_for(docx, outdir)
+    if pdf.is_file():
+        return str(pdf), None
+    err = "pdf_missing"
+    if run.returncode != 0:
+        tail = run.stderr.decode("utf-8", "replace").strip()[-240:]
+        if tail:
+            err = tail
+        else:
+            err = "pdf_failed"
+    return None, err
+
+
+def to_pdf_many(docx_paths, outdir):
+    outdir = Path(outdir)
+    batch_profile = outdir / "lo-profile-batch"
+    pdf_out = [None] * len(docx_paths)
+    errors = []
+    resolved = [str(Path(p).resolve()) for p in docx_paths]
+    if not resolved:
+        return {"pdf": pdf_out, "errors": errors}
+
+    run = _soffice_convert(resolved, outdir, batch_profile, timeout=600)
     if run.returncode != 0:
         sys.stderr.write(run.stderr.decode("utf-8", "replace")[-2000:])
-        raise SystemExit("pdf_failed")
-    pdfs = []
-    for docx in docx_paths:
-        stem = Path(docx).stem
-        pdf = outdir / f"{stem}.pdf"
-        if not pdf.is_file():
-            raise SystemExit("pdf_missing")
-        pdfs.append(str(pdf))
-    return pdfs
+
+    missing = []
+    for i, docx in enumerate(resolved):
+        pdf = _pdf_path_for(docx, outdir)
+        if pdf.is_file():
+            pdf_out[i] = str(pdf)
+        else:
+            missing.append((i, docx))
+
+    for i, docx in missing:
+        one_profile = outdir / f"lo-retry-{i}"
+        pdf_path, err = _convert_docx_one(docx, outdir, one_profile)
+        if pdf_path:
+            pdf_out[i] = pdf_path
+        else:
+            errors.append({"docx": docx, "error": err or "pdf_missing"})
+
+    return {"pdf": pdf_out, "errors": errors}
 
 
 def zip_files(entries, dest):
@@ -904,8 +944,7 @@ def main():
         json.dump(run_batch_docx(job), sys.stdout)
         return
     if op == "convert_docx":
-        pdfs = to_pdf_many(job.get("docx") or [], job["outDir"])
-        json.dump({"pdf": pdfs}, sys.stdout)
+        json.dump(to_pdf_many(job.get("docx") or [], job["outDir"]), sys.stdout)
         return
     if op == "merge_docx":
         dest = Path(job["out"])

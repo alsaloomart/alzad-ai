@@ -92,8 +92,36 @@ export function buildSkippedReportText(skipped) {
   return [
     'صفوف مستبعدة من الإصدار الجماعي',
     '',
-    ...skipped.map((s) => `صف ${s.row}: ${(s.missing || []).join('، ')}`)
+    ...skipped.map((s) => {
+      const who = s.label ? ` — ${s.label}` : '';
+      return `صف ${s.row}${who}: ${(s.missing || []).join('، ')}`;
+    })
   ].join('\n');
+}
+
+export function pdfConversionReason(raw) {
+  if (!raw || raw === 'pdf_missing') return 'تعذّر تحويل الخطاب إلى PDF';
+  return 'تعذّر تحويل الخطاب إلى PDF (فشل LibreOffice)';
+}
+
+export function mapPdfConversionChunk(chunkItems, conv) {
+  const pdfList = conv.pdf || [];
+  const errByDocx = new Map((conv.errors || []).map((e) => [path.resolve(e.docx), e.error]));
+  const ok = [];
+  const failed = [];
+  for (let k = 0; k < chunkItems.length; k++) {
+    const item = chunkItems[k];
+    const pdfPath = pdfList[k];
+    if (pdfPath) ok.push({ item, pdf: pdfPath });
+    else {
+      failed.push({
+        row: item.row.index,
+        label: item.base,
+        missing: [pdfConversionReason(errByDocx.get(path.resolve(item.docx)))]
+      });
+    }
+  }
+  return { ok, failed };
 }
 
 function layoutPayload(layout) {
@@ -238,6 +266,10 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
       return;
     }
 
+    if (process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX === '1' && produced.length > 1) {
+      await writeFile(produced[0].docx, Buffer.from('<not-xml', 'utf8'));
+    }
+
     const allDocx = produced.map((p) => p.docx);
     const used = new Map();
     const titled = produced.map((p) => ({
@@ -273,21 +305,29 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
       return;
     }
 
-    const pdfPaths = [];
-    for (let i = 0; i < allDocx.length; i += CHUNK_PDF) {
-      const slice = allDocx.slice(i, i + CHUNK_PDF);
-      const pdfs = await runLetterQueued(() => invokeFill({
+    const readyForZip = [];
+    for (let i = 0; i < titled.length; i += CHUNK_PDF) {
+      const chunkItems = titled.slice(i, i + CHUNK_PDF);
+      const slice = chunkItems.map((t) => t.docx);
+      const conv = await runLetterQueued(() => invokeFill({
         op: 'convert_docx',
         docx: slice,
         outDir: pdfDir
       }));
-      pdfPaths.push(...pdfs.pdf);
+      const mapped = mapPdfConversionChunk(chunkItems, conv);
+      readyForZip.push(...mapped.ok);
+      skippedAcc.push(...mapped.failed);
+      await writeMeta(jobDir, { done: readyForZip.length, skipped: skippedAcc });
       await new Promise((r) => setImmediate(r));
     }
+    if (!readyForZip.length) {
+      await writeMeta(jobDir, { status: 'error', error: 'all_rows_failed', skipped: skippedAcc });
+      return;
+    }
     const zipEntries = [];
-    for (let i = 0; i < titled.length; i++) {
-      const name = dedupeFileName(titled[i].base, used) + '.pdf';
-      zipEntries.push({ arc: name, path: pdfPaths[i] });
+    for (const { item, pdf } of readyForZip) {
+      const name = dedupeFileName(item.base, used) + '.pdf';
+      zipEntries.push({ arc: name, path: pdf });
     }
     await addSkippedReport(zipEntries, skippedAcc, jobDir);
     const zipPath = path.join(jobDir, `${safeFileBase(letter.title)}-جماعي.zip`);
@@ -298,7 +338,7 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
     }));
     await writeMeta(jobDir, {
       status: 'done',
-      done: produced.length,
+      done: readyForZip.length,
       outputFile: path.basename(zipPath),
       outputType: 'zip',
       skipped: skippedAcc
