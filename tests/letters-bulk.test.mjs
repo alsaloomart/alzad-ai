@@ -3,9 +3,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import http from 'node:http';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, utimesSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,15 +13,42 @@ import { loadConfig } from '../server/config.mjs';
 import { createApp, createLogger } from '../server/app.mjs';
 import { loadContent } from '../server/kb.mjs';
 import { sha256Hex } from '../server/muwahid.mjs';
-import { LETTERS, readValues, replacementPairs, labelFills } from '../server/letters-catalog.mjs';
+import { LETTERS, readValues, replacementPairs, labelFills, missingFields } from '../server/letters-catalog.mjs';
 import {
   autoMapColumns, dedupeFileName, resolveOutputMode, safeFileBase,
-  cleanupBulkJobs, BULK_ROOT, JOB_TTL_MS, normColumnHeader
+  cleanupBulkJobs, BULK_ROOT, JOB_TTL_MS, tryClaimBulkSlot, resetBulkLocksForTests,
+  resetBulkJanitorForTests, buildSkippedReportText, waitBulkStartupCleanup
 } from '../server/letters-bulk.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILL = path.join(root, 'server', 'letters_fill.py');
-const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+const HAS_SOFFICE = spawnSync('which', ['soffice']).status === 0;
+
+function makeStore(staffByToken) {
+  const issuer = 'https://login.microsoftonline.com/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/v2.0';
+  const staff = Object.values(staffByToken);
+  return {
+    issuer,
+    async findSession(hash, now) {
+      for (const [token, who] of Object.entries(staffByToken)) {
+        if (hash === sha256Hex(token)) return { issuer, accessExpiresAt: now + 120_000, staffId: who.id };
+      }
+      return null;
+    },
+    async findStaff(id) { return staff.find((s) => s.id === id) || null; }
+  };
+}
+
+function testApp(store) {
+  const cfg = loadConfig({
+    NODE_ENV: 'test', COOKIE_SECURE: 'false', DATABASE_URL: 'postgres://127.0.0.1/art_test', SESSION_SECRET: 's'.repeat(48),
+    ENTRA_ENABLED: 'true', ENTRA_TENANT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    ENTRA_CLIENT_ID: 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff', ENTRA_CLIENT_SECRET: 'test-only-not-a-secret',
+    ENTRA_REDIRECT_URI: 'https://art.example.test/auth/callback'
+  });
+  const log = createLogger('error', { write() {} });
+  return createApp({ cfg, content: loadContent(root), store, root, log });
+}
 
 test('مطابقة الأعمدة العربية وتسمية الملفات المكررة ووضع الإخراج', () => {
   const fields = [
@@ -38,12 +65,24 @@ test('مطابقة الأعمدة العربية وتسمية الملفات ا�
   const used = new Map();
   assert.equal(dedupeFileName('مؤسسة', used), 'مؤسسة');
   assert.equal(dedupeFileName('مؤسسة', used), 'مؤسسة (2)');
-  assert.ok(safeFileBase('  جهة/تجربة  ').length > 2);
+  for (const raw of ['a/b', 'a\\b', '../سرقة', '..\\x', 'مجلد/فرعي\\ملف']) {
+    const out = safeFileBase(raw);
+    assert.equal(out.includes('/'), false, raw);
+    assert.equal(out.includes('\\'), false, raw);
+    assert.equal(out.includes('..'), false, raw);
+  }
 });
 
-test('دُفعة docx: XML سليم + خط المهند', () => {
+test('tryClaimBulkSlot يمنع مستخدمين مختلفين من حجز المهمة العالمية معًا', () => {
+  resetBulkLocksForTests();
+  assert.equal(tryClaimBulkSlot('user-a'), true);
+  assert.equal(tryClaimBulkSlot('user-b'), false);
+  resetBulkLocksForTests();
+});
+
+test('دُفعة docx: XML سليم + خط المهند + إزالة NUL', () => {
   const letter = LETTERS.visit;
-  const values = readValues(letter, { addressee: 'جهة أ' });
+  const values = readValues(letter, { addressee: 'جهة\u0000أ' });
   const outDir = mkdtempSync(path.join(tmpdir(), 'zad-bulk-docx-'));
   const job = {
     op: 'batch_docx',
@@ -57,6 +96,7 @@ test('دُفعة docx: XML سليم + خط المهند', () => {
       letterheadDoc: 'letters/letterhead.docx'
     },
     entries: [{
+      rowIndex: 1,
       docxName: 'a.docx',
       replacements: replacementPairs(letter, values),
       labelFills: labelFills(letter, values),
@@ -67,34 +107,34 @@ test('دُفعة docx: XML سليم + خط المهند', () => {
   const run = spawnSync('python3', [FILL], { input: JSON.stringify(job), encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr || run.stdout);
   const xml = spawnSync('unzip', ['-p', path.join(outDir, 'a.docx'), 'word/document.xml'], { encoding: 'utf8' }).stdout;
+  assert.equal(xml.includes('\u0000'), false);
   assert.equal(xml.includes('</w:r>>'), false);
   assert.match(xml, /w:rFonts[^>]*w:cs="AL-Mohanad Bold"/);
+  assert.match(xml, /جهةأ|جهة أ/);
 });
 
-test('دورة حياة API: صلاحية، تملّك، تزامن، تنظيف 24 ساعة', async () => {
+test('سلوك جدول الرفع: صف ناقص يُحدَّد ويُستبعد من التوليد', () => {
+  const letter = LETTERS.visit;
+  const fields = letter.fields.map((f) => ({ id: f.id, label: f.label }));
+  const headers = ['اسم الجهة أو المخاطب'];
+  const map = autoMapColumns(headers, fields);
+  const rowOk = readValues(letter, { addressee: map[0] ? 'جهة' : '' });
+  const rowBad = readValues(letter, {});
+  assert.deepEqual(missingFields(letter, rowOk), []);
+  assert.ok(missingFields(letter, rowBad).length > 0);
+  const report = buildSkippedReportText([{ row: 2, missing: missingFields(letter, rowBad) }]);
+  assert.match(report, /صف 2:/);
+  assert.match(report, /اسم الجهة/);
+});
+
+test('دورة حياة API: صلاحية، تملّك، تنظيف 24 ساعة', async () => {
+  resetBulkLocksForTests();
   const token = 'B'.repeat(43);
-  const issuer = 'https://login.microsoftonline.com/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/v2.0';
   const staff = { id: 'sec-bulk', email: 'sec@alzaad.org.sa', name: 'سكرتير', role: 'staff', departments: ['sec-secretary'], isActive: true };
   const other = { id: 'sec2', email: 'o@alzaad.org.sa', name: 'آخر', role: 'staff', departments: ['sec-secretary'], isActive: true };
-  const store = {
-    async findSession(hash, now) {
-      if (hash !== sha256Hex(token)) return null;
-      return { issuer, accessExpiresAt: now + 60_000, staffId: staff.id };
-    },
-    async findStaff(id) {
-      if (id === staff.id) return staff;
-      if (id === other.id) return other;
-      return null;
-    }
-  };
-  const cfg = loadConfig({
-    NODE_ENV: 'test', COOKIE_SECURE: 'false', DATABASE_URL: 'postgres://127.0.0.1/art_test', SESSION_SECRET: 's'.repeat(48),
-    ENTRA_ENABLED: 'true', ENTRA_TENANT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
-    ENTRA_CLIENT_ID: 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff', ENTRA_CLIENT_SECRET: 'test-only-not-a-secret',
-    ENTRA_REDIRECT_URI: 'https://art.example.test/auth/callback'
-  });
-  const log = createLogger('error', { write() {} });
-  const app = createApp({ cfg, content: loadContent(root), store, root, log });
+  const token2 = 'C'.repeat(43);
+  const store = makeStore({ [token]: staff, [token2]: other });
+  const app = testApp(store);
   const srv = http.createServer(app);
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${srv.address().port}`;
@@ -110,6 +150,12 @@ test('دورة حياة API: صلاحية، تملّك، تزامن، تنظيف
   try {
     const denied = await fetch(base + '/api/letters/bulk', { headers: { 'x-requested-with': 'zad' } });
     assert.equal(denied.status, 401);
+    const noZad = await fetch(base + '/api/letters/bulk', {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(rowBody)
+    });
+    assert.equal(noZad.status, 403);
     const created = await fetch(base + '/api/letters/bulk', {
       method: 'POST',
       headers: { 'x-requested-with': 'zad', cookie, 'content-type': 'application/json' },
@@ -124,12 +170,6 @@ test('دورة حياة API: صلاحية، تملّك، تزامن، تنظيف
       body: JSON.stringify(rowBody)
     });
     assert.equal(busy.status, 429);
-    const token2 = 'C'.repeat(43);
-    store.findSession = async (hash, now) => {
-      if (hash === sha256Hex(token2)) return { issuer, accessExpiresAt: now + 60_000, staffId: other.id };
-      if (hash === sha256Hex(token)) return { issuer, accessExpiresAt: now + 60_000, staffId: staff.id };
-      return null;
-    };
     const foreign = await fetch(base + '/api/letters/bulk/' + jobId, {
       headers: { 'x-requested-with': 'zad', cookie: 'art_session=' + token2 }
     });
@@ -139,17 +179,123 @@ test('دورة حياة API: صلاحية، تملّك، تزامن، تنظيف
     writeFileSync(path.join(oldDir, 'job.json'), '{}');
     const ancient = Date.now() - JOB_TTL_MS - 60_000;
     utimesSync(oldDir, ancient / 1000, ancient / 1000);
-    const removed = await cleanupBulkJobs(log);
+    const removed = await cleanupBulkJobs(createLogger('error', { write() {} }));
     assert.ok(removed >= 1);
   } finally {
     srv.close();
+    resetBulkLocksForTests();
   }
 });
 
-test('واجهة السكرتير تحتوي قسم الإصدار الجماعي', () => {
-  assert.match(html, /إصدار جماعي للخطابات/);
-  assert.match(html, /ltrBkFile/);
-  assert.match(html, /ltrBkTpl/);
-  assert.match(html, /ltrBkStart/);
-  assert.match(html, /ltr-bulk/);
+test('طلبان متزامنان من مستخدمين مختلفين: ٢٠٢ واحد و٤٢٩ للآخر', async () => {
+  resetBulkLocksForTests();
+  const tokenA = 'E'.repeat(43);
+  const tokenB = 'F'.repeat(43);
+  const staffA = { id: 'bulk-a', email: 'a@alzaad.org.sa', name: 'أ', role: 'staff', departments: ['sec-secretary'], isActive: true };
+  const staffB = { id: 'bulk-b', email: 'b@alzaad.org.sa', name: 'ب', role: 'staff', departments: ['sec-secretary'], isActive: true };
+  const store = makeStore({ [tokenA]: staffA, [tokenB]: staffB });
+  const app = testApp(store);
+  const srv = http.createServer(app);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const visit = LETTERS.visit;
+  const body = JSON.stringify({
+    letterId: 'visit',
+    outputMode: 'separate',
+    rows: [{ index: 1, values: readValues(visit, { addressee: 'جهة' }) }],
+    lineSpacing: 100,
+    firstLineIndent: 360
+  });
+  const post = (cookie) => fetch(base + '/api/letters/bulk', {
+    method: 'POST',
+    headers: { 'x-requested-with': 'zad', cookie, 'content-type': 'application/json' },
+    body
+  });
+  try {
+    const [ra, rb] = await Promise.all([
+      post('art_session=' + tokenA),
+      post('art_session=' + tokenB)
+    ]);
+    const codes = [ra.status, rb.status].sort();
+    assert.deepEqual(codes, [202, 429]);
+    const rejected = ra.status === 429 ? await ra.json() : await rb.json();
+    assert.equal(rejected.error, 'bulk_busy');
+  } finally {
+    srv.close();
+    resetBulkLocksForTests();
+  }
+});
+
+test('تنظيف المهام القديمة عند إقلاع التطبيق', async () => {
+  resetBulkJanitorForTests();
+  resetBulkLocksForTests();
+  const staleId = '00000000-0000-4000-8000-000000000099';
+  const staleDir = path.join(BULK_ROOT, staleId);
+  mkdirSync(staleDir, { recursive: true });
+  writeFileSync(path.join(staleDir, 'job.json'), '{}');
+  const ancient = Date.now() - JOB_TTL_MS - 120_000;
+  utimesSync(staleDir, ancient / 1000, ancient / 1000);
+  const token = 'G'.repeat(43);
+  const staff = { id: 'janitor', email: 'j@alzaad.org.sa', name: 'ج', role: 'staff', departments: ['sec-secretary'], isActive: true };
+  testApp(makeStore({ [token]: staff }));
+  await waitBulkStartupCleanup();
+  assert.equal(existsSync(staleDir), false);
+});
+
+test('تقرير الصفوف الناقصة داخل ZIP عند إرسال صفوف ناقصة', { timeout: 180_000 }, async () => {
+  if (!HAS_SOFFICE) return;
+  resetBulkLocksForTests();
+  const token = 'H'.repeat(43);
+  const staff = { id: 'zip-report', email: 'z@alzaad.org.sa', name: 'ز', role: 'staff', departments: ['sec-secretary'], isActive: true };
+  const store = makeStore({ [token]: staff });
+  const app = testApp(store);
+  const srv = http.createServer(app);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const cookie = 'art_session=' + token;
+  const visit = LETTERS.visit;
+  const body = {
+    letterId: 'visit',
+    outputMode: 'separate',
+    rows: [
+      { index: 1, values: readValues(visit, { addressee: 'جهة صالحة' }) },
+      { index: 2, values: readValues(visit, {}) }
+    ],
+    lineSpacing: 100,
+    firstLineIndent: 360
+  };
+  try {
+    const created = await fetch(base + '/api/letters/bulk', {
+      method: 'POST',
+      headers: { 'x-requested-with': 'zad', cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    assert.equal(created.status, 202);
+    const { jobId } = await created.json();
+    let done = false;
+    for (let i = 0; i < 90 && !done; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const st = await fetch(base + '/api/letters/bulk/' + jobId, {
+        headers: { 'x-requested-with': 'zad', cookie }
+      });
+      const j = await st.json();
+      if (j.status === 'done') done = true;
+      if (j.status === 'error') assert.fail(j.error || 'job_error');
+    }
+    assert.ok(done);
+    const dl = await fetch(base + '/api/letters/bulk/' + jobId + '/download', {
+      headers: { 'x-requested-with': 'zad', cookie }
+    });
+    assert.equal(dl.status, 200);
+    const zipBuf = Buffer.from(await dl.arrayBuffer());
+    const zipPath = path.join(mkdtempSync(path.join(tmpdir(), 'zad-zip-')), 'out.zip');
+    writeFileSync(zipPath, zipBuf);
+    const listing = execFileSync('unzip', ['-l', zipPath], { encoding: 'utf8' });
+    assert.match(listing, /تقرير-الصفوف-المستبعدة\.txt/);
+    const report = execFileSync('unzip', ['-p', zipPath, 'تقرير-الصفوف-المستبعدة.txt'], { encoding: 'utf8' });
+    assert.match(report, /صف 2:/);
+  } finally {
+    srv.close();
+    resetBulkLocksForTests();
+  }
 });

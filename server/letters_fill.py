@@ -14,10 +14,12 @@ from pathlib import Path
 
 W_T = re.compile(r"<w:t(\s[^>]*)?>(.*?)</w:t>", re.DOTALL)
 HEADER_NAMES = ("word/header1.xml", "word/header2.xml", "word/header3.xml")
+_XML_INVALID = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]")
 
 
 def esc(text):
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    s = _XML_INVALID.sub("", str(text))
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 OFFICIAL_FACE = "AL-Mohanad Bold"
@@ -874,13 +876,22 @@ def run_batch_docx(job):
     out_dir = Path(job["outDir"])
     out_dir.mkdir(parents=True, exist_ok=True)
     docx_paths = []
+    errors = []
     for entry in job.get("entries") or []:
         one = dict(shared)
         one.update(entry)
         one["outDir"] = str(out_dir)
         one["formats"] = ["docx"]
-        docx_paths.append(run_fill(one)["docx"])
-    return {"docx": docx_paths}
+        row = entry.get("rowIndex")
+        try:
+            docx_paths.append(run_fill(one)["docx"])
+        except SystemExit as e:
+            docx_paths.append(None)
+            errors.append({"row": row, "error": str(e) or "fill_failed"})
+        except Exception as e:
+            docx_paths.append(None)
+            errors.append({"row": row, "error": str(e) or "fill_failed"})
+    return {"docx": docx_paths, "errors": errors}
 
 
 def main():

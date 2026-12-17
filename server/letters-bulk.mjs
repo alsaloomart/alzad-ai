@@ -1,6 +1,7 @@
 /**
  * إصدار جماعي لخطابات السكرتير: مهام خلفية على القرص، بلا تخزين في القاعدة.
  */
+import { createReadStream } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import {
   mkdir, readFile, readdir, rename, rm, stat, writeFile
@@ -20,6 +21,7 @@ const CHUNK_DOCX = 40;
 const CHUNK_PDF = 40;
 
 let janitorStarted = false;
+let startupCleanup = null;
 let globalBulkSlot = false;
 const activeByUser = new Map();
 
@@ -44,6 +46,7 @@ export function autoMapColumns(headers, fields) {
 export function safeFileBase(name) {
   const s = String(name || '')
     .replace(/[\u0000-\u001f<>:"/\\|?*]/g, '')
+    .replace(/\.\./g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 120);
@@ -61,6 +64,36 @@ export function resolveOutputMode(rowCount, requested) {
   if (rowCount > 50) return 'separate';
   if (requested === 'combined' || requested === 'separate') return requested;
   return 'separate';
+}
+
+export function tryClaimBulkSlot(userId) {
+  if (globalBulkSlot) return false;
+  if (activeByUser.has(userId)) return false;
+  globalBulkSlot = true;
+  activeByUser.set(userId, '__pending__');
+  return true;
+}
+
+export function resetBulkLocksForTests() {
+  globalBulkSlot = false;
+  activeByUser.clear();
+}
+
+export function resetBulkJanitorForTests() {
+  janitorStarted = false;
+  startupCleanup = null;
+}
+
+export function waitBulkStartupCleanup() {
+  return startupCleanup || Promise.resolve(0);
+}
+
+export function buildSkippedReportText(skipped) {
+  return [
+    'صفوف مستبعدة من الإصدار الجماعي',
+    '',
+    ...skipped.map((s) => `صف ${s.row}: ${(s.missing || []).join('، ')}`)
+  ].join('\n');
 }
 
 function layoutPayload(layout) {
@@ -124,7 +157,8 @@ export async function cleanupBulkJobs(log) {
 export function ensureBulkJanitor(log) {
   if (janitorStarted) return;
   janitorStarted = true;
-  cleanupBulkJobs(log).catch(() => {});
+  startupCleanup = cleanupBulkJobs(log);
+  startupCleanup.catch(() => {});
   const t = setInterval(() => cleanupBulkJobs(log).catch(() => {}), 3600_000);
   t.unref();
 }
@@ -145,9 +179,17 @@ function pickTitleBase(letter, values) {
   return letter.title;
 }
 
+async function addSkippedReport(zipEntries, skipped, jobDir) {
+  if (!skipped.length) return;
+  const reportPath = path.join(jobDir, 'skipped-rows.txt');
+  await writeFile(reportPath, buildSkippedReportText(skipped), 'utf8');
+  zipEntries.push({ arc: 'تقرير-الصفوف-المستبعدة.txt', path: reportPath });
+}
+
 async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layout) {
   const meta = await readMeta(jobDir);
   const userId = meta.userId;
+  const skippedAcc = [...skipped];
   try {
     await writeMeta(jobDir, { status: 'running', done: 0 });
     const shared = sharedTemplate(root, letter);
@@ -156,10 +198,12 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
     const pdfDir = path.join(jobDir, 'pdf');
     await mkdir(docxDir, { recursive: true });
     await mkdir(pdfDir, { recursive: true });
-    const allDocx = [];
+    const produced = [];
+    let doneCount = 0;
     for (let i = 0; i < rows.length; i += CHUNK_DOCX) {
       const chunk = rows.slice(i, i + CHUNK_DOCX);
       const entries = chunk.map((row) => ({
+        rowIndex: row.index,
         docxName: `r${row.index}.docx`,
         replacements: replacementPairs(letter, row.values),
         labelFills: labelFills(letter, row.values),
@@ -171,15 +215,35 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
         entries,
         outDir: docxDir
       }));
-      allDocx.push(...made.docx);
-      await writeMeta(jobDir, { done: Math.min(rows.length, i + chunk.length) });
+      const errors = made.errors || [];
+      let errAt = 0;
+      for (let j = 0; j < chunk.length; j++) {
+        const docxPath = made.docx[j];
+        if (docxPath) {
+          produced.push({ row: chunk[j], docx: docxPath });
+          doneCount++;
+        } else {
+          const err = errors[errAt++];
+          skippedAcc.push({
+            row: chunk[j].index,
+            missing: [err && err.error ? String(err.error) : 'تعذّر توليد الخطاب']
+          });
+        }
+      }
+      await writeMeta(jobDir, { done: doneCount, skipped: skippedAcc });
       await new Promise((r) => setImmediate(r));
     }
+    if (!produced.length) {
+      await writeMeta(jobDir, { status: 'error', error: 'all_rows_failed', skipped: skippedAcc });
+      return;
+    }
+
+    const allDocx = produced.map((p) => p.docx);
     const used = new Map();
-    const titled = rows.map((row, i) => ({
-      row,
-      docx: allDocx[i],
-      base: safeFileBase(pickTitleBase(letter, row.values))
+    const titled = produced.map((p) => ({
+      row: p.row,
+      docx: p.docx,
+      base: safeFileBase(pickTitleBase(letter, p.row.values))
     }));
 
     if (outputMode === 'combined') {
@@ -201,9 +265,10 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
       await rename(pdfPath, finalPdf);
       await writeMeta(jobDir, {
         status: 'done',
-        done: rows.length,
+        done: produced.length,
         outputFile: path.basename(finalPdf),
-        outputType: 'pdf'
+        outputType: 'pdf',
+        skipped: skippedAcc
       });
       return;
     }
@@ -222,19 +287,9 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
     const zipEntries = [];
     for (let i = 0; i < titled.length; i++) {
       const name = dedupeFileName(titled[i].base, used) + '.pdf';
-      const src = pdfPaths[i];
-      zipEntries.push({ arc: name, path: src });
+      zipEntries.push({ arc: name, path: pdfPaths[i] });
     }
-    if (skipped.length) {
-      const report = [
-        'صفوف مستبعدة من الإصدار الجماعي',
-        '',
-        ...skipped.map((s) => `صف ${s.row}: ${s.missing.join('، ')}`)
-      ].join('\n');
-      const reportPath = path.join(jobDir, 'skipped-rows.txt');
-      await writeFile(reportPath, report, 'utf8');
-      zipEntries.push({ arc: 'تقرير-الصفوف-المستبعدة.txt', path: reportPath });
-    }
+    await addSkippedReport(zipEntries, skippedAcc, jobDir);
     const zipPath = path.join(jobDir, `${safeFileBase(letter.title)}-جماعي.zip`);
     await runLetterQueued(() => invokeFill({
       op: 'zip_files',
@@ -243,14 +298,16 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
     }));
     await writeMeta(jobDir, {
       status: 'done',
-      done: rows.length,
+      done: produced.length,
       outputFile: path.basename(zipPath),
-      outputType: 'zip'
+      outputType: 'zip',
+      skipped: skippedAcc
     });
   } catch (e) {
     await writeMeta(jobDir, {
       status: 'error',
-      error: e && e.message ? String(e.message).slice(0, 500) : 'bulk_failed'
+      error: e && e.message ? String(e.message).slice(0, 500) : 'bulk_failed',
+      skipped: skippedAcc
     });
   } finally {
     releaseBulk(userId);
@@ -258,10 +315,9 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
 }
 
 export async function handleLettersBulk(p, method, ctx) {
-  const { staff, json, send, readJson, root, log } = ctx;
+  const { staff, json, send, pipe, readJson, root, log } = ctx;
   if (!staff) return json(401, { error: 'unauthorized' });
   if (!canUseLetters(staff)) return json(403, { error: 'forbidden' });
-  ensureBulkJanitor(log);
 
   const post = p === '/api/letters/bulk' && method === 'POST';
   const st = /^\/api\/letters\/bulk\/([a-f0-9-]{36})$/.exec(p);
@@ -275,8 +331,6 @@ export async function handleLettersBulk(p, method, ctx) {
     if (!letter) return json(400, { error: 'bad_letter' });
     const rawRows = Array.isArray(body.rows) ? body.rows : [];
     if (!rawRows.length) return json(400, { error: 'no_rows' });
-    if (globalBulkSlot) return json(429, { error: 'bulk_busy' });
-    if (activeByUser.has(staff.id)) return json(429, { error: 'user_busy' });
 
     const layout = layoutOf(body);
     const valid = [];
@@ -293,33 +347,41 @@ export async function handleLettersBulk(p, method, ctx) {
     }
     if (!valid.length) return json(400, { error: 'all_rows_invalid', skipped });
 
+    if (!tryClaimBulkSlot(staff.id)) {
+      return json(429, { error: activeByUser.has(staff.id) ? 'user_busy' : 'bulk_busy' });
+    }
+
     const outputMode = resolveOutputMode(valid.length, body.outputMode);
     const jobId = randomUUID();
     const jobDir = path.join(BULK_ROOT, jobId);
-    await mkdir(jobDir, { recursive: true });
-    const meta = {
-      jobId,
-      userId: staff.id,
-      letterId: letter.id,
-      letterTitle: letter.title,
-      status: 'queued',
-      done: 0,
-      total: valid.length,
-      skipped,
-      outputMode,
-      createdAt: new Date().toISOString()
-    };
-    await writeFile(path.join(jobDir, 'job.json'), JSON.stringify(meta), 'utf8');
-    globalBulkSlot = true;
-    activeByUser.set(staff.id, jobId);
-    runBulkJob(jobDir, root, letter, valid, skipped, outputMode, layout).catch(() => {});
-    return json(202, {
-      jobId,
-      status: 'queued',
-      total: valid.length,
-      skipped: skipped.length,
-      outputMode
-    });
+    try {
+      await mkdir(jobDir, { recursive: true });
+      const meta = {
+        jobId,
+        userId: staff.id,
+        letterId: letter.id,
+        letterTitle: letter.title,
+        status: 'queued',
+        done: 0,
+        total: valid.length,
+        skipped,
+        outputMode,
+        createdAt: new Date().toISOString()
+      };
+      await writeFile(path.join(jobDir, 'job.json'), JSON.stringify(meta), 'utf8');
+      activeByUser.set(staff.id, jobId);
+      runBulkJob(jobDir, root, letter, valid, skipped, outputMode, layout).catch(() => {});
+      return json(202, {
+        jobId,
+        status: 'queued',
+        total: valid.length,
+        skipped: skipped.length,
+        outputMode
+      });
+    } catch {
+      releaseBulk(staff.id);
+      return json(500, { error: 'bulk_setup_failed' });
+    }
   }
 
   const id = (st || dl) && (st ? st[1] : dl[1]);
@@ -350,9 +412,11 @@ export async function handleLettersBulk(p, method, ctx) {
   if (dl && method === 'GET') {
     if (meta.status !== 'done' || !meta.outputFile) return json(409, { error: 'not_ready' });
     const file = path.join(jobDir, meta.outputFile);
-    const buf = await readFile(file);
+    const stFile = await stat(file);
     const type = meta.outputType === 'pdf' ? 'application/pdf' : 'application/zip';
-    return send(200, buf, type, {
+    const stream = createReadStream(file);
+    return pipe(200, stream, type, {
+      'Content-Length': String(stFile.size),
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(meta.outputFile)}`,
       'Cache-Control': 'no-store'
     });

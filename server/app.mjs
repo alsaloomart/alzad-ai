@@ -18,7 +18,7 @@ import { handleLogos } from './logos.mjs';
 import { hasMediaGrant } from './authz.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
 import { handleLetters } from './letters.mjs';
-import { handleLettersBulk } from './letters-bulk.mjs';
+import { ensureBulkJanitor, handleLettersBulk } from './letters-bulk.mjs';
 
 const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -185,6 +185,18 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
     if (extra) for (const [k, v] of Object.entries(extra)) res.setHeader(k, v);
     res.end(body);
   };
+  const pipe = (res, status, stream, type, extra) => {
+    res.statusCode = status;
+    if (type) res.setHeader('Content-Type', type);
+    if (extra) for (const [k, v] of Object.entries(extra)) res.setHeader(k, v);
+    stream.on('error', () => {
+      if (!res.headersSent) send(res, 500, JSON.stringify({ error: 'stream_failed' }), 'application/json; charset=utf-8');
+      else res.destroy();
+    });
+    stream.pipe(res);
+  };
+
+  ensureBulkJanitor(log);
   const json = (res, status, obj, extra) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store', ...(extra || {}) });
   const html = (res, status, body, extra) => send(res, status, body, 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', ...(extra || {}) });
 
@@ -638,7 +650,8 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
         root, staff, log,
         readJson: async () => { const raw = await readBody(req, 10 * 1024 * 1024); return raw ? JSON.parse(raw) : {}; },
         json: (status, obj) => json(res, status, obj),
-        send: (status, body, type, extra) => send(res, status, body, type, extra)
+        send: (status, body, type, extra) => send(res, status, body, type, extra),
+        pipe: (status, stream, type, extra) => pipe(res, status, stream, type, extra)
       });
       return;
     }
