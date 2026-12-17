@@ -18,12 +18,94 @@ import {
   autoMapColumns, dedupeFileName, resolveOutputMode, safeFileBase,
   cleanupBulkJobs, BULK_ROOT, JOB_TTL_MS, tryClaimBulkSlot, resetBulkLocksForTests,
   resetBulkJanitorForTests, buildSkippedReportText, waitBulkStartupCleanup,
-  mapPdfConversionChunk, pdfConversionReason
+  mapPdfConversionChunk, pdfConversionReason, mergeDocxFailureReason
 } from '../server/letters-bulk.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILL = path.join(root, 'server', 'letters_fill.py');
-const HAS_SOFFICE = spawnSync('which', ['soffice']).status === 0;
+const REPORT_NAME = 'تقرير-الصفوف-المستبعدة.txt';
+
+const CORRUPT_DOCX_PY = `import zipfile, io, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+buf = io.BytesIO()
+with zipfile.ZipFile(p) as zin, zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED) as zout:
+    for info in zin.infolist():
+        data = zin.read(info.filename)
+        if info.filename == 'word/document.xml':
+            data = b'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>INVALID'
+        zout.writestr(info, data)
+p.write_bytes(buf.getvalue())`;
+
+function corruptDocxDocumentXml(docxPath) {
+  const r = spawnSync('python3', ['-c', CORRUPT_DOCX_PY, docxPath], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr || 'corrupt_failed');
+}
+
+function zipNamelist(zipPath) {
+  return JSON.parse(execFileSync('python3', [
+    '-c',
+    'import zipfile,sys,json; print(json.dumps(zipfile.ZipFile(sys.argv[1]).namelist()))',
+    zipPath
+  ], { encoding: 'utf8' }));
+}
+
+function zipReadUtf8(zipPath, entry) {
+  return execFileSync('python3', [
+    '-c',
+    'import zipfile,sys; print(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]).decode("utf-8"), end="")',
+    zipPath,
+    entry
+  ], { encoding: 'utf8' });
+}
+
+function installStubSoffice() {
+  const binDir = mkdtempSync(path.join(tmpdir(), 'zad-stub-soffice-'));
+  const script = `#!/bin/sh
+OUTDIR=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --outdir) OUTDIR="$2"; shift 2; continue ;;
+    -*) shift; continue ;;
+    *.docx)
+      f="$1"
+      base=$(basename "$f" .docx)
+      if [ "$ZAD_SOFFICE_STUB_FAIL_R1" = "1" ] && [ "$base" = "r1" ]; then exit 1; fi
+      if [ -n "$OUTDIR" ]; then printf '%%PDF-1.4\\n' > "$OUTDIR/$base.pdf"; fi
+      shift
+      ;;
+    *) shift ;;
+  esac
+done
+exit 0
+`;
+  writeFileSync(path.join(binDir, 'soffice'), script, { mode: 0o755 });
+  return path.join(binDir, 'soffice');
+}
+
+async function withStubSofficeAsync(fn) {
+  const stub = installStubSoffice();
+  const prev = process.env.ZAD_SOFFICE;
+  process.env.ZAD_SOFFICE = stub;
+  try {
+    await fn();
+  } finally {
+    if (prev === undefined) delete process.env.ZAD_SOFFICE;
+    else process.env.ZAD_SOFFICE = prev;
+  }
+}
+
+function withStubSofficeSync(fn) {
+  const stub = installStubSoffice();
+  const prev = process.env.ZAD_SOFFICE;
+  process.env.ZAD_SOFFICE = stub;
+  try {
+    return fn();
+  } finally {
+    if (prev === undefined) delete process.env.ZAD_SOFFICE;
+    else process.env.ZAD_SOFFICE = prev;
+  }
+}
 
 function makeStore(staffByToken) {
   const issuer = 'https://login.microsoftonline.com/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/v2.0';
@@ -244,7 +326,7 @@ test('تنظيف المهام القديمة عند إقلاع التطبيق', 
 });
 
 test('تقرير الصفوف الناقصة داخل ZIP عند إرسال صفوف ناقصة', { timeout: 180_000 }, async () => {
-  if (!HAS_SOFFICE) return;
+  await withStubSofficeAsync(async () => {
   resetBulkLocksForTests();
   const token = 'H'.repeat(43);
   const staff = { id: 'zip-report', email: 'z@alzaad.org.sa', name: 'ز', role: 'staff', departments: ['sec-secretary'], isActive: true };
@@ -291,18 +373,22 @@ test('تقرير الصفوف الناقصة داخل ZIP عند إرسال صف
     const zipBuf = Buffer.from(await dl.arrayBuffer());
     const zipPath = path.join(mkdtempSync(path.join(tmpdir(), 'zad-zip-')), 'out.zip');
     writeFileSync(zipPath, zipBuf);
-    const listing = execFileSync('unzip', ['-l', zipPath], { encoding: 'utf8' });
-    assert.match(listing, /تقرير-الصفوف-المستبعدة\.txt/);
-    const report = execFileSync('unzip', ['-p', zipPath, 'تقرير-الصفوف-المستبعدة.txt'], { encoding: 'utf8' });
+    const names = zipNamelist(zipPath);
+    assert.ok(names.includes(REPORT_NAME));
+    const report = zipReadUtf8(zipPath, REPORT_NAME);
     assert.match(report, /صف 2:/);
   } finally {
     srv.close();
     resetBulkLocksForTests();
   }
+  });
 });
 
 test('تحويل دفعي: صف تالف لا يوقف بقية الصفوف', { timeout: 120_000 }, () => {
-  if (!HAS_SOFFICE) return;
+  const prevFail = process.env.ZAD_SOFFICE_STUB_FAIL_R1;
+  process.env.ZAD_SOFFICE_STUB_FAIL_R1 = '1';
+  try {
+  withStubSofficeSync(() => {
   const letter = LETTERS.visit;
   const outDir = mkdtempSync(path.join(tmpdir(), 'zad-bulk-pdf-'));
   const shared = {
@@ -329,7 +415,7 @@ test('تحويل دفعي: صف تالف لا يوقف بقية الصفوف', {
     encoding: 'utf8'
   });
   assert.equal(batch.status, 0, batch.stderr || batch.stdout);
-  writeFileSync(path.join(outDir, 'r1.docx'), Buffer.from('<not-xml', 'utf8'));
+  corruptDocxDocumentXml(path.join(outDir, 'r1.docx'));
   const conv = spawnSync('python3', [FILL], {
     input: JSON.stringify({
       op: 'convert_docx',
@@ -352,11 +438,63 @@ test('تحويل دفعي: صف تالف لا يوقف بقية الصفوف', {
   assert.equal(mapped.failed.length, 1);
   assert.equal(mapped.failed[0].row, 1);
   assert.match(mapped.failed[0].missing[0], /PDF/);
+  });
+  } finally {
+    if (prevFail === undefined) delete process.env.ZAD_SOFFICE_STUB_FAIL_R1;
+    else process.env.ZAD_SOFFICE_STUB_FAIL_R1 = prevFail;
+  }
+});
+
+test('دمج docx يتخطى word/document.xml التالف', () => {
+  const letter = LETTERS.visit;
+  const outDir = mkdtempSync(path.join(tmpdir(), 'zad-merge-'));
+  const shared = {
+    root,
+    source: path.posix.join('letters/library', letter.file),
+    paragraphs: letter.paragraphs || null,
+    letterhead: letter.letterhead,
+    donor: 'letters/library/دعوة زيارة/خطاب طلب زيارة جمعية الزاد.docx',
+    letterheadDoc: 'letters/letterhead.docx'
+  };
+  const row = (idx, name) => ({
+    rowIndex: idx,
+    docxName: `r${idx}.docx`,
+    replacements: replacementPairs(letter, readValues(letter, { addressee: name })),
+    labelFills: labelFills(letter, readValues(letter, { addressee: name }))
+  });
+  const batch = spawnSync('python3', [FILL], {
+    input: JSON.stringify({
+      op: 'batch_docx',
+      outDir,
+      shared,
+      entries: [row(1, 'جهة تالفة'), row(2, 'جهة سليمة')]
+    }),
+    encoding: 'utf8'
+  });
+  assert.equal(batch.status, 0, batch.stderr || batch.stdout);
+  corruptDocxDocumentXml(path.join(outDir, 'r1.docx'));
+  const merged = path.join(outDir, 'merged.docx');
+  const merge = spawnSync('python3', [FILL], {
+    input: JSON.stringify({
+      op: 'merge_docx',
+      docx: [path.join(outDir, 'r1.docx'), path.join(outDir, 'r2.docx')],
+      out: merged
+    }),
+    encoding: 'utf8'
+  });
+  assert.equal(merge.status, 0, merge.stderr || merge.stdout);
+  const out = JSON.parse(merge.stdout);
+  assert.equal(out.failed.length, 1);
+  assert.equal(out.failed[0].index, 0);
+  assert.ok(out.docx);
+  assert.ok(existsSync(merged));
 });
 
 test('مهمة جماعية بملف تالف تكتمل مع تقرير وملف سليم', { timeout: 180_000 }, async () => {
-  if (!HAS_SOFFICE) return;
+  await withStubSofficeAsync(async () => {
   const prev = process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX;
+  const prevFail = process.env.ZAD_SOFFICE_STUB_FAIL_R1;
+  process.env.ZAD_SOFFICE_STUB_FAIL_R1 = '1';
   process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX = '1';
   resetBulkLocksForTests();
   const token = 'J'.repeat(43);
@@ -403,18 +541,83 @@ test('مهمة جماعية بملف تالف تكتمل مع تقرير ومل�
     assert.equal(dl.status, 200);
     const zipPath = path.join(mkdtempSync(path.join(tmpdir(), 'zad-zip-bad-')), 'out.zip');
     writeFileSync(zipPath, Buffer.from(await dl.arrayBuffer()));
-    const listing = execFileSync('unzip', ['-l', zipPath], { encoding: 'utf8' });
-    const pdfCount = (listing.match(/\.pdf$/gm) || []).length;
+    const names = zipNamelist(zipPath);
+    const pdfCount = names.filter((n) => n.endsWith('.pdf')).length;
     assert.equal(pdfCount, 1);
-    assert.match(listing, /تقرير-الصفوف-المستبعدة\.txt/);
-    const report = execFileSync('unzip', ['-p', zipPath, 'تقرير-الصفوف-المستبعدة.txt'], { encoding: 'utf8' });
+    assert.ok(names.includes(REPORT_NAME));
+    const report = zipReadUtf8(zipPath, REPORT_NAME);
     assert.match(report, /صف 1/);
     assert.match(report, /جهة أولى/);
     assert.match(report, /تعذّر تحويل الخطاب إلى PDF/);
   } finally {
     if (prev === undefined) delete process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX;
     else process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX = prev;
+    if (prevFail === undefined) delete process.env.ZAD_SOFFICE_STUB_FAIL_R1;
+    else process.env.ZAD_SOFFICE_STUB_FAIL_R1 = prevFail;
     srv.close();
     resetBulkLocksForTests();
   }
+  });
+});
+
+test('وضع مجمع بصف تالف يُكتمل مع PDF للصفوف السليمة', { timeout: 180_000 }, async () => {
+  await withStubSofficeAsync(async () => {
+    const prev = process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX;
+    process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX = '1';
+    resetBulkLocksForTests();
+    const token = 'K'.repeat(43);
+    const staff = { id: 'comb-fail', email: 'c@alzaad.org.sa', name: 'ج', role: 'staff', departments: ['sec-secretary'], isActive: true };
+    const store = makeStore({ [token]: staff });
+    const app = testApp(store);
+    const srv = http.createServer(app);
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const cookie = 'art_session=' + token;
+    const visit = LETTERS.visit;
+    const body = {
+      letterId: 'visit',
+      outputMode: 'combined',
+      rows: [
+        { index: 1, values: readValues(visit, { addressee: 'جهة أولى' }) },
+        { index: 2, values: readValues(visit, { addressee: 'جهة ثانية' }) }
+      ],
+      lineSpacing: 100,
+      firstLineIndent: 360
+    };
+    try {
+      const created = await fetch(base + '/api/letters/bulk', {
+        method: 'POST',
+        headers: { 'x-requested-with': 'zad', cookie, 'content-type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      assert.equal(created.status, 202);
+      const { jobId } = await created.json();
+      let meta = null;
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        const st = await fetch(base + '/api/letters/bulk/' + jobId, {
+          headers: { 'x-requested-with': 'zad', cookie }
+        });
+        meta = await st.json();
+        if (meta.status === 'done' || meta.status === 'error') break;
+      }
+      assert.equal(meta.status, 'done', meta.error || '');
+      assert.equal(meta.outputType, 'pdf');
+      assert.equal(meta.done, 1);
+      assert.ok(meta.skipped && meta.skipped.some((s) => s.row === 1));
+      assert.ok(meta.skipped.some((s) => (s.missing || []).includes(mergeDocxFailureReason())));
+      const dl = await fetch(base + '/api/letters/bulk/' + jobId + '/download', {
+        headers: { 'x-requested-with': 'zad', cookie }
+      });
+      assert.equal(dl.status, 200);
+      assert.match(dl.headers.get('content-type') || '', /application\/pdf/);
+      const buf = Buffer.from(await dl.arrayBuffer());
+      assert.ok(buf.length > 4);
+    } finally {
+      if (prev === undefined) delete process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX;
+      else process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX = prev;
+      srv.close();
+      resetBulkLocksForTests();
+    }
+  });
 });

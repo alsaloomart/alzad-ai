@@ -4,6 +4,7 @@
 """
 import html
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -194,11 +195,15 @@ def write_docx(files, dest):
             z.writestr(name, files[name])
 
 
+def _soffice_bin():
+    return os.environ.get("ZAD_SOFFICE", "soffice")
+
+
 def to_pdf(docx, outdir):
     profile = Path(outdir) / "lo-profile"
     profile.mkdir(parents=True, exist_ok=True)
     cmd = [
-        "soffice",
+        _soffice_bin(),
         "--headless",
         "--norestore",
         "--nolockcheck",
@@ -702,7 +707,7 @@ PAGE_BREAK_XML = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
 def _split_body(xml):
     m = re.search(r"<w:body>(.*)</w:body>", xml, re.S)
     if not m:
-        raise SystemExit("bad_body")
+        raise ValueError("bad_body")
     inner = m.group(1)
     sect = re.search(r"<w:sectPr\b.*?</w:sectPr>\s*$", inner, re.S)
     if sect:
@@ -713,13 +718,25 @@ def _split_body(xml):
 def merge_docx_files(paths, dest):
     if not paths:
         raise SystemExit("merge_empty")
-    paths = [Path(p) for p in paths]
-    with zipfile.ZipFile(paths[0]) as z:
+    failed = []
+    valid = []
+    for i, raw in enumerate(paths):
+        p = Path(raw)
+        try:
+            with zipfile.ZipFile(p) as z:
+                xml = z.read("word/document.xml").decode("utf-8")
+            _split_body(xml)
+            valid.append(p)
+        except Exception:
+            failed.append({"index": i, "error": "bad_docx"})
+    if not valid:
+        return {"docx": None, "failed": failed}
+    with zipfile.ZipFile(valid[0]) as z:
         files = {i.filename: z.read(i.filename) for i in z.infolist() if not i.is_dir()}
     base_xml = files["word/document.xml"].decode("utf-8")
     content, sect_pr = _split_body(base_xml)
     merged = [content]
-    for docx in paths[1:]:
+    for docx in valid[1:]:
         with zipfile.ZipFile(docx) as z:
             xml = z.read("word/document.xml").decode("utf-8")
         part, _ = _split_body(xml)
@@ -733,6 +750,7 @@ def merge_docx_files(paths, dest):
     )
     files["word/document.xml"] = new_xml.encode("utf-8")
     write_docx(files, dest)
+    return {"docx": str(dest), "failed": failed}
 
 
 def _pdf_path_for(docx, outdir):
@@ -745,7 +763,7 @@ def _soffice_convert(docx_paths, outdir, profile_dir, timeout=600):
     profile_dir.mkdir(parents=True, exist_ok=True)
     paths = [str(Path(p).resolve()) for p in docx_paths]
     cmd = [
-        "soffice",
+        _soffice_bin(),
         "--headless",
         "--norestore",
         "--nolockcheck",
@@ -948,8 +966,7 @@ def main():
         return
     if op == "merge_docx":
         dest = Path(job["out"])
-        merge_docx_files(job.get("docx") or [], dest)
-        json.dump({"docx": str(dest)}, sys.stdout)
+        json.dump(merge_docx_files(job.get("docx") or [], dest), sys.stdout)
         return
     if op == "zip_files":
         entries = [(item["arc"], item["path"]) for item in job.get("files") or []]

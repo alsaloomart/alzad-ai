@@ -12,6 +12,7 @@ import {
   DONOR, LETTERHEAD_DOC, canUseLetters, labelFills, letterById, missingFields,
   normLetterQuery, readValues, replacementPairs
 } from './letters-catalog.mjs';
+import { spawnSync } from 'node:child_process';
 import { invokeFill, layoutOf, runLetterQueued } from './letters.mjs';
 
 export const BULK_ROOT = process.env.ZAD_BULK_DIR || path.join(os.tmpdir(), 'zad-bulk');
@@ -102,6 +103,26 @@ export function buildSkippedReportText(skipped) {
 export function pdfConversionReason(raw) {
   if (!raw || raw === 'pdf_missing') return 'تعذّر تحويل الخطاب إلى PDF';
   return 'تعذّر تحويل الخطاب إلى PDF (فشل LibreOffice)';
+}
+
+export function mergeDocxFailureReason() {
+  return 'تعذّر دمج الخطاب في الملف المجمع';
+}
+
+function corruptDocumentXmlInDocx(docxPath) {
+  const py = `import zipfile, io, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+buf = io.BytesIO()
+with zipfile.ZipFile(p) as zin, zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED) as zout:
+    for info in zin.infolist():
+        data = zin.read(info.filename)
+        if info.filename == 'word/document.xml':
+            data = b'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>INVALID'
+        zout.writestr(info, data)
+p.write_bytes(buf.getvalue())`;
+  const r = spawnSync('python3', ['-c', py, docxPath], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(r.stderr || 'corrupt_docx_failed');
 }
 
 export function mapPdfConversionChunk(chunkItems, conv) {
@@ -267,7 +288,7 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
     }
 
     if (process.env.ZAD_BULK_TEST_CORRUPT_FIRST_DOCX === '1' && produced.length > 1) {
-      await writeFile(produced[0].docx, Buffer.from('<not-xml', 'utf8'));
+      corruptDocumentXmlInDocx(produced[0].docx);
     }
 
     const allDocx = produced.map((p) => p.docx);
@@ -280,26 +301,86 @@ async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layou
 
     if (outputMode === 'combined') {
       const merged = path.join(jobDir, 'merged.docx');
-      await runLetterQueued(() => invokeFill({
+      const mergeRes = await runLetterQueued(() => invokeFill({
         op: 'merge_docx',
         docx: allDocx,
         out: merged
       }));
+      const mergeFailed = mergeRes.failed || [];
+      for (const f of mergeFailed) {
+        const p = produced[f.index];
+        if (!p) continue;
+        skippedAcc.push({
+          row: p.row.index,
+          label: pickTitleBase(letter, p.row.values),
+          missing: [mergeDocxFailureReason()]
+        });
+      }
+      const mergedOk = produced.filter((_, idx) => !mergeFailed.some((f) => f.index === idx));
+      if (!mergeRes.docx) {
+        await writeMeta(jobDir, { status: 'error', error: 'all_rows_failed', skipped: skippedAcc });
+        return;
+      }
       const pdfOut = path.join(jobDir, 'output');
       await mkdir(pdfOut, { recursive: true });
-      await runLetterQueued(() => invokeFill({
+      const conv = await runLetterQueued(() => invokeFill({
         op: 'convert_docx',
-        docx: [merged],
+        docx: [mergeRes.docx],
         outDir: pdfOut
       }));
-      const pdfPath = path.join(pdfOut, 'merged.pdf');
-      const finalPdf = path.join(jobDir, `${safeFileBase(letter.title)}.pdf`);
-      await rename(pdfPath, finalPdf);
+      const mergedPdf = conv.pdf && conv.pdf[0];
+      const validCount = mergedOk.length;
+      if (mergedPdf) {
+        const finalPdf = path.join(jobDir, `${safeFileBase(letter.title)}.pdf`);
+        await rename(mergedPdf, finalPdf);
+        await writeMeta(jobDir, {
+          status: 'done',
+          done: validCount,
+          outputFile: path.basename(finalPdf),
+          outputType: 'pdf',
+          skipped: skippedAcc
+        });
+        return;
+      }
+      const titledOk = mergedOk.map((p) => ({
+        row: p.row,
+        docx: p.docx,
+        base: safeFileBase(pickTitleBase(letter, p.row.values))
+      }));
+      const readyForZip = [];
+      for (let i = 0; i < titledOk.length; i += CHUNK_PDF) {
+        const chunkItems = titledOk.slice(i, i + CHUNK_PDF);
+        const slice = chunkItems.map((t) => t.docx);
+        const convChunk = await runLetterQueued(() => invokeFill({
+          op: 'convert_docx',
+          docx: slice,
+          outDir: pdfDir
+        }));
+        const mapped = mapPdfConversionChunk(chunkItems, convChunk);
+        readyForZip.push(...mapped.ok);
+        skippedAcc.push(...mapped.failed);
+      }
+      if (!readyForZip.length) {
+        await writeMeta(jobDir, { status: 'error', error: 'all_rows_failed', skipped: skippedAcc });
+        return;
+      }
+      const usedFb = new Map();
+      const zipEntries = [];
+      for (const { item, pdf } of readyForZip) {
+        zipEntries.push({ arc: dedupeFileName(item.base, usedFb) + '.pdf', path: pdf });
+      }
+      await addSkippedReport(zipEntries, skippedAcc, jobDir);
+      const zipPath = path.join(jobDir, `${safeFileBase(letter.title)}-جماعي.zip`);
+      await runLetterQueued(() => invokeFill({
+        op: 'zip_files',
+        out: zipPath,
+        files: zipEntries
+      }));
       await writeMeta(jobDir, {
         status: 'done',
-        done: produced.length,
-        outputFile: path.basename(finalPdf),
-        outputType: 'pdf',
+        done: readyForZip.length,
+        outputFile: path.basename(zipPath),
+        outputType: 'zip',
         skipped: skippedAcc
       });
       return;
@@ -443,6 +524,7 @@ export async function handleLettersBulk(p, method, ctx) {
       done: meta.done || 0,
       total: meta.total || 0,
       outputMode: meta.outputMode,
+      outputType: meta.outputType || null,
       skipped: meta.skipped || [],
       error: meta.error || null,
       ready: meta.status === 'done'
