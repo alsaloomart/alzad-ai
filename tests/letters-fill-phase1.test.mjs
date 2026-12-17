@@ -75,6 +75,29 @@ test('تعديل نص الخطاب: XML سليم + المهند بولد في ا
   }
 });
 
+test('الجمعية العمومية: كل تشغيلات النص بخط المهند (افتراضي ومعدّل)', () => {
+  const letter = LETTERS.assembly;
+  const link = letter.fields[0].prefill;
+  const values = readValues(letter, { link });
+  const madeDefault = runFill(fillJob(letter, values));
+  const xmlDefault = docxXml(readFileSync(madeDefault.docx));
+  analyzeDocx(xmlDefault, { mode: 'all_runs_mohanad' });
+  const body = xmlDefault.replace(/<[^>]+>/g, '').slice(0, 500) + '\nسطر معدّل للجمعية العمومية';
+  const madeEdit = runFill(fillJob(letter, values, { body }));
+  const xmlEdit = docxXml(readFileSync(madeEdit.docx));
+  analyzeDocx(xmlEdit, { mode: 'all_runs_mohanad' });
+  assert.match(xmlEdit, /سطر معدّل للجمعية العمومية/);
+});
+
+test('دعوة زيارة: لا مسافة بادئة للمخاطب ونعم لمتن «نأمل أن يكون»', () => {
+  const letter = LETTERS.visit;
+  const dots = '.'.repeat(31);
+  const values = readValues(letter, { addressee: 'بلدية بريدة' });
+  const made = runFill(fillJob(letter, values));
+  const xml = docxXml(readFileSync(made.docx));
+  analyzeDocx(xml, { mode: 'visit_indent' });
+});
+
 test('المسافة البادئة للفقرة: متن فقط دون تحية أو فراغ أو توقيع', () => {
   const letter = LETTERS.annual;
   const values = readValues(letter, { year: '2025' });

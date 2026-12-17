@@ -327,7 +327,7 @@ def write_paragraph_text(para, text):
         out.append(f"<w:t{attrs}>{esc(value)}</w:t>")
         last = match.end()
     out.append(para[last:])
-    return "".join(out)
+    return ensure_text_runs_mohanad("".join(out))
 
 
 def apply_body_lines(xml, body):
@@ -424,6 +424,26 @@ GREETING_PREFIXES = (
 )
 CLOSING_PREFIXES = ("تحياتي", "وتقبلوا", "مع فائق", "والسلام عليكم")
 TABLE_LABEL_ONLY = ("التاريخ", "اليوم", "الوقت", "المكان", "رقم الاجتماع")
+ADDRESSEE_MARKERS = (
+    "السادة/",
+    "السادة /",
+    "سلمهم الله",
+    "الموقرين",
+    "حفظه الله",
+    "حفظهم الله",
+)
+BODY_CENTER_MIN_LEN = 90
+
+
+def is_addressee_line(text):
+    return any(marker in text for marker in ADDRESSEE_MARKERS)
+
+
+def skip_centered_non_body(para, plain):
+    jc = paragraph_jc(para)
+    if jc not in ("center", "left"):
+        return False
+    return len(plain.strip()) < BODY_CENTER_MIN_LEN
 
 
 def paragraph_jc(para):
@@ -459,8 +479,9 @@ def should_indent_body_paragraph(index, para, plain, sig_idx):
             return False
     if "المدير التنفيذي" in s:
         return False
-    jc = paragraph_jc(para)
-    if jc in ("center", "left"):
+    if is_addressee_line(s):
+        return False
+    if skip_centered_non_body(para, plain):
         return False
     if s.count(".") >= 12:
         return False
@@ -548,6 +569,60 @@ def apply_font_weight(xml, weight):
 
 RUN_RE = re.compile(r"<w:r\b[^>]*>.*?</w:r>", re.S)
 RFONTS_RE = re.compile(r"<w:rFonts\b([^>]*)/>")
+
+
+def _rfonts_tag(face):
+    return (
+        f'<w:rFonts w:ascii="{face}" w:hAnsi="{face}" '
+        f'w:cs="{face}" w:eastAsia="{face}" w:hint="cs"/>'
+    )
+
+
+def ensure_text_runs_mohanad(xml, face=OFFICIAL_FACE, bold=True):
+    """كل تشغيلة نصية تحصل على w:rFonts للمهند حتى لا يسقط LibreOffice إلى Noto."""
+    fonts = _rfonts_tag(face)
+    marks = "<w:b/><w:bCs/>" if bold else ""
+    rtl = "<w:rtl/>"
+
+    def fix_rpr(rpr):
+        if rpr.rstrip().endswith("/>"):
+            return f"<w:rPr>{fonts}{marks}{rtl}</w:rPr>"
+        inner = rpr
+        if "<w:rFonts" in inner:
+            inner = re.sub(r"<w:rFonts\b[^>]*/>", fonts, inner)
+            inner = re.sub(r"<w:rFonts\b[^>]*>.*?</w:rFonts>", fonts, inner, flags=re.S)
+        else:
+            inner = re.sub(r"(<w:rPr\b[^>]*>)", r"\1" + fonts, inner, count=1)
+        if bold:
+            inner = re.sub(r"<w:bCs\b[^>]*/>", "", inner)
+            inner = re.sub(r"<w:b\b[^>]*/>", "", inner)
+            if "<w:b/>" not in inner and "<w:b " not in inner:
+                inner = inner.replace(fonts, fonts + marks, 1)
+        return inner
+
+    def repl(match):
+        run = match.group(0)
+        if not W_T.search(run):
+            return run
+        plain = "".join(html.unescape(m.group(2)) for m in W_T.finditer(run))
+        if not plain.strip():
+            return run
+        if "<w:rPr" not in run:
+            return re.sub(
+                r"(<w:r\b[^>]*>)",
+                r"\1<w:rPr>" + fonts + marks + rtl + "</w:rPr>",
+                run,
+                count=1,
+            )
+        return re.sub(
+            r"<w:rPr\b[^>]*>.*?</w:rPr>|<w:rPr\b[^>]*/>",
+            lambda m: fix_rpr(m.group(0)),
+            run,
+            count=1,
+            flags=re.S,
+        )
+
+    return RUN_RE.sub(repl, xml)
 
 
 def _put_font_attr(attrs, name, value):
@@ -678,10 +753,11 @@ def main():
         weight_n = 0
     if weight_n in MOHANAD:
         xml = apply_font_weight(xml, weight_n)
-        face = MOHANAD[weight_n][0]
+        face, bold_face = MOHANAD[weight_n]
     else:
         xml = normalize_official_fonts(xml, "AL-Mohanad Bold")
-        face = "AL-Mohanad Bold"
+        face, bold_face = "AL-Mohanad Bold", True
+    xml = ensure_text_runs_mohanad(xml, face, bold_face)
     files["word/document.xml"] = xml.encode("utf-8")
     stamp_style_font(files, face)
     image_doc = (root / job["letterheadDoc"]).resolve()
