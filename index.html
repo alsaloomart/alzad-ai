@@ -2393,8 +2393,9 @@ body.home .hglass>*{animation:none}
 .ltr-dl{display:grid;gap:10px;margin-top:14px;padding:12px}
 .ltr-dl .btn{width:100%;justify-content:center}
 .ltr-dl .btn.ltr-hold{background:#E5E5E5;color:#6D6B6C}
-#v-dept .ltr-stage{background:#fff;border:1px solid #E5E5E5;border-radius:16px;padding:8px;max-height:calc(100dvh - var(--hdr-h) - 24px);overflow:auto}
-#v-dept .ltr-stage img{width:100%;height:auto;display:block;background:#fff}
+#v-dept .ltr-stage{background:#fff;border:1px solid #E5E5E5;border-radius:16px;padding:8px;max-height:calc(100dvh - var(--hdr-h) - 24px);overflow:auto;-webkit-overflow-scrolling:touch}
+#v-dept .ltr-stage img{width:100%;max-width:100%;height:auto;max-height:none!important;display:block;background:transparent}
+.zad-stick-stack #ltrWrap>.zad-stick-preview.ltr-stage :is(img,canvas,svg){max-height:none!important}
 .ltr-note{margin:0;color:#6D6B6C;font-size:13px;line-height:1.6}
 .ltr-msg{margin:0;color:#383838;line-height:1.7}
 .ltr-ask{display:grid;gap:8px;margin:0 0 14px}
@@ -13736,9 +13737,9 @@ const ZadLetters=(()=>{
   const WT='<path d="M7 4.5h5.6a2.8 2.8 0 0 1 0 5.6H7z"/><path d="M7 10.1h6.6a3 3 0 0 1 0 6H7z"/>';
   const WEIGHT_STEPS=[{id:'original', label:'الأصلي'},{id:400, label:'عادي'},{id:700, label:'عريض'},{id:800, label:'Extra Bold'}];
   let catalog=null, folderId='', letterId='', values={}, timer=0, previewUrl='', assistOn=false, formula='', missText='';
-  let bodyText='', bodyReady=false, bodyEdited=false, textSeq=0, sigX=0, sigY=0, lineSpacing=100, weightStep=0, previewSeq=0;
-  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; sigX=0; sigY=0; lineSpacing=100; weightStep=0;};
-  const payload=()=>{const o={values, signature:{dx:sigX, dy:sigY}, lineSpacing}; if(bodyReady) o.body=bodyText; if(WEIGHT_STEPS[weightStep].id!=='original') o.fontWeight=WEIGHT_STEPS[weightStep].id; return o;};
+  let bodyText='', bodyReady=false, bodyEdited=false, textSeq=0, sigX=0, sigY=0, lineSpacing=100, firstLineIndent=360, weightStep=0, previewSeq=0;
+  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; sigX=0; sigY=0; lineSpacing=100; firstLineIndent=360; weightStep=0;};
+  const payload=()=>{const o={values, signature:{dx:sigX, dy:sigY}, lineSpacing, firstLineIndent}; if(bodyReady) o.body=bodyText; if(WEIGHT_STEPS[weightStep].id!=='original') o.fontWeight=WEIGHT_STEPS[weightStep].id; return o;};
   const norm=(s)=>String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآا]/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,'');
   const allLetters=()=>catalog?catalog.folders.flatMap((f)=>f.letters.map((l)=>({...l, folderId:f.id}))):[];
   const matchLetters=(q)=>{
@@ -13760,8 +13761,12 @@ const ZadLetters=(()=>{
     box.querySelector('p').innerHTML=names.length?`تعذّر إصدار الخطاب. الحقول المطلوبة الناقصة: <strong>${strong}</strong>`:'اختر الخطاب أولًا.';
   }
   function hold(){
-    const blocked=!letter()||missing().length>0;
+    const blocked=!letter();
     ['ltrPdf','ltrDocx'].forEach((id)=>{const b=document.getElementById(id);if(!b)return;b.classList.toggle('ltr-hold',blocked);b.setAttribute('aria-disabled',blocked?'true':'false');});
+  }
+  function warnFromHdr(r){
+    const raw=r.headers.get('X-Zad-Missing-Fields'); if(!raw) return '';
+    try{const j=JSON.parse(decodeURIComponent(raw)); return typeof j.message==='string'?j.message:'';}catch(e){return '';}
   }
   async function preview(){
     const L=letter(), note=document.getElementById('ltrPrevNote'), img=document.getElementById('ltrImg');
@@ -13771,7 +13776,7 @@ const ZadLetters=(()=>{
     note.textContent='جارٍ تجهيز المعاينة…';
     const r=await fetch('/api/letters/'+L.id+'/preview',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify(payload())});
     if(seq!==previewSeq)return;
-    if(!r.ok){note.textContent='تعذّرت معاينة الخطاب.';return;}
+    if(!r.ok){let msg='تعذّرت معاينة الخطاب.';try{const j=await r.json();if(j&&j.detail)msg+=' السبب: '+j.detail;else if(j&&j.error)msg+=' ('+j.error+')';}catch(e){}note.textContent=msg;return;}
     const blob=await r.blob();
     if(seq!==previewSeq)return;
     if(previewUrl)URL.revokeObjectURL(previewUrl);
@@ -13788,10 +13793,15 @@ const ZadLetters=(()=>{
       if(!hits.some((h)=>h.id===L.id)){missText=hits.length?'صيغة الخطاب لا تطابق الخطاب المفتوح.':'هذه الصيغة ليست في المكتبة، ولا يُنشأ لها خطاب جديد.'; paint(); return;}
     }
     const miss=missing();
-    if(miss.length){alertBox(miss);return;}
-    const box=document.getElementById('ltrAlert');if(box)box.hidden=true;
+    const box=document.getElementById('ltrAlert');
     const r=await fetch('/api/letters/'+L.id+'/'+kind,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify(payload())});
     if(!r.ok){let j={};try{j=await r.json();}catch(e){}alertBox(j.missing&&j.missing.length?j.missing:['تعذّر إصدار الخطاب']);return;}
+    const warn=warnFromHdr(r);
+    if(box){
+      if(warn){box.hidden=false;box.querySelector('p').textContent=warn;}
+      else if(!miss.length)box.hidden=true;
+      else{box.hidden=false;box.querySelector('p').innerHTML=`تنبيه: الحقول التالية فارغة: <strong>${miss.map(esc).join('، ')}</strong>`;}
+    }
     const blob=await r.blob();
     const name=L.title+(kind==='pdf'?'.pdf':'.docx');
     if(window.ZadDownloadBlob)await ZadDownloadBlob(blob,name);
@@ -13840,7 +13850,7 @@ const ZadLetters=(()=>{
     const ownFields=L?L.fields.slice():[];
     const shown=assistOn&&L?viewFields(L):ownFields;
     const pen=svg(PEN).replace('<svg ','<svg class="ltr-pen" ');
-    const fields=L?`<div class="ltr-fields">${head(FIELD,assistOn?'حقول الصيغة':'حقول الخطاب')}${shown.map((field)=>`<label class="ltr-field"><span class="ltr-field-h">${svg(field.kind==='formula'?DOC:FIELD)}<span>${esc(field.label)}</span>${pen}</span>${field.kind==='unplaced'?`<p class="ltr-unplaced">لا موضع لهذا الحقل في نص الخطاب، ولن يُضاف إلى الصياغة.</p>`:''}<input dir="rtl" lang="ar" ${field.kind==='formula'?'data-formula="1"':field.kind==='unplaced'?'data-unplaced="1"':`data-field="${esc(field.id)}"`} value="${esc(field.kind==='formula'?formula:(values[field.id]||''))}" aria-label="${esc(field.label)}"></label>`).join('')}<label class="ltr-field"><span class="ltr-field-h">${svg(DOC)}<span>نص الخطاب</span>${pen}</span><textarea id="ltrBody" dir="rtl" lang="ar" aria-label="نص الخطاب">${esc(bodyText)}</textarea></label><div class="ltr-field"><span class="ltr-field-h">${svg(SIG)}<span>توقيع المدير التنفيذي</span></span><div class="ltr-arrows" role="group" aria-label="موضع توقيع المدير التنفيذي"><button type="button" class="ltr-arrow" data-sig="up" aria-label="تحريك التوقيع لأعلى">${svg(UP)}</button><button type="button" class="ltr-arrow" data-sig="down" aria-label="تحريك التوقيع لأسفل">${svg(DOWN)}</button><button type="button" class="ltr-arrow" data-sig="right" aria-label="تحريك التوقيع لليمين">${svg(RIGHT)}</button><button type="button" class="ltr-arrow" data-sig="left" aria-label="تحريك التوقيع لليسار">${svg(LEFT)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(GAP)}<span>التباعد بين الأسطر</span></span><div class="ltr-step" role="group" aria-label="التباعد بين الأسطر"><button type="button" class="ltr-step-btn" id="ltrGapMinus" aria-label="تقليل تباعد الأسطر">${svg(MINUS)}</button><b id="ltrGapVal" dir="ltr">${lineSpacing}%</b><button type="button" class="ltr-step-btn" id="ltrGapPlus" aria-label="زيادة تباعد الأسطر">${svg(PLUS)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(WT)}<span>سماكة الخط</span></span><div class="ltr-step" role="group" aria-label="سماكة الخط"><button type="button" class="ltr-step-btn" id="ltrWtMinus" aria-label="تخفيف سماكة الخط">${svg(MINUS)}</button><b id="ltrWtVal">${esc(WEIGHT_STEPS[weightStep].label)}</b><button type="button" class="ltr-step-btn" id="ltrWtPlus" aria-label="زيادة سماكة الخط">${svg(PLUS)}</button></div></div></div>`:'';
+    const fields=L?`<div class="ltr-fields">${head(FIELD,assistOn?'حقول الصيغة':'حقول الخطاب')}${shown.map((field)=>`<label class="ltr-field"><span class="ltr-field-h">${svg(field.kind==='formula'?DOC:FIELD)}<span>${esc(field.label)}</span>${pen}</span>${field.kind==='unplaced'?`<p class="ltr-unplaced">لا موضع لهذا الحقل في نص الخطاب، ولن يُضاف إلى الصياغة.</p>`:''}<input dir="rtl" lang="ar" ${field.kind==='formula'?'data-formula="1"':field.kind==='unplaced'?'data-unplaced="1"':`data-field="${esc(field.id)}"`} value="${esc(field.kind==='formula'?formula:(values[field.id]||''))}" aria-label="${esc(field.label)}"></label>`).join('')}<label class="ltr-field"><span class="ltr-field-h">${svg(DOC)}<span>نص الخطاب</span>${pen}</span><div class="ltr-body-row"><button type="button" class="btn" id="ltrRefreshPreview">تحديث المعاينة</button></div><textarea id="ltrBody" dir="rtl" lang="ar" aria-label="نص الخطاب">${esc(bodyText)}</textarea></label><div class="ltr-field"><span class="ltr-field-h">${svg(SIG)}<span>توقيع المدير التنفيذي</span></span><div class="ltr-arrows" role="group" aria-label="موضع توقيع المدير التنفيذي"><button type="button" class="ltr-arrow" data-sig="up" aria-label="تحريك التوقيع لأعلى">${svg(UP)}</button><button type="button" class="ltr-arrow" data-sig="down" aria-label="تحريك التوقيع لأسفل">${svg(DOWN)}</button><button type="button" class="ltr-arrow" data-sig="right" aria-label="تحريك التوقيع لليمين">${svg(RIGHT)}</button><button type="button" class="ltr-arrow" data-sig="left" aria-label="تحريك التوقيع لليسار">${svg(LEFT)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(GAP)}<span>التباعد بين الأسطر</span></span><div class="ltr-step" role="group" aria-label="التباعد بين الأسطر"><button type="button" class="ltr-step-btn" id="ltrGapMinus" aria-label="تقليل تباعد الأسطر">${svg(MINUS)}</button><b id="ltrGapVal" dir="ltr">${lineSpacing}%</b><button type="button" class="ltr-step-btn" id="ltrGapPlus" aria-label="زيادة تباعد الأسطر">${svg(PLUS)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(FIELD)}<span>المسافة البادئة للفقرة</span></span><div class="ltr-step" role="group" aria-label="المسافة البادئة لأول سطر في كل فقرة"><button type="button" class="ltr-step-btn" id="ltrIndMinus" aria-label="تقليل المسافة البادئة">${svg(MINUS)}</button><b id="ltrIndVal" dir="ltr">${firstLineIndent}</b><button type="button" class="ltr-step-btn" id="ltrIndPlus" aria-label="زيادة المسافة البادئة">${svg(PLUS)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(WT)}<span>سماكة الخط</span></span><div class="ltr-step" role="group" aria-label="سماكة الخط"><button type="button" class="ltr-step-btn" id="ltrWtMinus" aria-label="تخفيف سماكة الخط">${svg(MINUS)}</button><b id="ltrWtVal">${esc(WEIGHT_STEPS[weightStep].label)}</b><button type="button" class="ltr-step-btn" id="ltrWtPlus" aria-label="زيادة سماكة الخط">${svg(PLUS)}</button></div></div></div>`:'';
     const askValue=(document.getElementById('ltrAsk')||{}).value||'';
     const ask=`<div class="ltr-ask">${head(SEARCH,'مساعد صيغ الخطابات')}<div class="ltr-go"><input id="ltrAsk" dir="rtl" lang="ar" placeholder="اكتب اسم الخطاب، مثل سلفة أو تعميد" aria-label="اسم الخطاب" value="${esc(askValue)}"><button type="button" class="btn" id="ltrAskBtn">${svg(SEARCH)}<span>اعرض الصيغة</span></button></div><p class="ltr-miss" id="ltrMiss"${missText?'':' hidden'}>${esc(missText)}</p></div>`;
     host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2>${ask}<div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote"></p><img id="ltrImg" alt="" hidden></div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(LIB)}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div></div></div>`;
@@ -13849,6 +13859,8 @@ const ZadLetters=(()=>{
     host.querySelectorAll('[data-field]').forEach((input)=>{input.addEventListener('input',()=>{values[input.dataset.field]=input.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;if(bodyEdited)schedule();else refreshText(true);});});
     const bodyEl=document.getElementById('ltrBody');
     if(bodyEl)bodyEl.addEventListener('input',()=>{bodyEdited=true;bodyReady=true;bodyText=bodyEl.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;schedule();});
+    const refreshBtn=document.getElementById('ltrRefreshPreview');
+    if(refreshBtn)refreshBtn.addEventListener('click',()=>{clearTimeout(timer);preview().catch(()=>{});});
     host.querySelectorAll('[data-sig]').forEach((b)=>b.addEventListener('click',()=>{const step=200;if(b.dataset.sig==='up')sigY-=step;if(b.dataset.sig==='down')sigY+=step;if(b.dataset.sig==='right')sigX+=step;if(b.dataset.sig==='left')sigX-=step;sigX=Math.max(-4000,Math.min(4000,sigX));sigY=Math.max(-4000,Math.min(4000,sigY));schedule();}));
     const gapPlus=document.getElementById('ltrGapPlus'), gapMinus=document.getElementById('ltrGapMinus');
     if(gapPlus)gapPlus.addEventListener('click',()=>{lineSpacing=Math.min(200,lineSpacing+10);const v=document.getElementById('ltrGapVal');if(v)v.textContent=lineSpacing+'%';schedule();});
@@ -13856,6 +13868,9 @@ const ZadLetters=(()=>{
     const wtPlus=document.getElementById('ltrWtPlus'), wtMinus=document.getElementById('ltrWtMinus');
     if(wtPlus)wtPlus.addEventListener('click',()=>{weightStep=Math.min(WEIGHT_STEPS.length-1,weightStep+1);const v=document.getElementById('ltrWtVal');if(v)v.textContent=WEIGHT_STEPS[weightStep].label;schedule();});
     if(wtMinus)wtMinus.addEventListener('click',()=>{weightStep=Math.max(0,weightStep-1);const v=document.getElementById('ltrWtVal');if(v)v.textContent=WEIGHT_STEPS[weightStep].label;schedule();});
+    const indPlus=document.getElementById('ltrIndPlus'), indMinus=document.getElementById('ltrIndMinus');
+    if(indPlus)indPlus.addEventListener('click',()=>{firstLineIndent=Math.min(720,firstLineIndent+60);const v=document.getElementById('ltrIndVal');if(v)v.textContent=String(firstLineIndent);schedule();});
+    if(indMinus)indMinus.addEventListener('click',()=>{firstLineIndent=Math.max(0,firstLineIndent-60);const v=document.getElementById('ltrIndVal');if(v)v.textContent=String(firstLineIndent);schedule();});
     document.getElementById('ltrAskBtn').addEventListener('click', runAsk);
     document.getElementById('ltrAsk').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); runAsk(); } });
     host.querySelectorAll('[data-formula]').forEach((input)=>input.addEventListener('input', ()=>{ formula=input.value; }));

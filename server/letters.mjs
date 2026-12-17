@@ -62,7 +62,20 @@ function layoutOf(raw) {
     const x = Number(src.fontWeight);
     if (x === 400 || x === 700 || x === 800) layout.fontWeight = x;
   }
+  if (src.firstLineIndent != null && src.firstLineIndent !== '') {
+    const x = Number(src.firstLineIndent);
+    if (Number.isFinite(x)) layout.firstLineIndent = Math.max(0, Math.min(1440, Math.round(x)));
+  }
   return layout;
+}
+
+function missingWarning(letter, values) {
+  const missing = missingFields(letter, values);
+  if (!missing.length) return null;
+  return {
+    missing,
+    message: `تنبيه: الحقول التالية فارغة وسيظهر الخطاب دونها: ${missing.join('، ')}`
+  };
 }
 
 export async function renderLetter(root, letter, values, formats, layout) {
@@ -84,6 +97,7 @@ export async function renderLetter(root, letter, values, formats, layout) {
         signature: extra.signature || null,
         lineSpacing: extra.lineSpacing == null ? null : extra.lineSpacing,
         fontWeight: extra.fontWeight == null ? null : extra.fontWeight,
+        firstLineIndent: extra.firstLineIndent == null ? null : extra.firstLineIndent,
         emitText: formats.includes('text'),
         outDir: dir
       });
@@ -115,30 +129,31 @@ export async function handleLetters(p, method, ctx) {
   try { body = await readJson(); } catch { return json(400, { error: 'bad_request' }); }
   const values = readValues(letter, body && body.values);
   const kind = m[2];
-  if (kind === 'docx' || kind === 'pdf') {
-    const missing = missingFields(letter, values);
-    if (missing.length) return json(400, { error: 'missing_fields', missing });
-  }
+  const warn = (kind === 'docx' || kind === 'pdf') ? missingWarning(letter, values) : null;
   const layout = kind === 'text' ? {} : layoutOf(body);
   const formats = kind === 'docx' ? ['docx'] : kind === 'pdf' ? ['pdf'] : kind === 'text' ? ['text'] : ['png'];
   let made;
   try {
     made = await renderLetter(root, letter, values, formats, layout);
-  } catch {
-    return json(500, { error: 'render_failed' });
+  } catch (e) {
+    const detail = e && e.message ? String(e.message).trim() : '';
+    return json(500, { error: 'render_failed', detail: detail || undefined });
   }
+  const warnHdr = warn ? { 'X-Zad-Missing-Fields': encodeURIComponent(JSON.stringify(warn)) } : {};
   if (kind === 'text') return json(200, { text: made.text });
   const base = letter.title;
   if (kind === 'docx') {
     return send(200, made.docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', {
       'Content-Disposition': disposition(`${base}.docx`, 'letter.docx'),
-      'Cache-Control': 'no-store'
+      'Cache-Control': 'no-store',
+      ...warnHdr
     });
   }
   if (kind === 'pdf') {
     return send(200, made.pdf, 'application/pdf', {
       'Content-Disposition': disposition(`${base}.pdf`, 'letter.pdf'),
-      'Cache-Control': 'no-store'
+      'Cache-Control': 'no-store',
+      ...warnHdr
     });
   }
   return send(200, made.png, 'image/png', { 'Cache-Control': 'no-store' });

@@ -206,19 +206,35 @@ def to_pdf(docx, outdir):
 
 
 def fill_blank_after(xml, label, value):
-    """يضع القيمة في الفقرة الفارغة التي تلي عنوان الخانة، دون تغيير كلمة العنوان."""
+    """يضع القيمة بعد عنوان الخانة: في الفقرة الفارغة التالية إن وُجدت، وإلا مباشرة بعد العنوان."""
+    if not str(value).strip():
+        return xml
     idx = xml.find(label)
     if idx < 0 or xml.find(label, idx + len(label)) >= 0:
         raise SystemExit("missing_label")
+    insert = f'<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">{esc(value)}</w:t></w:r>'
     end_p = xml.find("</w:p>", idx)
     if end_p < 0:
         raise SystemExit("missing_label")
     start = xml.find("<w:p", end_p)
-    end = xml.find("</w:p>", start)
-    if start < 0 or end < 0 or "<w:t" in xml[start:end]:
-        raise SystemExit("label_not_blank")
-    insert = f'<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">{esc(value)}</w:t></w:r>'
-    return xml[:end] + insert + xml[end:]
+    end = xml.find("</w:p>", start) if start >= 0 else -1
+    if start >= 0 and end >= 0 and "<w:t" not in xml[start:end]:
+        return xml[:end] + insert + xml[end:]
+    t_end = xml.find("</w:t>", idx)
+    if t_end < 0:
+        raise SystemExit("missing_label")
+    t_end += len("</w:t>")
+    return xml[:t_end] + insert + xml[t_end:]
+
+
+WHITE_SHD = re.compile(
+    r'<w:shd\b[^>]*\bw:fill="(?:FFFFFF|ffffff)"[^>]*/>',
+    re.I,
+)
+
+
+def strip_white_shading(xml):
+    return WHITE_SHD.sub("", xml)
 
 
 def force_a4_page(xml):
@@ -268,11 +284,23 @@ def paragraph_plain(xml):
     return lines
 
 
+def open_paragraph(para):
+    """يحوّل الفقرة ذاتية الإغلاق إلى فقرة مفتوحة قابلة لاستقبال نص."""
+    stripped = para.rstrip()
+    if stripped.endswith("/>") and stripped.startswith("<w:p"):
+        slash = para.rfind("/>")
+        return para[:slash] + "></w:p>"
+    return para
+
+
 def write_paragraph_text(para, text):
+    para = open_paragraph(para)
     matches = list(W_T.finditer(para))
     if not matches:
         insert = f'<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">{esc(text)}</w:t></w:r>'
         at = para.rfind("</w:p>")
+        if at < 0:
+            return para + insert
         return para[:at] + insert + para[at:]
     out = []
     last = 0
@@ -369,6 +397,22 @@ def apply_line_spacing(xml, percent):
             return para
         para, ppr, start, end = ensure_ppr(para)
         ppr = set_tag(ppr, "w:spacing", {"line": line, "lineRule": "auto"})
+        return para[:start] + ppr + para[end:]
+
+    return map_paragraphs(xml, one)
+
+
+def apply_first_line_indent(xml, twips):
+    """مسافة بادئة لأول سطر في كل فقرة غير فارغة (مناسب للعربية RTL)."""
+    indent = int(twips)
+    if indent <= 0:
+        return xml
+
+    def one(_index, para):
+        if not "".join(html.unescape(m.group(2)) for m in W_T.finditer(para)).strip():
+            return para
+        para, ppr, start, end = ensure_ppr(para)
+        ppr = set_tag(ppr, "w:ind", {"firstLine": str(indent)})
         return para[:start] + ppr + para[end:]
 
     return map_paragraphs(xml, one)
@@ -541,6 +585,7 @@ def main():
     xml = apply_replacements(xml, job.get("replacements") or [])
     for label, value in job.get("labelFills") or []:
         xml = fill_blank_after(xml, label, value)
+    xml = strip_white_shading(xml)
     composed = paragraph_plain(xml)
     body = job.get("body")
     if isinstance(body, str):
@@ -550,6 +595,12 @@ def main():
     spacing = job.get("lineSpacing")
     if spacing not in (None, "", 100, "100"):
         xml = apply_line_spacing(xml, spacing)
+    indent = job.get("firstLineIndent")
+    if indent not in (None, ""):
+        try:
+            xml = apply_first_line_indent(xml, int(indent))
+        except (TypeError, ValueError):
+            pass
     sig = job.get("signature") or {}
     dx = int(sig.get("dx") or 0)
     dy = int(sig.get("dy") or 0)
