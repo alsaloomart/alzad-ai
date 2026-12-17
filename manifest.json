@@ -1,0 +1,604 @@
+[
+ {
+  "title": "زكاة الفطر",
+  "file": "logo-01.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "إفطار السيار",
+  "file": "logo-02.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "عمرة الخير",
+  "file": "logo-03.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "فرحة",
+  "file": "logo-04.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "غراس",
+  "file": "logo-05.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "الكفالة الشهرية",
+  "file": "logo-06.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "ابتلت العروق",
+  "file": "logo-07.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "كسوة العيد",
+  "file": "logo-08.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "سلال الزاد",
+  "file": "logo-09.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "سقيا الزاد",
+  "file": "logo-10.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "كفالات السقيا",
+  "file": "logo-11.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "مأمن",
+  "file": "logo-12.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "جمعية الزاد",
+  "file": "logo-13.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "تفقدهم الدراسية",
+  "file": "logo-14.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "تفقدهم الشتوية",
+  "file": "logo-15.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "رداء",
+  "file": "logo-16.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "مراسي",
+  "file": "logo-17.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "أضحيتي",
+  "file": "logo-18.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "نادي التكافل",
+  "file": "logo-19.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "الزاد في شهر",
+  "file": "logo-20.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "بوصلة",
+  "file": "logo-21.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "أثر",
+  "file": "logo-22.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "بوصلة (بدون أيقونة)",
+  "file": "logo-23.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "مسرى للتدريب",
+  "file": "logo-24.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "حصيف",
+  "file": "logo-25.png",
+  "colors": [
+   "#951A41",
+   "#928888",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#951A41",
+    "pos": 45
+   },
+   {
+    "color": "#C3663C",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "إسناد ونمو",
+  "file": "logo-26.png",
+  "colors": [
+   "#21AC9F",
+   "#4593A4",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#21AC9F",
+    "pos": 0
+   },
+   {
+    "color": "#4593A4",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "ثمين (الأيقونة)",
+  "file": "logo-27.png",
+  "colors": [
+   "#5F8671",
+   "#F8981C",
+   "#B71F25",
+   "#1E2859",
+   "#7C87A1"
+  ],
+  "gradient": [
+   {
+    "color": "#1E2859",
+    "pos": 0
+   },
+   {
+    "color": "#5F8671",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "ثمين",
+  "file": "logo-28.png",
+  "colors": [
+   "#5F8671",
+   "#F8981C",
+   "#B71F25",
+   "#1E2859",
+   "#7C87A1"
+  ],
+  "gradient": [
+   {
+    "color": "#1E2859",
+    "pos": 0
+   },
+   {
+    "color": "#5F8671",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "معين وإسناد ونمو",
+  "file": "logo-29.png",
+  "colors": [
+   "#21AC9F",
+   "#4593A4",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#21AC9F",
+    "pos": 0
+   },
+   {
+    "color": "#4593A4",
+    "pos": 100
+   }
+  ]
+ },
+ {
+  "title": "مُعين",
+  "file": "logo-30.png",
+  "colors": [
+   "#21AC9F",
+   "#4593A4",
+   "#FFFFFF",
+   "#000000"
+  ],
+  "gradient": [
+   {
+    "color": "#21AC9F",
+    "pos": 0
+   },
+   {
+    "color": "#4593A4",
+    "pos": 100
+   }
+  ]
+ }
+]
