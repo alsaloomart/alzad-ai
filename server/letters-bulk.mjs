@@ -1,0 +1,362 @@
+/**
+ * إصدار جماعي لخطابات السكرتير: مهام خلفية على القرص، بلا تخزين في القاعدة.
+ */
+import { randomUUID } from 'node:crypto';
+import {
+  mkdir, readFile, readdir, rename, rm, stat, writeFile
+} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  DONOR, LETTERHEAD_DOC, canUseLetters, labelFills, letterById, missingFields,
+  normLetterQuery, readValues, replacementPairs
+} from './letters-catalog.mjs';
+import { invokeFill, layoutOf, runLetterQueued } from './letters.mjs';
+
+export const BULK_ROOT = process.env.ZAD_BULK_DIR || path.join(os.tmpdir(), 'zad-bulk');
+export const JOB_TTL_MS = 24 * 60 * 60 * 1000;
+export const MAX_BULK_BODY_BYTES = 10 * 1024 * 1024;
+const CHUNK_DOCX = 40;
+const CHUNK_PDF = 40;
+
+let janitorStarted = false;
+let globalBulkSlot = false;
+const activeByUser = new Map();
+
+export function normColumnHeader(value) {
+  return normLetterQuery(value);
+}
+
+export function autoMapColumns(headers, fields) {
+  const byNorm = new Map();
+  for (const field of fields) {
+    const n = normColumnHeader(field.label);
+    if (n && !byNorm.has(n)) byNorm.set(n, field.id);
+  }
+  const map = {};
+  headers.forEach((h, ci) => {
+    const n = normColumnHeader(h);
+    if (n && byNorm.has(n)) map[ci] = byNorm.get(n);
+  });
+  return map;
+}
+
+export function safeFileBase(name) {
+  const s = String(name || '')
+    .replace(/[\u0000-\u001f<>:"/\\|?*]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+  return s || 'خطاب';
+}
+
+export function dedupeFileName(base, used) {
+  const key = base.toLowerCase();
+  const n = (used.get(key) || 0) + 1;
+  used.set(key, n);
+  return n === 1 ? base : `${base} (${n})`;
+}
+
+export function resolveOutputMode(rowCount, requested) {
+  if (rowCount > 50) return 'separate';
+  if (requested === 'combined' || requested === 'separate') return requested;
+  return 'separate';
+}
+
+function layoutPayload(layout) {
+  const extra = layout && typeof layout === 'object' ? layout : {};
+  const o = {};
+  if (typeof extra.body === 'string') o.body = extra.body.slice(0, 20000);
+  if (extra.signature && typeof extra.signature === 'object') o.signature = extra.signature;
+  if (extra.lineSpacing != null) o.lineSpacing = extra.lineSpacing;
+  if (extra.fontWeight != null) o.fontWeight = extra.fontWeight;
+  if (extra.firstLineIndent != null) o.firstLineIndent = extra.firstLineIndent;
+  return o;
+}
+
+function sharedTemplate(root, letter) {
+  return {
+    root,
+    source: path.posix.join('letters/library', letter.file),
+    paragraphs: letter.paragraphs || null,
+    letterhead: letter.letterhead,
+    donor: DONOR,
+    letterheadDoc: LETTERHEAD_DOC
+  };
+}
+
+async function readMeta(jobDir) {
+  const raw = await readFile(path.join(jobDir, 'job.json'), 'utf8');
+  return JSON.parse(raw);
+}
+
+async function writeMeta(jobDir, patch) {
+  const cur = await readMeta(jobDir);
+  const next = { ...cur, ...patch, updatedAt: new Date().toISOString() };
+  await writeFile(path.join(jobDir, 'job.json'), JSON.stringify(next), 'utf8');
+  return next;
+}
+
+export async function cleanupBulkJobs(log) {
+  let removed = 0;
+  const now = Date.now();
+  let names = [];
+  try {
+    names = await readdir(BULK_ROOT);
+  } catch (e) {
+    if (e && e.code === 'ENOENT') return 0;
+    throw e;
+  }
+  for (const name of names) {
+    if (!/^[a-f0-9-]{36}$/i.test(name)) continue;
+    const dir = path.join(BULK_ROOT, name);
+    try {
+      const st = await stat(dir);
+      if (now - st.mtimeMs < JOB_TTL_MS) continue;
+      await rm(dir, { recursive: true, force: true });
+      removed++;
+    } catch { /* */ }
+  }
+  if (removed && log) log.info('bulk_cleanup', { removed });
+  return removed;
+}
+
+export function ensureBulkJanitor(log) {
+  if (janitorStarted) return;
+  janitorStarted = true;
+  cleanupBulkJobs(log).catch(() => {});
+  const t = setInterval(() => cleanupBulkJobs(log).catch(() => {}), 3600_000);
+  t.unref();
+}
+
+function releaseBulk(userId) {
+  globalBulkSlot = false;
+  if (userId) activeByUser.delete(userId);
+}
+
+function pickTitleBase(letter, values) {
+  if (letter.nameField && values[letter.nameField]) return values[letter.nameField];
+  const add = values.addressee;
+  if (add) return add;
+  for (const f of letter.fields) {
+    const v = String(values[f.id] || '').trim();
+    if (v) return v;
+  }
+  return letter.title;
+}
+
+async function runBulkJob(jobDir, root, letter, rows, skipped, outputMode, layout) {
+  const meta = await readMeta(jobDir);
+  const userId = meta.userId;
+  try {
+    await writeMeta(jobDir, { status: 'running', done: 0 });
+    const shared = sharedTemplate(root, letter);
+    const layoutFields = layoutPayload(layout);
+    const docxDir = path.join(jobDir, 'docx');
+    const pdfDir = path.join(jobDir, 'pdf');
+    await mkdir(docxDir, { recursive: true });
+    await mkdir(pdfDir, { recursive: true });
+    const allDocx = [];
+    for (let i = 0; i < rows.length; i += CHUNK_DOCX) {
+      const chunk = rows.slice(i, i + CHUNK_DOCX);
+      const entries = chunk.map((row) => ({
+        docxName: `r${row.index}.docx`,
+        replacements: replacementPairs(letter, row.values),
+        labelFills: labelFills(letter, row.values),
+        ...layoutFields
+      }));
+      const made = await runLetterQueued(() => invokeFill({
+        op: 'batch_docx',
+        shared,
+        entries,
+        outDir: docxDir
+      }));
+      allDocx.push(...made.docx);
+      await writeMeta(jobDir, { done: Math.min(rows.length, i + chunk.length) });
+      await new Promise((r) => setImmediate(r));
+    }
+    const used = new Map();
+    const titled = rows.map((row, i) => ({
+      row,
+      docx: allDocx[i],
+      base: safeFileBase(pickTitleBase(letter, row.values))
+    }));
+
+    if (outputMode === 'combined') {
+      const merged = path.join(jobDir, 'merged.docx');
+      await runLetterQueued(() => invokeFill({
+        op: 'merge_docx',
+        docx: allDocx,
+        out: merged
+      }));
+      const pdfOut = path.join(jobDir, 'output');
+      await mkdir(pdfOut, { recursive: true });
+      await runLetterQueued(() => invokeFill({
+        op: 'convert_docx',
+        docx: [merged],
+        outDir: pdfOut
+      }));
+      const pdfPath = path.join(pdfOut, 'merged.pdf');
+      const finalPdf = path.join(jobDir, `${safeFileBase(letter.title)}.pdf`);
+      await rename(pdfPath, finalPdf);
+      await writeMeta(jobDir, {
+        status: 'done',
+        done: rows.length,
+        outputFile: path.basename(finalPdf),
+        outputType: 'pdf'
+      });
+      return;
+    }
+
+    const pdfPaths = [];
+    for (let i = 0; i < allDocx.length; i += CHUNK_PDF) {
+      const slice = allDocx.slice(i, i + CHUNK_PDF);
+      const pdfs = await runLetterQueued(() => invokeFill({
+        op: 'convert_docx',
+        docx: slice,
+        outDir: pdfDir
+      }));
+      pdfPaths.push(...pdfs.pdf);
+      await new Promise((r) => setImmediate(r));
+    }
+    const zipEntries = [];
+    for (let i = 0; i < titled.length; i++) {
+      const name = dedupeFileName(titled[i].base, used) + '.pdf';
+      const src = pdfPaths[i];
+      zipEntries.push({ arc: name, path: src });
+    }
+    if (skipped.length) {
+      const report = [
+        'صفوف مستبعدة من الإصدار الجماعي',
+        '',
+        ...skipped.map((s) => `صف ${s.row}: ${s.missing.join('، ')}`)
+      ].join('\n');
+      const reportPath = path.join(jobDir, 'skipped-rows.txt');
+      await writeFile(reportPath, report, 'utf8');
+      zipEntries.push({ arc: 'تقرير-الصفوف-المستبعدة.txt', path: reportPath });
+    }
+    const zipPath = path.join(jobDir, `${safeFileBase(letter.title)}-جماعي.zip`);
+    await runLetterQueued(() => invokeFill({
+      op: 'zip_files',
+      out: zipPath,
+      files: zipEntries
+    }));
+    await writeMeta(jobDir, {
+      status: 'done',
+      done: rows.length,
+      outputFile: path.basename(zipPath),
+      outputType: 'zip'
+    });
+  } catch (e) {
+    await writeMeta(jobDir, {
+      status: 'error',
+      error: e && e.message ? String(e.message).slice(0, 500) : 'bulk_failed'
+    });
+  } finally {
+    releaseBulk(userId);
+  }
+}
+
+export async function handleLettersBulk(p, method, ctx) {
+  const { staff, json, send, readJson, root, log } = ctx;
+  if (!staff) return json(401, { error: 'unauthorized' });
+  if (!canUseLetters(staff)) return json(403, { error: 'forbidden' });
+  ensureBulkJanitor(log);
+
+  const post = p === '/api/letters/bulk' && method === 'POST';
+  const st = /^\/api\/letters\/bulk\/([a-f0-9-]{36})$/.exec(p);
+  const dl = /^\/api\/letters\/bulk\/([a-f0-9-]{36})\/download$/.exec(p);
+
+  if (post) {
+    let body;
+    try { body = await readJson(); } catch { return json(413, { error: 'payload_too_large' }); }
+    const letterId = body && body.letterId;
+    const letter = letterId ? letterById(letterId) : null;
+    if (!letter) return json(400, { error: 'bad_letter' });
+    const rawRows = Array.isArray(body.rows) ? body.rows : [];
+    if (!rawRows.length) return json(400, { error: 'no_rows' });
+    if (globalBulkSlot) return json(429, { error: 'bulk_busy' });
+    if (activeByUser.has(staff.id)) return json(429, { error: 'user_busy' });
+
+    const layout = layoutOf(body);
+    const valid = [];
+    const skipped = [];
+    for (const raw of rawRows) {
+      const index = Number(raw.index) || valid.length + skipped.length + 1;
+      const values = readValues(letter, raw.values);
+      const miss = missingFields(letter, values);
+      if (miss.length) {
+        skipped.push({ row: index, missing: miss });
+        continue;
+      }
+      valid.push({ index, values });
+    }
+    if (!valid.length) return json(400, { error: 'all_rows_invalid', skipped });
+
+    const outputMode = resolveOutputMode(valid.length, body.outputMode);
+    const jobId = randomUUID();
+    const jobDir = path.join(BULK_ROOT, jobId);
+    await mkdir(jobDir, { recursive: true });
+    const meta = {
+      jobId,
+      userId: staff.id,
+      letterId: letter.id,
+      letterTitle: letter.title,
+      status: 'queued',
+      done: 0,
+      total: valid.length,
+      skipped,
+      outputMode,
+      createdAt: new Date().toISOString()
+    };
+    await writeFile(path.join(jobDir, 'job.json'), JSON.stringify(meta), 'utf8');
+    globalBulkSlot = true;
+    activeByUser.set(staff.id, jobId);
+    runBulkJob(jobDir, root, letter, valid, skipped, outputMode, layout).catch(() => {});
+    return json(202, {
+      jobId,
+      status: 'queued',
+      total: valid.length,
+      skipped: skipped.length,
+      outputMode
+    });
+  }
+
+  const id = (st || dl) && (st ? st[1] : dl[1]);
+  if (!id) return json(404, { error: 'not_found' });
+
+  const jobDir = path.join(BULK_ROOT, id);
+  let meta;
+  try {
+    meta = await readMeta(jobDir);
+  } catch {
+    return json(404, { error: 'not_found' });
+  }
+  if (meta.userId !== staff.id) return json(403, { error: 'forbidden' });
+
+  if (st && method === 'GET') {
+    return json(200, {
+      jobId: meta.jobId,
+      status: meta.status,
+      done: meta.done || 0,
+      total: meta.total || 0,
+      outputMode: meta.outputMode,
+      skipped: meta.skipped || [],
+      error: meta.error || null,
+      ready: meta.status === 'done'
+    });
+  }
+
+  if (dl && method === 'GET') {
+    if (meta.status !== 'done' || !meta.outputFile) return json(409, { error: 'not_ready' });
+    const file = path.join(jobDir, meta.outputFile);
+    const buf = await readFile(file);
+    const type = meta.outputType === 'pdf' ? 'application/pdf' : 'application/zip';
+    return send(200, buf, type, {
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(meta.outputFile)}`,
+      'Cache-Control': 'no-store'
+    });
+  }
+
+  return json(404, { error: 'not_found' });
+}

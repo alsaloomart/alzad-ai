@@ -145,7 +145,7 @@ test('fill_blank_after يضع قيمة المحضر بعد عنوان الحقل
   const made = runFill(fillJob(letter, values));
   const text = docxXml(readFileSync(made.docx)).replace(/<[^>]+>/g, '');
   assert.match(text, /الرياض/);
-  assert.match(text, /10:00/);
+  assert.match(text, /الوقت\s+10:00/);
 });
 
 test('الخادم يسمح بتصدير PDF مع حقول ناقصة ويرجع ترويسة تنبيه', async () => {

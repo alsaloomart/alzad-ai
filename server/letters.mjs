@@ -78,6 +78,16 @@ function missingWarning(letter, values) {
   };
 }
 
+export async function invokeFill(payload) {
+  return fill(payload);
+}
+
+export function runLetterQueued(fn) {
+  return queued(fn);
+}
+
+export { layoutOf };
+
 export async function renderLetter(root, letter, values, formats, layout) {
   const extra = layout && typeof layout === 'object' ? layout : {};
   return queued(async () => {

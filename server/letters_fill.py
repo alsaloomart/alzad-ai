@@ -237,7 +237,8 @@ def fill_blank_after(xml, label, value):
     if t_end < 0:
         raise SystemExit("missing_label")
     t_end += len("</w:t>")
-    return xml[:t_end] + insert + xml[t_end:]
+    spacer = mohanad_text_run(" ")
+    return xml[:t_end] + spacer + insert + xml[t_end:]
 
 
 WHITE_SHD = re.compile(
@@ -693,25 +694,85 @@ def stamp_style_font(files, font):
     files[path] = styles.encode("utf-8")
 
 
-def to_png(pdf, dest):
-    # الصفحة الأولى هي الخطاب. بعض ملفات الأصل فيها صفحة تالية فارغة فيها الترويسة فقط.
-    folder = dest.parent / "pages"
-    folder.mkdir(parents=True, exist_ok=True)
-    run = subprocess.run(
-        ["pdftoppm", "-png", "-r", "130", "-f", "1", "-l", "1", str(pdf), str(folder / "page")],
-        capture_output=True,
-        timeout=120,
+PAGE_BREAK_XML = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
+
+
+def _split_body(xml):
+    m = re.search(r"<w:body>(.*)</w:body>", xml, re.S)
+    if not m:
+        raise SystemExit("bad_body")
+    inner = m.group(1)
+    sect = re.search(r"<w:sectPr\b.*?</w:sectPr>\s*$", inner, re.S)
+    if sect:
+        return inner[: sect.start()].rstrip(), sect.group(0)
+    return inner.rstrip(), ""
+
+
+def merge_docx_files(paths, dest):
+    if not paths:
+        raise SystemExit("merge_empty")
+    paths = [Path(p) for p in paths]
+    with zipfile.ZipFile(paths[0]) as z:
+        files = {i.filename: z.read(i.filename) for i in z.infolist() if not i.is_dir()}
+    base_xml = files["word/document.xml"].decode("utf-8")
+    content, sect_pr = _split_body(base_xml)
+    merged = [content]
+    for docx in paths[1:]:
+        with zipfile.ZipFile(docx) as z:
+            xml = z.read("word/document.xml").decode("utf-8")
+        part, _ = _split_body(xml)
+        merged.append(PAGE_BREAK_XML + part)
+    new_xml = re.sub(
+        r"<w:body>.*</w:body>",
+        "<w:body>" + "".join(merged) + sect_pr + "</w:body>",
+        base_xml,
+        count=1,
+        flags=re.S,
     )
+    files["word/document.xml"] = new_xml.encode("utf-8")
+    write_docx(files, dest)
+
+
+def to_pdf_many(docx_paths, outdir):
+    profile = Path(outdir) / "lo-profile-batch"
+    profile.mkdir(parents=True, exist_ok=True)
+    outdir = Path(outdir)
+    paths = [str(Path(p).resolve()) for p in docx_paths]
+    cmd = [
+        "soffice",
+        "--headless",
+        "--norestore",
+        "--nolockcheck",
+        "--nologo",
+        f"-env:UserInstallation=file://{profile}",
+        "--convert-to",
+        "pdf",
+        "--outdir",
+        str(outdir),
+        *paths,
+    ]
+    run = subprocess.run(cmd, capture_output=True, timeout=600)
     if run.returncode != 0:
-        raise SystemExit("png_failed")
-    pages = sorted(folder.glob("page-*.png"))
-    if not pages:
-        raise SystemExit("png_missing")
-    shutil.copyfile(pages[0], dest)
+        sys.stderr.write(run.stderr.decode("utf-8", "replace")[-2000:])
+        raise SystemExit("pdf_failed")
+    pdfs = []
+    for docx in docx_paths:
+        stem = Path(docx).stem
+        pdf = outdir / f"{stem}.pdf"
+        if not pdf.is_file():
+            raise SystemExit("pdf_missing")
+        pdfs.append(str(pdf))
+    return pdfs
 
 
-def main():
-    job = json.load(sys.stdin)
+def zip_files(entries, dest):
+    with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for arc, src in entries:
+            z.write(src, arc)
+    return dest
+
+
+def build_filled_files(job):
     root = Path(job["root"]).resolve()
     source = (root / job["source"]).resolve()
     if root not in source.parents and source != root:
@@ -766,11 +827,33 @@ def main():
     if not any(name.startswith("word/header") and name.endswith(".xml") for name in files):
         donor = (root / job["donor"]).resolve()
         graft_letterhead(files, donor, image)
-    # الورق الرسمي المرسل صفحته Letter، وصورته 1080×1527 بنسبة A4. المخرجات صفحة A4 والصورة تملؤها بتكبير منتظم.
     fit_official_a4(files, image)
+    return files, composed
+
+
+def to_png(pdf, dest):
+    # الصفحة الأولى هي الخطاب. بعض ملفات الأصل فيها صفحة تالية فارغة فيها الترويسة فقط.
+    folder = dest.parent / "pages"
+    folder.mkdir(parents=True, exist_ok=True)
+    run = subprocess.run(
+        ["pdftoppm", "-png", "-r", "130", "-f", "1", "-l", "1", str(pdf), str(folder / "page")],
+        capture_output=True,
+        timeout=120,
+    )
+    if run.returncode != 0:
+        raise SystemExit("png_failed")
+    pages = sorted(folder.glob("page-*.png"))
+    if not pages:
+        raise SystemExit("png_missing")
+    shutil.copyfile(pages[0], dest)
+
+
+def run_fill(job):
     out = Path(job["outDir"])
     out.mkdir(parents=True, exist_ok=True)
-    docx = out / "letter.docx"
+    name = job.get("docxName") or "letter.docx"
+    docx = out / name
+    files, composed = build_filled_files(job)
     write_docx(files, docx)
     result = {"docx": str(docx)}
     if job.get("emitText"):
@@ -783,7 +866,48 @@ def main():
             png = out / "preview.png"
             to_png(pdf, png)
             result["png"] = str(png)
-    json.dump(result, sys.stdout)
+    return result
+
+
+def run_batch_docx(job):
+    shared = job["shared"]
+    out_dir = Path(job["outDir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    docx_paths = []
+    for entry in job.get("entries") or []:
+        one = dict(shared)
+        one.update(entry)
+        one["outDir"] = str(out_dir)
+        one["formats"] = ["docx"]
+        docx_paths.append(run_fill(one)["docx"])
+    return {"docx": docx_paths}
+
+
+def main():
+    job = json.load(sys.stdin)
+    op = job.get("op", "fill")
+    if op == "fill":
+        json.dump(run_fill(job), sys.stdout)
+        return
+    if op == "batch_docx":
+        json.dump(run_batch_docx(job), sys.stdout)
+        return
+    if op == "convert_docx":
+        pdfs = to_pdf_many(job.get("docx") or [], job["outDir"])
+        json.dump({"pdf": pdfs}, sys.stdout)
+        return
+    if op == "merge_docx":
+        dest = Path(job["out"])
+        merge_docx_files(job.get("docx") or [], dest)
+        json.dump({"docx": str(dest)}, sys.stdout)
+        return
+    if op == "zip_files":
+        entries = [(item["arc"], item["path"]) for item in job.get("files") or []]
+        dest = Path(job["out"])
+        zip_files(entries, dest)
+        json.dump({"zip": str(dest)}, sys.stdout)
+        return
+    raise SystemExit("bad_op")
 
 
 if __name__ == "__main__":

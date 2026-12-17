@@ -18,6 +18,7 @@ import { handleLogos } from './logos.mjs';
 import { hasMediaGrant } from './authz.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
 import { handleLetters } from './letters.mjs';
+import { handleLettersBulk } from './letters-bulk.mjs';
 
 const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -630,6 +631,17 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
     }
 
     /* مكتبة الخطابات الجاهزة: لموظفي قسم السكرتير ومن يرى كل الأقسام. الملفات من خادم المنصة. */
+    if (p.startsWith('/api/letters/bulk') && (method === 'GET' || method === 'POST')) {
+      if (req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
+      const staff = await currentStaff(req);
+      await handleLettersBulk(p, method, {
+        root, staff, log,
+        readJson: async () => { const raw = await readBody(req, 10 * 1024 * 1024); return raw ? JSON.parse(raw) : {}; },
+        json: (status, obj) => json(res, status, obj),
+        send: (status, body, type, extra) => send(res, status, body, type, extra)
+      });
+      return;
+    }
     if ((p === '/api/letters' || p.startsWith('/api/letters/')) && (method === 'GET' || method === 'POST')) {
       if (req.headers['x-requested-with'] !== 'zad') return json(res, 403, { error: 'forbidden' });
       const staff = await currentStaff(req);
