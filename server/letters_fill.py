@@ -20,6 +20,19 @@ def esc(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+OFFICIAL_FACE = "AL-Mohanad Bold"
+RFONTS_BOLD = (
+    f'<w:rFonts w:ascii="{OFFICIAL_FACE}" w:hAnsi="{OFFICIAL_FACE}" '
+    f'w:cs="{OFFICIAL_FACE}" w:eastAsia="{OFFICIAL_FACE}" w:hint="cs"/>'
+)
+
+
+def mohanad_text_run(text):
+    """فقرة نصّية جديدة بخط المهند بولد كما في خطابات السكرتير الرسمية."""
+    rpr = f"<w:rPr>{RFONTS_BOLD}<w:b/><w:bCs/><w:rtl/></w:rPr>"
+    return f"<w:r>{rpr}<w:t xml:space=\"preserve\">{esc(text)}</w:t></w:r>"
+
+
 def paragraph_spans(xml):
     spans = []
     i = 0
@@ -212,7 +225,7 @@ def fill_blank_after(xml, label, value):
     idx = xml.find(label)
     if idx < 0 or xml.find(label, idx + len(label)) >= 0:
         raise SystemExit("missing_label")
-    insert = f'<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">{esc(value)}</w:t></w:r>'
+    insert = mohanad_text_run(value)
     end_p = xml.find("</w:p>", idx)
     if end_p < 0:
         raise SystemExit("missing_label")
@@ -297,7 +310,7 @@ def write_paragraph_text(para, text):
     para = open_paragraph(para)
     matches = list(W_T.finditer(para))
     if not matches:
-        insert = f'<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">{esc(text)}</w:t></w:r>'
+        insert = mohanad_text_run(text)
         at = para.rfind("</w:p>")
         if at < 0:
             return para + insert
@@ -402,14 +415,76 @@ def apply_line_spacing(xml, percent):
     return map_paragraphs(xml, one)
 
 
+GREETING_PREFIXES = (
+    "بسم الله",
+    "السلام عليكم ورحمة",
+    "السلام عليكم",
+    "وبعد",
+    "تحية طيبة",
+)
+CLOSING_PREFIXES = ("تحياتي", "وتقبلوا", "مع فائق", "والسلام عليكم")
+TABLE_LABEL_ONLY = ("التاريخ", "اليوم", "الوقت", "المكان", "رقم الاجتماع")
+
+
+def paragraph_jc(para):
+    match = re.search(r'<w:jc\s+w:val="([^"]+)"', para)
+    return match.group(1) if match else None
+
+
+def signature_paragraph_indexes(texts):
+    targets = set()
+    for index, text in enumerate(texts):
+        if "المدير التنفيذي" not in text:
+            continue
+        targets.add(index)
+        nxt = index + 1
+        while nxt < len(texts) and not texts[nxt].strip():
+            nxt += 1
+        if nxt < len(texts):
+            targets.add(nxt)
+    return targets
+
+
+def should_indent_body_paragraph(index, para, plain, sig_idx):
+    if not plain.strip():
+        return False
+    if index in sig_idx:
+        return False
+    s = plain.strip()
+    for prefix in GREETING_PREFIXES:
+        if s.startswith(prefix):
+            return False
+    for prefix in CLOSING_PREFIXES:
+        if s.startswith(prefix):
+            return False
+    if "المدير التنفيذي" in s:
+        return False
+    jc = paragraph_jc(para)
+    if jc in ("center", "left"):
+        return False
+    if s.count(".") >= 12:
+        return False
+    if re.match(r"^أ/\d+", s):
+        return False
+    if re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", s):
+        return False
+    raw = s.rstrip("：: \u00a0")
+    if raw in TABLE_LABEL_ONLY:
+        return False
+    return True
+
+
 def apply_first_line_indent(xml, twips):
-    """مسافة بادئة لأول سطر في كل فقرة غير فارغة (مناسب للعربية RTL)."""
+    """مسافة بادئة لأول سطر في فقرات متن الخطاب فقط."""
     indent = int(twips)
     if indent <= 0:
         return xml
+    texts = paragraph_plain(xml)
+    sig_idx = signature_paragraph_indexes(texts)
 
-    def one(_index, para):
-        if not "".join(html.unescape(m.group(2)) for m in W_T.finditer(para)).strip():
+    def one(index, para):
+        plain = "".join(html.unescape(m.group(2)) for m in W_T.finditer(para))
+        if not should_indent_body_paragraph(index, para, plain, sig_idx):
             return para
         para, ppr, start, end = ensure_ppr(para)
         ppr = set_tag(ppr, "w:ind", {"firstLine": str(indent)})
@@ -421,16 +496,7 @@ def apply_first_line_indent(xml, twips):
 def apply_signature_offset(xml, dx, dy):
     """يحرّك فقرة «المدير التنفيذي» وسطر الاسم الذي يليها معًا. dx لليمين وdy للأسفل، بوحدة twip."""
     texts = paragraph_plain(xml)
-    targets = set()
-    for index, text in enumerate(texts):
-        if "المدير التنفيذي" not in text:
-            continue
-        targets.add(index)
-        nxt = index + 1
-        while nxt < len(texts) and not texts[nxt].strip():
-            nxt += 1
-        if nxt < len(texts):
-            targets.add(nxt)
+    targets = signature_paragraph_indexes(texts)
     if not targets:
         return xml
     frame = (
@@ -456,7 +522,6 @@ MOHANAD = {
     700: ("AL-Mohanad Bold", True),
     800: ("AL-Mohanad Extra Bold", False),
 }
-
 
 def apply_font_weight(xml, weight):
     """يبدّل وجه الخط إلى أحد وجوه المهند الثلاثة. نص الحروف لا يتغير."""

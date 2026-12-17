@@ -19,6 +19,15 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILL = path.join(root, 'server', 'letters_fill.py');
+const DOCX_CHECK = path.join(root, 'tests', 'letters_fill_docx_check.py');
+
+function analyzeDocx(xml, spec) {
+  const run = spawnSync('python3', [DOCX_CHECK], {
+    input: JSON.stringify({ xml, ...spec }),
+    encoding: 'utf8'
+  });
+  assert.equal(run.status, 0, run.stderr || run.stdout || spec.mode);
+}
 
 function runFill(job) {
   const run = spawnSync('python3', [FILL], { input: JSON.stringify(job), encoding: 'utf8' });
@@ -50,19 +59,36 @@ function fillJob(letter, values, extra = {}) {
   };
 }
 
-test('تعديل نص الخطاب لا يفسد XML في annual وapology وquote وcourse', () => {
+test('تعديل نص الخطاب: XML سليم + المهند بولد في الفقرات ذاتية الإغلاق', () => {
   const ids = ['annual', 'apology', 'quote', 'course'];
-  const body = 'فقرة أولى\nفقرة ثانية بعد التعديل';
+  const needle = 'نص التعديل المؤكد';
+  const body = `فقرة أولى ${needle}\nفقرة ثانية ${needle}`;
   for (const id of ids) {
     const letter = LETTERS[id];
     const values = readValues(letter, Object.fromEntries(letter.fields.map((f) => [f.id, f.prefill || 'اختبار'])));
     const made = runFill(fillJob(letter, values, { body }));
-    const xml = readFileSync(made.docx, 'utf8').includes('PK') ? docxXml(readFileSync(made.docx)) : '';
+    const xml = docxXml(readFileSync(made.docx));
     assert.equal(xml.includes('</w:r>>'), false, id);
-    assert.match(xml.replace(/<[^>]+>/g, ''), /بعد التعديل/, id);
-    assert.match(xml, /w:firstLine="360"/, id);
+    analyzeDocx(xml, { mode: 'body_edit', needle });
+    assert.match(xml, /AL-Mohanad Bold/, id);
     assert.match(xml, /w:line="312"/, id);
   }
+});
+
+test('المسافة البادئة للفقرة: متن فقط دون تحية أو فراغ أو توقيع', () => {
+  const letter = LETTERS.annual;
+  const values = readValues(letter, { year: '2025' });
+  const made = runFill(fillJob(letter, values));
+  const xml = docxXml(readFileSync(made.docx));
+  analyzeDocx(xml, { mode: 'indent_rules' });
+  const course = LETTERS.course;
+  const cvals = readValues(course, Object.fromEntries(course.fields.map((f) => [f.id, f.prefill || 'x'])));
+  const cmade = runFill(fillJob(course, cvals));
+  const cxml = docxXml(readFileSync(cmade.docx));
+  assert.match(cxml, /المدير التنفيذي/);
+  const sigPara = cxml.split('</w:p>').find((p) => p.includes('المدير التنفيذي'));
+  assert.ok(sigPara);
+  assert.equal(/w:firstLine="/.test(sigPara), false, 'signature must not be indented');
 });
 
 test('محضر الإتصال المؤسسي وكل الخطابات المعروضة تُعبَّأ دون label_not_blank', () => {
