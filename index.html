@@ -13737,7 +13737,7 @@ const ZadLetters=(()=>{
   const WT='<path d="M7 4.5h5.6a2.8 2.8 0 0 1 0 5.6H7z"/><path d="M7 10.1h6.6a3 3 0 0 1 0 6H7z"/>';
   const WEIGHT_STEPS=[{id:'original', label:'الأصلي'},{id:400, label:'عادي'},{id:700, label:'عريض'},{id:800, label:'Extra Bold'}];
   let catalog=null, folderId='', letterId='', values={}, timer=0, previewUrl='', assistOn=false, formula='', missText='';
-  let bodyText='', bodyReady=false, bodyEdited=false, bodyServerBaseline=null, bodySyncTimer=0, bodyMergeSeq=0, textSeq=0, sigX=0, sigY=0, lineSpacing=100, firstLineIndent=360, weightStep=0, previewSeq=0;
+  let bodyText='', bodyReady=false, bodyEdited=false, bodyServerBaseline=null, bodySyncTimer=0, bodySyncInFlight=null, bodyMergeSeq=0, textSeq=0, sigX=0, sigY=0, lineSpacing=100, firstLineIndent=360, weightStep=0, previewSeq=0;
   let bulkRows=[], bulkHeaders=[], bulkMap={}, bulkOutputMode='separate', bulkPoll=0, bulkJobId='', bulkBusy=false;
   const BULK_MAX_BYTES=10*1024*1024;
   const loadScript=(check,src)=>new Promise((ok,no)=>{if(check())return ok();const s=document.createElement('script');s.src=src;s.onload=()=>ok();s.onerror=()=>no(new Error('lib'));document.head.append(s);});
@@ -13766,31 +13766,121 @@ const ZadLetters=(()=>{
   function stopBulkPoll(){if(bulkPoll){clearInterval(bulkPoll);bulkPoll=0;}}
   async function pollBulk(){const msg=document.getElementById('ltrBkMsg'), bar=document.getElementById('ltrBkProg');if(!bulkJobId)return;const r=await fetch('/api/letters/bulk/'+bulkJobId,{credentials:'same-origin',headers:{'x-requested-with':'zad',Accept:'application/json'}});if(!r.ok)return;const j=await r.json();if(bar)bar.textContent=`${j.done||0} / ${j.total||0}`;if(j.status==='done'){stopBulkPoll();bulkBusy=false;if(msg)msg.textContent='اكتمل التجهيز. جارٍ التحميل…';const d=await fetch('/api/letters/bulk/'+bulkJobId+'/download',{credentials:'same-origin',headers:{'x-requested-with':'zad'}});if(d.ok){const b=await d.blob();const disp=d.headers.get('Content-Disposition')||'';const m=/filename\*=UTF-8''([^;]+)/i.exec(disp);const name=m?decodeURIComponent(m[1]):'خطابات.zip';if(window.ZadDownloadBlob)await ZadDownloadBlob(b,name);if(msg)msg.textContent='تم التحميل.';}else if(msg)msg.textContent='تعذّر التحميل.';bulkJobId='';}
     else if(j.status==='error'){stopBulkPoll();bulkBusy=false;if(msg)msg.textContent='تعذّرت المهمة.';bulkJobId='';}}
-  async function startBulk(btn){const L=letter();const msg=document.getElementById('ltrBkMsg');if(!L||!bulkRows.length||bulkBusy)return;const good=bulkRows.filter((r)=>!r.missing.length);if(!good.length){if(msg)msg.textContent='كل الصفوف ناقصة.';return;}bulkBusy=true;if(btn)btn.disabled=true;if(msg)msg.textContent='جارٍ إنشاء المهمة…';const mode=good.length>50?'separate':bulkOutputMode;const {values:omit,...layout}=payload();void omit;try{const r=await fetch('/api/letters/bulk',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({letterId:L.id,outputMode:mode,rows:bulkRows.map((row)=>({index:row.index,values:row.values})),...layout})});const j=await r.json().catch(()=>({}));if(r.status===429){if(msg)msg.textContent=j.error==='user_busy'?'لديك مهمة جماعية نشطة بالفعل.':'الخادم يجهّز مهمة جماعية أخرى. حاول بعد قليل.';bulkBusy=false;return;}if(!r.ok){if(msg)msg.textContent='تعذّر بدء الإصدار.';bulkBusy=false;return;}bulkJobId=j.jobId;if(msg)msg.textContent='المهمة قيد التنفيذ…';stopBulkPoll();bulkPoll=setInterval(()=>{pollBulk().catch(()=>{});},2000);await pollBulk();}catch(e){if(msg)msg.textContent='تعذّر الاتصال بالخادم.';bulkBusy=false;}finally{if(btn)btn.disabled=false;}}
-  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; bodyServerBaseline=null; clearTimeout(bodySyncTimer); sigX=0; sigY=0; lineSpacing=100; firstLineIndent=360; weightStep=0;};
+  async function startBulk(btn){const L=letter();const msg=document.getElementById('ltrBkMsg');if(!L||!bulkRows.length||bulkBusy)return;const good=bulkRows.filter((r)=>!r.missing.length);if(!good.length){if(msg)msg.textContent='كل الصفوف ناقصة.';return;}bulkBusy=true;if(btn)btn.disabled=true;if(msg)msg.textContent='جارٍ إنشاء المهمة…';const mode=good.length>50?'separate':bulkOutputMode;await flushPendingBodySync();const {values:omit,...layout}=payload();void omit;try{const r=await fetch('/api/letters/bulk',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({letterId:L.id,outputMode:mode,rows:bulkRows.map((row)=>({index:row.index,values:row.values})),...layout})});const j=await r.json().catch(()=>({}));if(r.status===429){if(msg)msg.textContent=j.error==='user_busy'?'لديك مهمة جماعية نشطة بالفعل.':'الخادم يجهّز مهمة جماعية أخرى. حاول بعد قليل.';bulkBusy=false;return;}if(!r.ok){if(msg)msg.textContent='تعذّر بدء الإصدار.';bulkBusy=false;return;}bulkJobId=j.jobId;if(msg)msg.textContent='المهمة قيد التنفيذ…';stopBulkPoll();bulkPoll=setInterval(()=>{pollBulk().catch(()=>{});},2000);await pollBulk();}catch(e){if(msg)msg.textContent='تعذّر الاتصال بالخادم.';bulkBusy=false;}finally{if(btn)btn.disabled=false;}}
+  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; bodyServerBaseline=null; clearTimeout(bodySyncTimer); bodySyncInFlight=null; sigX=0; sigY=0; lineSpacing=100; firstLineIndent=360; weightStep=0;};
   const splitBodyLines=(s)=>String(s||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n');
+  const lineDiffSpans=(prev,next)=>{
+    let a=0;
+    while(a<prev.length&&a<next.length&&prev[a]===next[a])a++;
+    let sb=0;
+    while(sb<prev.length-a&&sb<next.length-a&&prev[prev.length-1-sb]===next[next.length-1-sb])sb++;
+    const prefix=prev.slice(0,a),suffix=prev.slice(prev.length-sb);
+    return {prefix,suffix,oldSpan:prev.slice(a,prev.length-sb),newSpan:next.slice(a,next.length-sb)};
+  };
+  const applyLineFieldPatch=(cur,prev,next)=>{
+    if(prev===next)return cur;
+    if(cur===prev)return next;
+    const {prefix,suffix,oldSpan,newSpan}=lineDiffSpans(prev,next);
+  const sfxMark=suffix.trim()||suffix;
+    const si=sfxMark?cur.lastIndexOf(sfxMark):-1;
+    if(si<0){
+      if(oldSpan&&cur.includes(oldSpan))return cur.split(oldSpan).join(newSpan);
+      return cur;
+    }
+    const head=cur.slice(0,si),tail=cur.slice(si);
+    const prevMid=prev.slice(prefix.length,prev.length-suffix.length);
+    const nextMid=next.slice(prefix.length,next.length-suffix.length);
+    if(cur.startsWith(prefix)&&cur.endsWith(suffix)){
+      const mid=head.slice(prefix.length);
+      if(oldSpan&&mid.includes(oldSpan))return prefix+mid.split(oldSpan).join(newSpan)+tail;
+      if(prevMid===mid||!mid.trim()||/^[\s.]+$/.test(mid))return prefix+nextMid+tail;
+    }
+    if(oldSpan&&head.includes(oldSpan))return head.split(oldSpan).join(newSpan)+tail;
+    if(prevMid&&head.includes(prevMid))return head.split(prevMid).join(nextMid)+tail;
+    if((!prevMid.trim()||/^[\s.]+$/.test(prevMid))&&nextMid){
+      const stem=head.replace(/[\s.]+$/,'');
+      const pad=nextMid.endsWith(' ')?'':' ';
+      return stem+(stem.endsWith(' ')||!pad?'':pad)+nextMid+tail;
+    }
+    if(oldSpan&&cur.includes(oldSpan))return cur.split(oldSpan).join(newSpan);
+    return cur;
+  };
+  const linesAlignMatch=(a,b)=>{
+    if(a===b)return true;
+    if(!a||!b)return false;
+    let c=0;
+    while(c<a.length&&c<b.length&&a[c]===b[c])c++;
+    const min=Math.max(1,Math.min(a.length,b.length));
+    return c>=Math.min(12,Math.ceil(min*0.35));
+  };
+  const lcsBaseMap=(userLines,baseLines)=>{
+    const n=userLines.length,m=baseLines.length;
+    const dp=Array.from({length:n+1},()=>Array(m+1).fill(0));
+    for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=linesAlignMatch(userLines[i-1],baseLines[j-1])?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+    const map=Array(n).fill(-1);
+    let i=n,j=m;
+    while(i>0&&j>0){
+      if(linesAlignMatch(userLines[i-1],baseLines[j-1])){map[i-1]=j-1;i--;j--;}
+      else if(dp[i-1][j]>=dp[i][j-1])i--;
+      else j--;
+    }
+    return map;
+  };
   const mergeBodyWithServerBaseline=(userBody,baseText,newServerText)=>{
     const userLines=splitBodyLines(userBody), baseLines=splitBodyLines(baseText), newLines=splitBodyLines(newServerText);
-    const len=Math.max(userLines.length,baseLines.length,newLines.length);
-    const out=[];
-    for(let i=0;i<len;i++){
-      const u=userLines[i]??'', b=baseLines[i]??'', n=newLines[i]??'';
-      out.push(u===b?n:u);
+    const map=lcsBaseMap(userLines,baseLines);
+    const out=userLines.slice();
+    for(let u=0;u<userLines.length;u++){
+      let b=map[u];
+      if(b<0){
+        let best=-1,score=-1;
+        const curLn=userLines[u];
+        for(let j=0;j<baseLines.length;j++){
+          if(baseLines[j]===newLines[j])continue;
+          let c=0;
+          while(c<curLn.length&&c<baseLines[j].length&&curLn[c]===baseLines[j][c])c++;
+          if(c>=8&&c>score){score=c;best=j;}
+        }
+        if(best>=0)b=best;
+      }
+      if(b<0)continue;
+      const prev=baseLines[b]??'', next=newLines[b]??'';
+      if(prev===next)continue;
+      out[u]=applyLineFieldPatch(userLines[u],prev,next);
     }
     return out.join('\n');
   };
   async function syncBodyFromServer(){
-    const L=letter();
-    if(!L||!bodyEdited||!bodyReady||bodyServerBaseline==null)return;
-    const seq=++bodyMergeSeq;
-    const r=await fetch('/api/letters/'+L.id+'/text',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({values})});
-    if(!r.ok||seq!==bodyMergeSeq||!bodyEdited)return;
-    const j=await r.json();
-    const fresh=typeof j.text==='string'?j.text:'';
-    bodyText=mergeBodyWithServerBaseline(bodyText,bodyServerBaseline,fresh);
-    bodyServerBaseline=fresh;
-    const el=document.getElementById('ltrBody');
-    if(el)el.value=bodyText;
+    if(bodySyncInFlight)return bodySyncInFlight;
+    bodySyncInFlight=(async()=>{
+      try{
+        const L=letter();
+        if(!L||!bodyEdited||!bodyReady||bodyServerBaseline==null)return;
+        const seq=++bodyMergeSeq;
+        const r=await fetch('/api/letters/'+L.id+'/text',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({values})});
+        if(!r.ok||seq!==bodyMergeSeq||!bodyEdited)return;
+        const j=await r.json();
+        const fresh=typeof j.text==='string'?j.text:'';
+        bodyText=mergeBodyWithServerBaseline(bodyText,bodyServerBaseline,fresh);
+        bodyServerBaseline=fresh;
+        const el=document.getElementById('ltrBody');
+        if(el)el.value=bodyText;
+      }finally{bodySyncInFlight=null;}
+    })();
+    return bodySyncInFlight;
+  }
+  async function flushPendingBodySync(){
+    if(!bodyEdited||!bodyReady||bodyServerBaseline==null)return;
+    while(true){
+      clearTimeout(bodySyncTimer);
+      bodySyncTimer=0;
+      const tick=bodyMergeSeq;
+      if(bodySyncInFlight)await bodySyncInFlight;
+      else await syncBodyFromServer();
+      clearTimeout(bodySyncTimer);
+      bodySyncTimer=0;
+      if(!bodySyncTimer&&bodyMergeSeq===tick)break;
+    }
   }
   const queueBodyServerSync=()=>{clearTimeout(bodySyncTimer);bodySyncTimer=setTimeout(()=>{syncBodyFromServer().then(()=>schedule()).catch(()=>schedule());},320);};
   const payload=()=>{const o={values, signature:{dx:sigX, dy:sigY}, lineSpacing, firstLineIndent}; if(bodyReady) o.body=bodyText; if(WEIGHT_STEPS[weightStep].id!=='original') o.fontWeight=WEIGHT_STEPS[weightStep].id; return o;};
@@ -13826,6 +13916,7 @@ const ZadLetters=(()=>{
     const L=letter(), note=document.getElementById('ltrPrevNote'), img=document.getElementById('ltrImg');
     if(!note||!img)return;
     if(!L){img.hidden=true;img.removeAttribute('src');note.textContent='اختر خطابًا لمعاينته على الورق الرسمي.';return;}
+    await flushPendingBodySync();
     const seq=++previewSeq;
     note.textContent='جارٍ تجهيز المعاينة…';
     const r=await fetch('/api/letters/'+L.id+'/preview',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify(payload())});
@@ -13848,6 +13939,7 @@ const ZadLetters=(()=>{
     }
     const miss=missing();
     const box=document.getElementById('ltrAlert');
+    await flushPendingBodySync();
     const r=await fetch('/api/letters/'+L.id+'/'+kind,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify(payload())});
     if(!r.ok){let j={};try{j=await r.json();}catch(e){}alertBox(j.missing&&j.missing.length?j.missing:['تعذّر إصدار الخطاب']);return;}
     const warn=warnFromHdr(r);
@@ -13915,7 +14007,7 @@ const ZadLetters=(()=>{
     const bodyEl=document.getElementById('ltrBody');
     if(bodyEl)bodyEl.addEventListener('input',()=>{if(!bodyEdited&&bodyServerBaseline==null)bodyServerBaseline=bodyText;bodyEdited=true;bodyReady=true;bodyText=bodyEl.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;schedule();});
     const refreshBtn=document.getElementById('ltrRefreshPreview');
-    if(refreshBtn)refreshBtn.addEventListener('click',()=>{clearTimeout(timer);preview().catch(()=>{});});
+    if(refreshBtn)refreshBtn.addEventListener('click',()=>{clearTimeout(timer);flushPendingBodySync().then(()=>preview()).catch(()=>{});});
     host.querySelectorAll('[data-sig]').forEach((b)=>b.addEventListener('click',()=>{const step=200;if(b.dataset.sig==='up')sigY-=step;if(b.dataset.sig==='down')sigY+=step;if(b.dataset.sig==='right')sigX+=step;if(b.dataset.sig==='left')sigX-=step;sigX=Math.max(-4000,Math.min(4000,sigX));sigY=Math.max(-4000,Math.min(4000,sigY));schedule();}));
     const gapPlus=document.getElementById('ltrGapPlus'), gapMinus=document.getElementById('ltrGapMinus');
     if(gapPlus)gapPlus.addEventListener('click',()=>{lineSpacing=Math.min(200,lineSpacing+10);const v=document.getElementById('ltrGapVal');if(v)v.textContent=lineSpacing+'%';schedule();});

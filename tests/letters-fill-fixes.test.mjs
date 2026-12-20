@@ -1,5 +1,5 @@
 /**
- * إصلاحات خطابات السكرتير: دمج المتن مع أساس الخادم، nbsp، w:vanish.
+ * إصلاحات خطابات السكرتير: دمج المتن مع أساس الخادم، nbsp، w:vanish، flush.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,34 +15,64 @@ const FILL = path.join(root, 'server', 'letters_fill.py');
 const INDEX = path.join(root, 'index.html');
 const HIDDEN_TAMEED = 'ميلر أمير المنطقة من المواطنة/ اجةود بنت مصلح العرماني';
 const html = readFileSync(INDEX, 'utf8');
+const lettersBlock = html.slice(html.indexOf('const ZadLetters'), html.indexOf('window.ZadLetters=ZadLetters'));
 
-function extractConstStmt(name) {
-  const start = html.indexOf(`const ${name}=`);
+function extractConstFn(name) {
+  const needle = `const ${name}=`;
+  const start = lettersBlock.indexOf(needle);
   assert.ok(start >= 0, `missing ${name} in index.html`);
-  const end = html.indexOf(';', start);
-  assert.ok(end > start, `unterminated ${name}`);
-  return html.slice(start, end + 1);
-}
-
-function extractMergeBlock() {
-  const needle = 'const mergeBodyWithServerBaseline=';
-  const start = html.indexOf(needle);
-  assert.ok(start >= 0, 'mergeBodyWithServerBaseline missing');
-  const open = html.indexOf('{', start);
+  const arrow = lettersBlock.indexOf('=>', start);
+  const brace = lettersBlock.indexOf('{', arrow);
+  if (brace < 0 || brace > lettersBlock.indexOf(';', start)) {
+    const end = lettersBlock.indexOf(';', start);
+    return lettersBlock.slice(start, end + 1);
+  }
   let depth = 0;
-  for (let i = open; i < html.length; i++) {
-    if (html[i] === '{') depth += 1;
-    else if (html[i] === '}') {
+  for (let i = brace; i < lettersBlock.length; i++) {
+    if (lettersBlock[i] === '{') depth += 1;
+    else if (lettersBlock[i] === '}') {
       depth -= 1;
-      if (depth === 0) return html.slice(start, i + 1) + ';';
+      if (depth === 0) return lettersBlock.slice(start, i + 1) + ';';
     }
   }
-  throw new Error('unclosed mergeBodyWithServerBaseline');
+  throw new Error(`unclosed ${name}`);
+}
+
+function extractAsyncFn(name) {
+  const needle = `async function ${name}`;
+  const start = lettersBlock.indexOf(needle);
+  assert.ok(start >= 0, `missing ${name}`);
+  const brace = lettersBlock.indexOf('{', start);
+  let depth = 0;
+  for (let i = brace; i < lettersBlock.length; i++) {
+    if (lettersBlock[i] === '{') depth += 1;
+    else if (lettersBlock[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return lettersBlock.slice(start, i + 1);
+    }
+  }
+  throw new Error(`unclosed async ${name}`);
 }
 
 function loadBodyMergeFromIndex() {
-  const src = extractConstStmt('splitBodyLines') + extractMergeBlock();
-  return new Function(`${src} return { splitBodyLines, mergeBodyWithServerBaseline };`)();
+  const parts = ['splitBodyLines', 'lineDiffSpans', 'applyLineFieldPatch', 'linesAlignMatch', 'lcsBaseMap', 'mergeBodyWithServerBaseline'].map(extractConstFn);
+  return new Function(`${parts.join('')} return { splitBodyLines, lineDiffSpans, applyLineFieldPatch, linesAlignMatch, lcsBaseMap, mergeBodyWithServerBaseline };`)();
+}
+
+function loadFlushHarness() {
+  const flushSrc = extractAsyncFn('flushPendingBodySync');
+  return new Function(
+    'state',
+    `let bodySyncTimer=state.bodySyncTimer, bodySyncInFlight=state.bodySyncInFlight, bodyMergeSeq=state.bodyMergeSeq, bodyEdited=state.bodyEdited, bodyReady=state.bodyReady, bodyServerBaseline=state.bodyServerBaseline, bodyText=state.bodyText;
+const syncState=state;
+async function syncBodyFromServer(){
+  if(bodySyncInFlight)return bodySyncInFlight;
+  bodySyncInFlight=syncState.syncImpl().finally(()=>{bodySyncInFlight=null;});
+  return bodySyncInFlight;
+}
+${flushSrc}
+return flushPendingBodySync;`
+  );
 }
 
 function runFill(job) {
@@ -87,6 +117,7 @@ const { mergeBodyWithServerBaseline } = loadBodyMergeFromIndex();
 
 test('كود الدمج مُحمَّل من index.html وليس نسخة مكررة', () => {
   assert.match(html, /const mergeBodyWithServerBaseline=/);
+  assert.match(html, /const lcsBaseMap=/);
   assert.equal(html.includes('function syncBodyField'), false);
   assert.equal(typeof mergeBodyWithServerBaseline, 'function');
 });
@@ -95,7 +126,7 @@ test('(أ) حقل معبَّأ يتغير: يحدَّث السطر غير الم
   const letter = LETTERS.tameed;
   const seed = { vendor: 'السلمان للطباعة', when: '18/06/2025', qty: '1000', item: 'شنطة هدية' };
   const base = serverText(letter, readValues(letter, seed));
-  const userBefore = base + '\nسطر يدوي';
+  const userBefore = `${base}\nسطر يدوي`;
   const user = mergeBodyWithServerBaseline(
     userBefore,
     base,
@@ -136,6 +167,64 @@ test('(ج) نص يدوي يحوي عبارة الحقل لا يُستبدل عن
   assert.match(merged, /بلدية القصيم/);
   const note = merged.split('\n').find((l) => l.includes('ملاحظة:'));
   assert.ok(note && note.includes('جهة الاختبار') && !note.includes('بلدية القصيم'));
+});
+
+test('تعديل سطر الحقل الفارغ ثم التعبئة يحافظ على التعديل ويُدخل المخاطب', () => {
+  const letter = LETTERS.visit;
+  const emptyVals = readValues(letter, { addressee: '' });
+  const base = serverText(letter, emptyVals);
+  const lines = base.split('\n');
+  const idx = lines.findIndex((l) => l.includes('السادة/'));
+  assert.ok(idx >= 0);
+  lines[idx] = `${lines[idx].replace('السادة/', 'السادة:/')} `;
+  const userEdited = lines.join('\n');
+  const filled = serverText(letter, readValues(letter, { addressee: 'بلدية بريدة' }));
+  const merged = mergeBodyWithServerBaseline(userEdited, base, filled);
+  assert.match(merged, /بلدية بريدة/);
+  assert.match(merged.split('\n')[idx], /السادة:\//);
+});
+
+test('إدراج سطر فوق سطر الحقل ثم تغيير المخاطب', () => {
+  const letter = LETTERS.visit;
+  const v1 = readValues(letter, { addressee: 'بلدية بريدة' });
+  const base = serverText(letter, v1);
+  const inserted = 'سطر مُدرَج أعلى سطر المخاطب';
+  const user = `${inserted}\n${base}`;
+  const v2 = serverText(letter, readValues(letter, { addressee: 'أمانة المنطقة' }));
+  const merged = mergeBodyWithServerBaseline(user, base, v2);
+  assert.match(merged, /أمانة المنطقة/);
+  assert.equal(merged.includes('بلدية بريدة'), false);
+  assert.match(merged.split('\n')[0], /سطر مُدرَج/);
+});
+
+test('flushPendingBodySync ينتظر المزامنة المعلّقة قبل قراءة body', async () => {
+  assert.match(html, /async function flushPendingBodySync/);
+  const makeFlush = loadFlushHarness();
+  const state = {
+    bodySyncTimer: setTimeout(() => {}, 60_000),
+    bodySyncInFlight: null,
+    bodyMergeSeq: 0,
+    bodyEdited: true,
+    bodyReady: true,
+    bodyServerBaseline: 'base',
+    bodyText: 'قبل',
+    syncCalls: 0,
+    async syncImpl() {
+      state.syncCalls += 1;
+      await new Promise((r) => setTimeout(r, 25));
+      state.bodyText = 'بعد المزامنة';
+      state.bodyMergeSeq += 1;
+    }
+  };
+  const flush = makeFlush(state);
+  let bodyForPayload = 'قديم';
+  const pending = flush().then(() => {
+    bodyForPayload = state.bodyText;
+  });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(state.syncCalls, 1);
+  await pending;
+  assert.equal(bodyForPayload, 'بعد المزامنة');
 });
 
 test('استخراج النص للمحرّر يتخطى w:vanish في القوالب الأربعة', () => {
