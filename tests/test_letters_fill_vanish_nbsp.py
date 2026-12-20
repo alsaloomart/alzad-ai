@@ -2,6 +2,7 @@
 """اختبارات وحدة لـ run_is_vanished و paragraph_plain و sanitize_nbsp_xml."""
 import importlib.util
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +32,28 @@ class LettersFillVanishNbsp(unittest.TestCase):
         out = lf.sanitize_nbsp_xml(xml)
         self.assertIn("آ مل", out)
         self.assertNotIn("\u00a0", out)
+
+    def test_salafa_build_filled_files_strips_nbsp_e2e(self):
+        src = ROOT / "letters/library/نمذجة/سلفة.docx"
+        with zipfile.ZipFile(src) as z:
+            source_xml = z.read("word/document.xml").decode("utf-8")
+        self.assertGreaterEqual(source_xml.count("\u00a0"), 20)
+        job = {
+            "root": str(ROOT),
+            "source": "letters/library/نمذجة/سلفة.docx",
+            "replacements": [
+                ["مدير إدارة الموارد البشرية", "مدير إدارة الموارد البشرية"],
+                ["70,000", "70,000"],
+                ["سبعون ألف ريال فقط لا غير", "سبعون ألف ريال فقط لا غير"],
+                ["..............", "سعد بن محمد"],
+            ],
+            "labelFills": [],
+            "letterheadDoc": "letters/letterhead.docx",
+            "donor": "letters/library/دعوة زيارة/خطاب طلب زيارة جمعية الزاد.docx",
+        }
+        files, _ = lf.build_filled_files(job)
+        out_xml = files["word/document.xml"].decode("utf-8")
+        self.assertNotIn("\u00a0", out_xml)
 
 
 if __name__ == "__main__":
