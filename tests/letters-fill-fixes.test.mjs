@@ -55,23 +55,25 @@ function extractAsyncFn(name) {
 }
 
 function loadBodyMergeFromIndex() {
-  const parts = ['splitBodyLines', 'lineDiffSpans', 'applyLineFieldPatch', 'linesAlignMatch', 'lcsBaseMap', 'mergeBodyWithServerBaseline'].map(extractConstFn);
-  return new Function(`${parts.join('')} return { splitBodyLines, lineDiffSpans, applyLineFieldPatch, linesAlignMatch, lcsBaseMap, mergeBodyWithServerBaseline };`)();
+  const parts = ['splitBodyLines', 'lineDiffSpans', 'gapBeforeTail', 'applyLineFieldPatch', 'linesAlignMatch', 'lcsBaseMap', 'mergeBodyWithServerBaseline'].map(extractConstFn);
+  return new Function(`${parts.join('')} return { splitBodyLines, lineDiffSpans, gapBeforeTail, applyLineFieldPatch, linesAlignMatch, lcsBaseMap, mergeBodyWithServerBaseline };`)();
 }
 
-function loadFlushHarness() {
+function loadFlushSyncFromIndex() {
+  const mergeParts = ['splitBodyLines', 'lineDiffSpans', 'gapBeforeTail', 'applyLineFieldPatch', 'linesAlignMatch', 'lcsBaseMap', 'mergeBodyWithServerBaseline'].map(extractConstFn);
+  const syncSrc = extractAsyncFn('syncBodyFromServer');
   const flushSrc = extractAsyncFn('flushPendingBodySync');
   return new Function(
-    'state',
-    `let bodySyncTimer=state.bodySyncTimer, bodySyncInFlight=state.bodySyncInFlight, bodyMergeSeq=state.bodyMergeSeq, bodyEdited=state.bodyEdited, bodyReady=state.bodyReady, bodyServerBaseline=state.bodyServerBaseline, bodyText=state.bodyText;
-const syncState=state;
-async function syncBodyFromServer(){
-  if(bodySyncInFlight)return bodySyncInFlight;
-  bodySyncInFlight=syncState.syncImpl().finally(()=>{bodySyncInFlight=null;});
-  return bodySyncInFlight;
-}
+    'ctx',
+    `${mergeParts.join('')}
+let bodySyncTimer=ctx.bodySyncTimer||0, bodySyncInFlight=null, bodyMergeSeq=0, bodySyncDirtySeq=ctx.bodySyncDirtySeq||0;
+let bodyEdited=true, bodyReady=true, bodyServerBaseline=ctx.bodyServerBaseline, bodyText=ctx.bodyText, values=ctx.values||{};
+const letter=()=>ctx.letterObj;
+const fetch=(...args)=>ctx.fetch(...args);
+const document={getElementById:()=>null};
+${syncSrc}
 ${flushSrc}
-return flushPendingBodySync;`
+return { flushPendingBodySync, syncBodyFromServer, getBody:()=>bodyText, getDirty:()=>bodySyncDirtySeq };`
   );
 }
 
@@ -197,34 +199,55 @@ test('إدراج سطر فوق سطر الحقل ثم تغيير المخاطب'
   assert.match(merged.split('\n')[0], /سطر مُدرَج/);
 });
 
-test('flushPendingBodySync ينتظر المزامنة المعلّقة قبل قراءة body', async () => {
-  assert.match(html, /async function flushPendingBodySync/);
-  const makeFlush = loadFlushHarness();
-  const state = {
+test('flushPendingBodySync يستدعي fetch مرة واحدة ويحدّث body قبل payload', async () => {
+  assert.match(html, /bodySyncDirtySeq/);
+  assert.match(html, /async function syncBodyFromServer/);
+  const create = loadFlushSyncFromIndex();
+  let fetchCalls = 0;
+  const ctx = {
     bodySyncTimer: setTimeout(() => {}, 60_000),
-    bodySyncInFlight: null,
-    bodyMergeSeq: 0,
-    bodyEdited: true,
-    bodyReady: true,
-    bodyServerBaseline: 'base',
-    bodyText: 'قبل',
-    syncCalls: 0,
-    async syncImpl() {
-      state.syncCalls += 1;
-      await new Promise((r) => setTimeout(r, 25));
-      state.bodyText = 'بعد المزامنة';
-      state.bodyMergeSeq += 1;
+    bodySyncDirtySeq: 1,
+    bodyServerBaseline: 'سطر أصل\n',
+    bodyText: 'سطر أصل\n',
+    values: { addressee: 'بلدية بريدة' },
+    letterObj: { id: 'visit' },
+    async fetch() {
+      fetchCalls += 1;
+      return {
+        ok: true,
+        json: async () => ({ text: 'سطر محدّث بلدية بريدة\n' })
+      };
     }
   };
-  const flush = makeFlush(state);
+  const api = create(ctx);
   let bodyForPayload = 'قديم';
-  const pending = flush().then(() => {
-    bodyForPayload = state.bodyText;
-  });
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(state.syncCalls, 1);
-  await pending;
-  assert.equal(bodyForPayload, 'بعد المزامنة');
+  await api.flushPendingBodySync();
+  bodyForPayload = api.getBody();
+  assert.equal(fetchCalls, 1);
+  assert.match(bodyForPayload, /بلدية بريدة/);
+  assert.notEqual(bodyForPayload, 'قديم');
+});
+
+test('تعبئة المخاطب مع تعديل لاحقة سلمهم تحافظ على المسافة قبل سلمهم', () => {
+  const letter = LETTERS.visit;
+  const empty = readValues(letter, { addressee: '' });
+  const base = serverText(letter, empty);
+  const lines = base.split('\n');
+  const idx = lines.findIndex((l) => l.includes('السادة/'));
+  assert.ok(idx >= 0);
+  lines[idx] = 'السادة/  سلمهم الله المحترمين';
+  const user = lines.join('\n');
+  const normSpaces = (s) => s.replace(/\s+/g, ' ').trim();
+  const filled = serverText(letter, readValues(letter, { addressee: 'بلدية بريدة' }));
+  const afterFill = mergeBodyWithServerBaseline(user, base, filled);
+  const row = afterFill.split('\n').find((l) => l.includes('السادة/'));
+  assert.equal(normSpaces(row), 'السادة/ بلدية بريدة سلمهم الله المحترمين');
+  const cleared = serverText(letter, readValues(letter, { addressee: '' }));
+  const afterClear = mergeBodyWithServerBaseline(afterFill, filled, cleared);
+  const refilled = serverText(letter, readValues(letter, { addressee: 'أمانة المنطقة' }));
+  const afterRefill = mergeBodyWithServerBaseline(afterClear, cleared, refilled);
+  const row2 = afterRefill.split('\n').find((l) => l.includes('السادة/'));
+  assert.equal(normSpaces(row2), 'السادة/ أمانة المنطقة سلمهم الله المحترمين');
 });
 
 test('استخراج النص للمحرّر يتخطى w:vanish في القوالب الأربعة', () => {

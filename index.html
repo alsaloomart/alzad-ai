@@ -13737,7 +13737,7 @@ const ZadLetters=(()=>{
   const WT='<path d="M7 4.5h5.6a2.8 2.8 0 0 1 0 5.6H7z"/><path d="M7 10.1h6.6a3 3 0 0 1 0 6H7z"/>';
   const WEIGHT_STEPS=[{id:'original', label:'الأصلي'},{id:400, label:'عادي'},{id:700, label:'عريض'},{id:800, label:'Extra Bold'}];
   let catalog=null, folderId='', letterId='', values={}, timer=0, previewUrl='', assistOn=false, formula='', missText='';
-  let bodyText='', bodyReady=false, bodyEdited=false, bodyServerBaseline=null, bodySyncTimer=0, bodySyncInFlight=null, bodyMergeSeq=0, textSeq=0, sigX=0, sigY=0, lineSpacing=100, firstLineIndent=360, weightStep=0, previewSeq=0;
+  let bodyText='', bodyReady=false, bodyEdited=false, bodyServerBaseline=null, bodySyncTimer=0, bodySyncInFlight=null, bodyMergeSeq=0, bodySyncDirtySeq=0, textSeq=0, sigX=0, sigY=0, lineSpacing=100, firstLineIndent=360, weightStep=0, previewSeq=0;
   let bulkRows=[], bulkHeaders=[], bulkMap={}, bulkOutputMode='separate', bulkPoll=0, bulkJobId='', bulkBusy=false;
   const BULK_MAX_BYTES=10*1024*1024;
   const loadScript=(check,src)=>new Promise((ok,no)=>{if(check())return ok();const s=document.createElement('script');s.src=src;s.onload=()=>ok();s.onerror=()=>no(new Error('lib'));document.head.append(s);});
@@ -13767,7 +13767,7 @@ const ZadLetters=(()=>{
   async function pollBulk(){const msg=document.getElementById('ltrBkMsg'), bar=document.getElementById('ltrBkProg');if(!bulkJobId)return;const r=await fetch('/api/letters/bulk/'+bulkJobId,{credentials:'same-origin',headers:{'x-requested-with':'zad',Accept:'application/json'}});if(!r.ok)return;const j=await r.json();if(bar)bar.textContent=`${j.done||0} / ${j.total||0}`;if(j.status==='done'){stopBulkPoll();bulkBusy=false;if(msg)msg.textContent='اكتمل التجهيز. جارٍ التحميل…';const d=await fetch('/api/letters/bulk/'+bulkJobId+'/download',{credentials:'same-origin',headers:{'x-requested-with':'zad'}});if(d.ok){const b=await d.blob();const disp=d.headers.get('Content-Disposition')||'';const m=/filename\*=UTF-8''([^;]+)/i.exec(disp);const name=m?decodeURIComponent(m[1]):'خطابات.zip';if(window.ZadDownloadBlob)await ZadDownloadBlob(b,name);if(msg)msg.textContent='تم التحميل.';}else if(msg)msg.textContent='تعذّر التحميل.';bulkJobId='';}
     else if(j.status==='error'){stopBulkPoll();bulkBusy=false;if(msg)msg.textContent='تعذّرت المهمة.';bulkJobId='';}}
   async function startBulk(btn){const L=letter();const msg=document.getElementById('ltrBkMsg');if(!L||!bulkRows.length||bulkBusy)return;const good=bulkRows.filter((r)=>!r.missing.length);if(!good.length){if(msg)msg.textContent='كل الصفوف ناقصة.';return;}bulkBusy=true;if(btn)btn.disabled=true;if(msg)msg.textContent='جارٍ إنشاء المهمة…';const mode=good.length>50?'separate':bulkOutputMode;await flushPendingBodySync();const {values:omit,...layout}=payload();void omit;try{const r=await fetch('/api/letters/bulk',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({letterId:L.id,outputMode:mode,rows:bulkRows.map((row)=>({index:row.index,values:row.values})),...layout})});const j=await r.json().catch(()=>({}));if(r.status===429){if(msg)msg.textContent=j.error==='user_busy'?'لديك مهمة جماعية نشطة بالفعل.':'الخادم يجهّز مهمة جماعية أخرى. حاول بعد قليل.';bulkBusy=false;return;}if(!r.ok){if(msg)msg.textContent='تعذّر بدء الإصدار.';bulkBusy=false;return;}bulkJobId=j.jobId;if(msg)msg.textContent='المهمة قيد التنفيذ…';stopBulkPoll();bulkPoll=setInterval(()=>{pollBulk().catch(()=>{});},2000);await pollBulk();}catch(e){if(msg)msg.textContent='تعذّر الاتصال بالخادم.';bulkBusy=false;}finally{if(btn)btn.disabled=false;}}
-  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; bodyServerBaseline=null; clearTimeout(bodySyncTimer); bodySyncInFlight=null; sigX=0; sigY=0; lineSpacing=100; firstLineIndent=360; weightStep=0;};
+  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; bodyServerBaseline=null; clearTimeout(bodySyncTimer); bodySyncInFlight=null; bodyMergeSeq=0; bodySyncDirtySeq=0; sigX=0; sigY=0; lineSpacing=100; firstLineIndent=360; weightStep=0;};
   const splitBodyLines=(s)=>String(s||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n');
   const lineDiffSpans=(prev,next)=>{
     let a=0;
@@ -13776,6 +13776,10 @@ const ZadLetters=(()=>{
     while(sb<prev.length-a&&sb<next.length-a&&prev[prev.length-1-sb]===next[next.length-1-sb])sb++;
     const prefix=prev.slice(0,a),suffix=prev.slice(prev.length-sb);
     return {prefix,suffix,oldSpan:prev.slice(a,prev.length-sb),newSpan:next.slice(a,next.length-sb)};
+  };
+  const gapBeforeTail=(tail)=>{
+    const lead=(tail.match(/^(\s+)/)||['',''])[1];
+    return lead.length?lead:' ';
   };
   const applyLineFieldPatch=(cur,prev,next)=>{
     if(prev===next)return cur;
@@ -13799,8 +13803,9 @@ const ZadLetters=(()=>{
     if(prevMid&&head.includes(prevMid))return head.split(prevMid).join(nextMid)+tail;
     if((!prevMid.trim()||/^[\s.]+$/.test(prevMid))&&nextMid){
       const stem=head.replace(/[\s.]+$/,'');
-      const pad=nextMid.endsWith(' ')?'':' ';
-      return stem+(stem.endsWith(' ')||!pad?'':pad)+nextMid+tail;
+      const value=(newSpan||nextMid).trim();
+      const sp=stem.endsWith(' ')||!value.length?'':' ';
+      return stem+sp+value+gapBeforeTail(tail)+tail.trimStart();
     }
     if(oldSpan&&cur.includes(oldSpan))return cur.split(oldSpan).join(newSpan);
     return cur;
@@ -13841,6 +13846,11 @@ const ZadLetters=(()=>{
           while(c<curLn.length&&c<baseLines[j].length&&curLn[c]===baseLines[j][c])c++;
           if(c>=8&&c>score){score=c;best=j;}
         }
+        if(best<0&&curLn.includes('السادة/')){
+          for(let j=0;j<baseLines.length;j++){
+            if(baseLines[j].includes('السادة/')&&baseLines[j]!==newLines[j]){best=j;break;}
+          }
+        }
         if(best>=0)b=best;
       }
       if(b<0)continue;
@@ -13871,18 +13881,18 @@ const ZadLetters=(()=>{
   }
   async function flushPendingBodySync(){
     if(!bodyEdited||!bodyReady||bodyServerBaseline==null)return;
+    let guard=0;
     while(true){
       clearTimeout(bodySyncTimer);
       bodySyncTimer=0;
-      const tick=bodyMergeSeq;
+      const target=bodySyncDirtySeq;
       if(bodySyncInFlight)await bodySyncInFlight;
       else await syncBodyFromServer();
-      clearTimeout(bodySyncTimer);
-      bodySyncTimer=0;
-      if(!bodySyncTimer&&bodyMergeSeq===tick)break;
+      if(bodySyncDirtySeq<=target)break;
+      if(++guard>8)break;
     }
   }
-  const queueBodyServerSync=()=>{clearTimeout(bodySyncTimer);bodySyncTimer=setTimeout(()=>{syncBodyFromServer().then(()=>schedule()).catch(()=>schedule());},320);};
+  const queueBodyServerSync=()=>{bodySyncDirtySeq+=1;clearTimeout(bodySyncTimer);bodySyncTimer=setTimeout(()=>{syncBodyFromServer().then(()=>schedule()).catch(()=>schedule());},320);};
   const payload=()=>{const o={values, signature:{dx:sigX, dy:sigY}, lineSpacing, firstLineIndent}; if(bodyReady) o.body=bodyText; if(WEIGHT_STEPS[weightStep].id!=='original') o.fontWeight=WEIGHT_STEPS[weightStep].id; return o;};
   const norm=(s)=>String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآا]/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,'');
   const allLetters=()=>catalog?catalog.folders.flatMap((f)=>f.letters.map((l)=>({...l, folderId:f.id}))):[];
