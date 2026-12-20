@@ -14,6 +14,8 @@ import zipfile
 from pathlib import Path
 
 W_T = re.compile(r"<w:t(\s[^>]*)?>(.*?)</w:t>", re.DOTALL)
+W_R = re.compile(r"<w:r\b.*?</w:r>", re.DOTALL)
+W_VANISH = re.compile(r"<w:vanish\b([^>]*)>", re.I)
 HEADER_NAMES = ("word/header1.xml", "word/header2.xml", "word/header3.xml")
 _XML_INVALID = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]")
 
@@ -297,12 +299,48 @@ def fit_official_a4(files, image):
     files["[Content_Types].xml"] = ct.encode("utf-8")
 
 
+def run_is_vanished(run_xml):
+    match = W_VANISH.search(run_xml)
+    if not match:
+        return False
+    val = re.search(r'\bw:val="([^"]*)"', match.group(1), re.I)
+    if val and val.group(1).lower() in ("0", "false"):
+        return False
+    return True
+
+
+def visible_text_nodes(para):
+    runs = list(W_R.finditer(para))
+    if runs:
+        for run_m in runs:
+            if run_is_vanished(run_m.group(0)):
+                continue
+            yield from W_T.finditer(run_m.group(0))
+    else:
+        yield from W_T.finditer(para)
+
+
 def paragraph_plain(xml):
     lines = []
     for start, end in paragraph_spans(xml):
-        parts = [html.unescape(m.group(2)) for m in W_T.finditer(xml[start:end])]
+        parts = [
+            html.unescape(m.group(2)).replace("\u00a0", " ")
+            for m in visible_text_nodes(xml[start:end])
+        ]
         lines.append("".join(parts))
     return lines
+
+
+def sanitize_nbsp_xml(xml):
+    def repl(match):
+        attrs = match.group(1) or ""
+        text = html.unescape(match.group(2)).replace("\u00a0", " ")
+        if text[:1].isspace() or text[-1:].isspace():
+            if "xml:space" not in attrs:
+                attrs += ' xml:space="preserve"'
+        return f"<w:t{attrs}>{esc(text)}</w:t>"
+
+    return W_T.sub(repl, xml)
 
 
 def open_paragraph(para):
@@ -879,6 +917,8 @@ def build_filled_files(job):
         xml = normalize_official_fonts(xml, "AL-Mohanad Bold")
         face, bold_face = "AL-Mohanad Bold", True
     xml = ensure_text_runs_mohanad(xml, face, bold_face)
+    xml = sanitize_nbsp_xml(xml)
+    composed = paragraph_plain(xml)
     files["word/document.xml"] = xml.encode("utf-8")
     stamp_style_font(files, face)
     image_doc = (root / job["letterheadDoc"]).resolve()

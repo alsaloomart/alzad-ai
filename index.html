@@ -13737,7 +13737,7 @@ const ZadLetters=(()=>{
   const WT='<path d="M7 4.5h5.6a2.8 2.8 0 0 1 0 5.6H7z"/><path d="M7 10.1h6.6a3 3 0 0 1 0 6H7z"/>';
   const WEIGHT_STEPS=[{id:'original', label:'الأصلي'},{id:400, label:'عادي'},{id:700, label:'عريض'},{id:800, label:'Extra Bold'}];
   let catalog=null, folderId='', letterId='', values={}, timer=0, previewUrl='', assistOn=false, formula='', missText='';
-  let bodyText='', bodyReady=false, bodyEdited=false, textSeq=0, sigX=0, sigY=0, lineSpacing=100, firstLineIndent=360, weightStep=0, previewSeq=0;
+  let bodyText='', bodyReady=false, bodyEdited=false, bodyFieldSnap=null, textSeq=0, sigX=0, sigY=0, lineSpacing=100, firstLineIndent=360, weightStep=0, previewSeq=0;
   let bulkRows=[], bulkHeaders=[], bulkMap={}, bulkOutputMode='separate', bulkPoll=0, bulkJobId='', bulkBusy=false;
   const BULK_MAX_BYTES=10*1024*1024;
   const loadScript=(check,src)=>new Promise((ok,no)=>{if(check())return ok();const s=document.createElement('script');s.src=src;s.onload=()=>ok();s.onerror=()=>no(new Error('lib'));document.head.append(s);});
@@ -13767,7 +13767,16 @@ const ZadLetters=(()=>{
   async function pollBulk(){const msg=document.getElementById('ltrBkMsg'), bar=document.getElementById('ltrBkProg');if(!bulkJobId)return;const r=await fetch('/api/letters/bulk/'+bulkJobId,{credentials:'same-origin',headers:{'x-requested-with':'zad',Accept:'application/json'}});if(!r.ok)return;const j=await r.json();if(bar)bar.textContent=`${j.done||0} / ${j.total||0}`;if(j.status==='done'){stopBulkPoll();bulkBusy=false;if(msg)msg.textContent='اكتمل التجهيز. جارٍ التحميل…';const d=await fetch('/api/letters/bulk/'+bulkJobId+'/download',{credentials:'same-origin',headers:{'x-requested-with':'zad'}});if(d.ok){const b=await d.blob();const disp=d.headers.get('Content-Disposition')||'';const m=/filename\*=UTF-8''([^;]+)/i.exec(disp);const name=m?decodeURIComponent(m[1]):'خطابات.zip';if(window.ZadDownloadBlob)await ZadDownloadBlob(b,name);if(msg)msg.textContent='تم التحميل.';}else if(msg)msg.textContent='تعذّر التحميل.';bulkJobId='';}
     else if(j.status==='error'){stopBulkPoll();bulkBusy=false;if(msg)msg.textContent='تعذّرت المهمة.';bulkJobId='';}}
   async function startBulk(btn){const L=letter();const msg=document.getElementById('ltrBkMsg');if(!L||!bulkRows.length||bulkBusy)return;const good=bulkRows.filter((r)=>!r.missing.length);if(!good.length){if(msg)msg.textContent='كل الصفوف ناقصة.';return;}bulkBusy=true;if(btn)btn.disabled=true;if(msg)msg.textContent='جارٍ إنشاء المهمة…';const mode=good.length>50?'separate':bulkOutputMode;const {values:omit,...layout}=payload();void omit;try{const r=await fetch('/api/letters/bulk',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({letterId:L.id,outputMode:mode,rows:bulkRows.map((row)=>({index:row.index,values:row.values})),...layout})});const j=await r.json().catch(()=>({}));if(r.status===429){if(msg)msg.textContent=j.error==='user_busy'?'لديك مهمة جماعية نشطة بالفعل.':'الخادم يجهّز مهمة جماعية أخرى. حاول بعد قليل.';bulkBusy=false;return;}if(!r.ok){if(msg)msg.textContent='تعذّر بدء الإصدار.';bulkBusy=false;return;}bulkJobId=j.jobId;if(msg)msg.textContent='المهمة قيد التنفيذ…';stopBulkPoll();bulkPoll=setInterval(()=>{pollBulk().catch(()=>{});},2000);await pollBulk();}catch(e){if(msg)msg.textContent='تعذّر الاتصال بالخادم.';bulkBusy=false;}finally{if(btn)btn.disabled=false;}}
-  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; sigX=0; sigY=0; lineSpacing=100; firstLineIndent=360; weightStep=0;};
+  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; bodyFieldSnap=null; sigX=0; sigY=0; lineSpacing=100; firstLineIndent=360; weightStep=0;};
+  const fieldShown=(fid,val)=>(fid==='count'?`(${val})`:String(val??''));
+  const syncBodyField=(L,fid,oldRaw,newRaw)=>{
+    if(!bodyReady||!L)return;
+    const oldD=fieldShown(fid,oldRaw), newD=fieldShown(fid,newRaw);
+    if(oldD===newD)return;
+    if(oldD&&bodyText.includes(oldD))bodyText=bodyText.split(oldD).join(newD);
+    else if(oldRaw!==newRaw&&oldRaw&&bodyText.includes(oldRaw))bodyText=bodyText.split(oldRaw).join(newRaw);
+    const el=document.getElementById('ltrBody'); if(el)el.value=bodyText;
+  };
   const payload=()=>{const o={values, signature:{dx:sigX, dy:sigY}, lineSpacing, firstLineIndent}; if(bodyReady) o.body=bodyText; if(WEIGHT_STEPS[weightStep].id!=='original') o.fontWeight=WEIGHT_STEPS[weightStep].id; return o;};
   const norm=(s)=>String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآا]/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,'');
   const allLetters=()=>catalog?catalog.folders.flatMap((f)=>f.letters.map((l)=>({...l, folderId:f.id}))):[];
@@ -13886,9 +13895,9 @@ const ZadLetters=(()=>{
     host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2>${ask}<div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote"></p><img id="ltrImg" alt="" hidden></div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(LIB)}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div>${bulk}</div></div>`;
     host.querySelectorAll('[data-folder]').forEach((b)=>b.addEventListener('click',()=>chooseFolder(b.dataset.folder)));
     host.querySelectorAll('[data-letter]').forEach((b)=>b.addEventListener('click',()=>chooseLetter(b.dataset.letter)));
-    host.querySelectorAll('[data-field]').forEach((input)=>{input.addEventListener('input',()=>{values[input.dataset.field]=input.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;if(bodyEdited)schedule();else refreshText(true);});});
+    host.querySelectorAll('[data-field]').forEach((input)=>{input.addEventListener('input',()=>{const fid=input.dataset.field;const L=letter();const prev=bodyFieldSnap&&Object.prototype.hasOwnProperty.call(bodyFieldSnap,fid)?bodyFieldSnap[fid]:values[fid];values[fid]=input.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;if(bodyEdited){syncBodyField(L,fid,prev,input.value);if(bodyFieldSnap)bodyFieldSnap[fid]=input.value;schedule();}else refreshText(true);});});
     const bodyEl=document.getElementById('ltrBody');
-    if(bodyEl)bodyEl.addEventListener('input',()=>{bodyEdited=true;bodyReady=true;bodyText=bodyEl.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;schedule();});
+    if(bodyEl)bodyEl.addEventListener('input',()=>{if(!bodyEdited)bodyFieldSnap={...values};bodyEdited=true;bodyReady=true;bodyText=bodyEl.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;schedule();});
     const refreshBtn=document.getElementById('ltrRefreshPreview');
     if(refreshBtn)refreshBtn.addEventListener('click',()=>{clearTimeout(timer);preview().catch(()=>{});});
     host.querySelectorAll('[data-sig]').forEach((b)=>b.addEventListener('click',()=>{const step=200;if(b.dataset.sig==='up')sigY-=step;if(b.dataset.sig==='down')sigY+=step;if(b.dataset.sig==='right')sigX+=step;if(b.dataset.sig==='left')sigX-=step;sigX=Math.max(-4000,Math.min(4000,sigX));sigY=Math.max(-4000,Math.min(4000,sigY));schedule();}));
@@ -13925,6 +13934,7 @@ const ZadLetters=(()=>{
     const j=await r.json();
     bodyText=typeof j.text==='string'?j.text:'';
     bodyReady=true;
+    bodyFieldSnap={...values};
     const el=document.getElementById('ltrBody');
     if(el) el.value=bodyText;
     if(andPreview)schedule();
