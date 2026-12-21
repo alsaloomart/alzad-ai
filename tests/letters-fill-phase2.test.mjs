@@ -48,26 +48,131 @@ return { payload, resetLayout, get firstLineIndent(){return firstLineIndent}, se
   return new Function(src)();
 }
 
-function parseLtrMobileMax719() {
-  const marker = '@media (max-width:719px){#v-dept .ltr-stage';
-  const at = html.indexOf(marker);
-  assert.ok(at >= 0, 'mobile ltr media block');
-  const innerStart = html.indexOf('{', at) + 1;
-  let depth = 1;
-  let i = innerStart;
-  while (i < html.length && depth > 0) {
-    if (html[i] === '{') depth += 1;
-    else if (html[i] === '}') depth -= 1;
-    i += 1;
-  }
-  const inner = html.slice(innerStart, i - 1);
-  const rules = {};
-  const re = /([^{]+)\{([^}]+)\}/g;
+function extractEmbeddedCss() {
+  const chunks = [];
+  const re = /<style[^>]*>([\s\S]*?)<\/style>/gi;
   let m;
-  while ((m = re.exec(inner))) {
-    rules[m[1].trim()] = m[2].trim();
+  while ((m = re.exec(html))) chunks.push(m[1]);
+  return chunks.join('\n');
+}
+
+function parseCssBlocks(css, inheritedMedia = null) {
+  const out = [];
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  let i = 0;
+  while (i < stripped.length) {
+    while (i < stripped.length && /\s/.test(stripped[i])) i += 1;
+    if (i >= stripped.length) break;
+    if (stripped.startsWith('@media', i)) {
+      const mq = stripped.slice(i, stripped.indexOf('{', i)).replace('@media', '').trim();
+      const innerStart = stripped.indexOf('{', i) + 1;
+      let depth = 1;
+      let j = innerStart;
+      while (j < stripped.length && depth > 0) {
+        if (stripped[j] === '{') depth += 1;
+        else if (stripped[j] === '}') depth -= 1;
+        j += 1;
+      }
+      out.push(...parseCssBlocks(stripped.slice(innerStart, j - 1), mq));
+      i = j;
+      continue;
+    }
+    if (stripped[i] === '}') {
+      i += 1;
+      continue;
+    }
+    const brace = stripped.indexOf('{', i);
+    if (brace < 0) break;
+    const selectors = stripped.slice(i, brace).trim();
+    const end = stripped.indexOf('}', brace);
+    if (end < 0) break;
+    out.push({ selectors, body: stripped.slice(brace + 1, end), media: inheritedMedia });
+    i = end + 1;
   }
-  return rules;
+  return out;
+}
+
+function mediaActive(query, widthPx) {
+  if (!query) return true;
+  return query.split(',').some((clause) => {
+    const c = clause.trim();
+    const maxM = c.match(/\(max-width\s*:\s*(\d+(?:\.\d+)?)px\)/);
+    const minM = c.match(/\(min-width\s*:\s*(\d+(?:\.\d+)?)px\)/);
+    if (maxM && widthPx > parseFloat(maxM[1], 10)) return false;
+    if (minM && widthPx < parseFloat(minM[1], 10)) return false;
+    return c.length > 0;
+  });
+}
+
+function selectorSpecificity(sel) {
+  let a = 0;
+  let b = 0;
+  let c = 0;
+  const norm = sel.replace(/:is\(([^)]*)\)/g, '$1');
+  for (const token of norm.split(/[\s>+~]+/).filter(Boolean)) {
+    a += (token.match(/#/g) || []).length;
+    b += (token.match(/\./g) || []).length;
+    const pseudo = (token.match(/:/g) || []).length;
+    b += pseudo;
+    const tag = token.split(/[#.:[]/)[0];
+    if (tag && /^[a-zA-Z]/.test(tag)) c += 1;
+  }
+  return [a, b, c];
+}
+
+function cmpSpec(x, y) {
+  for (let i = 0; i < 3; i += 1) {
+    if (x[i] !== y[i]) return x[i] - y[i];
+  }
+  return 0;
+}
+
+/** يطابق img داخل #v-dept … #ltrWrap.zad-stick-stack … .ltr-stage (معاينة الخطاب اللاصقة). */
+function matchesLtrStickyPreviewImg(selector) {
+  return selector.split(',').some((raw) => {
+    const s = raw.trim().replace(/\s+/g, ' ');
+    const hasImg = /\bimg\s*$/.test(s) || /:is\([^)]*\bimg\b/.test(s);
+    if (!hasImg) return false;
+    if (/#v-dept[^#]*\.ltr-stage\s+img$/.test(s)) return true;
+    if (/^\.ltr-stage\s+img$/.test(s)) return true;
+  if (/\.zad-stick-stack[\s\S]*#ltrWrap[\s\S]*img$/.test(s)) return true;
+    if (/\.zad-stick-stack[\s\S]*\.zad-stick-preview[\s\S]*:is\(/.test(s) && s.includes('img')) return true;
+    return false;
+  });
+}
+
+function cascadeForLtrPreviewImg(widthPx) {
+  const rules = parseCssBlocks(extractEmbeddedCss());
+  const winners = {};
+  const violations = [];
+  for (const rule of rules) {
+    if (!mediaActive(rule.media, widthPx)) continue;
+    const decls = parseRuleDecls(rule.body);
+    for (const sel of rule.selectors.split(',')) {
+      const trimmed = sel.trim();
+      if (!matchesLtrStickyPreviewImg(trimmed)) continue;
+      if (decls['max-height']?.includes('none') && decls['max-height'].includes('!important')) {
+        violations.push(`${trimmed} { max-height: ${decls['max-height']} }`);
+      }
+      for (const prop of ['max-height', 'width']) {
+        if (!decls[prop]) continue;
+        const important = /\!important\s*$/.test(decls[prop]);
+        const value = decls[prop].replace(/\s*!important\s*$/, '').trim();
+        const cand = { value, important, spec: selectorSpecificity(trimmed), sel: trimmed };
+        const cur = winners[prop];
+        if (!cur) {
+          winners[prop] = cand;
+          continue;
+        }
+        if (cand.important !== cur.important) {
+          if (cand.important) winners[prop] = cand;
+          continue;
+        }
+        if (cmpSpec(cand.spec, cur.spec) >= 0) winners[prop] = cand;
+      }
+    }
+  }
+  return { winners, violations };
 }
 
 function parseRuleDecls(decls) {
@@ -91,15 +196,11 @@ test('الواجهة: payload الافتراضي لا يرسل firstLineIndent �
   assert.equal(o2.firstLineIndent, 360);
 });
 
-test('تنسيق الجوال: قواعد المعاينة الفعلية عند 719px', () => {
-  const rules = parseLtrMobileMax719();
-  const img = parseRuleDecls(rules['.ltr-stage img'] || '');
-  assert.equal(img['max-height'], '34vh');
-  assert.equal(img.width, 'auto');
-  assert.doesNotMatch(
-    html,
-    /\.zad-stick-stack\s+#ltrWrap>\.zad-stick-preview\.ltr-stage\s+:is\(img,canvas,svg\)\{[^}]*max-height\s*:\s*none!important/i
-  );
+test('تنسيق الجوال: max-height المحسوب لمعاينة الخطاب عند 390px', () => {
+  const { winners, violations } = cascadeForLtrPreviewImg(390);
+  assert.deepEqual(violations, [], `!important max-height:none overrides: ${violations.join('; ')}`);
+  assert.equal(winners['max-height']?.value, '34vh', JSON.stringify(winners['max-height']));
+  assert.equal(winners.width?.value, 'auto', JSON.stringify(winners.width));
 });
 
 test('تصحيح thanks-event و sukr و visit-workshop في المخرجات', async () => {

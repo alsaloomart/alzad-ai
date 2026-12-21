@@ -2394,8 +2394,9 @@ body.home .hglass>*{animation:none}
 .ltr-dl .btn{width:100%;justify-content:center}
 .ltr-dl .btn.ltr-hold{background:#E5E5E5;color:#6D6B6C}
 #v-dept .ltr-stage{background:#fff;border:1px solid #E5E5E5;border-radius:16px;padding:8px;max-height:calc(100dvh - var(--hdr-h) - 24px);overflow:auto;-webkit-overflow-scrolling:touch}
-#v-dept .ltr-stage img{width:100%;max-width:100%;height:auto;max-height:none!important;display:block;background:transparent}
-@media (max-width:719px){#v-dept .ltr-stage{max-height:none;overflow:visible}.ltr-stage img{max-height:34vh;width:auto}}
+#v-dept .ltr-stage img{width:100%;max-width:100%;height:auto;display:block;background:transparent}
+@media (min-width:720px){#v-dept .ltr-stage img{max-height:none}}
+@media (max-width:719px){#v-dept .ltr-stage{max-height:none;overflow:visible}#v-dept .ltr-stage img{max-height:34vh;width:auto}}
 .ltr-note{margin:0;color:#6D6B6C;font-size:13px;line-height:1.6}
 .ltr-msg{margin:0;color:#383838;line-height:1.7}
 .ltr-ask{display:grid;gap:8px;margin:0 0 14px}
