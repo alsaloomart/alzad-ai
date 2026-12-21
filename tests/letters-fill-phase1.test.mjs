@@ -82,8 +82,11 @@ test('الجمعية العمومية: إزالة علامات المسودة ا
   const values = readValues(letter, { link });
   const madeDefault = runFill(fillJob(letter, values));
   const textDefault = runFill({ ...fillJob(letter, values), formats: ['text'], emitText: true }).text;
-  assert.doesNotMatch(textDefault, /\[الصفحة الثانية: قيمة الانضمام\]/);
-  assert.doesNotMatch(textDefault, /\[ الصفحة الثالثة: الحقوق واللائحة وكيفية الانضمام \]/);
+  assert.doesNotMatch(textDefault, /الصفحة الثانية:/);
+  assert.doesNotMatch(textDefault, /الصفحة الثالثة:/);
+  const xmlDefault = docxXml(readFileSync(madeDefault.docx));
+  assert.doesNotMatch(xmlDefault, /الصفحة الثانية:/);
+  assert.doesNotMatch(xmlDefault, /الصفحة الثالثة:/);
   assert.match(textDefault, /\[رابط نموذج طلب العضوية الإلكتروني\]/);
   const body = textDefault.slice(0, 400) + '\nسطر معدّل للجمعية العمومية';
   const madeEdit = runFill(fillJob(letter, values, { body }));

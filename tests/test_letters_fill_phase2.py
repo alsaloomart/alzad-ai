@@ -104,11 +104,97 @@ class LettersFillPhase2(unittest.TestCase):
                 ]
             ],
         )
-        _, composed = lf.build_filled_files(job)
+        files, composed = lf.build_filled_files(job)
         text = "\n".join(composed)
-        self.assertNotIn("[الصفحة الثانية: قيمة الانضمام]", text)
-        self.assertNotIn("[ الصفحة الثالثة: الحقوق واللائحة وكيفية الانضمام ]", text)
+        xml = files["word/document.xml"].decode("utf-8")
+        self.assertNotRegex(text, r"الصفحة الثانية\s*:")
+        self.assertNotRegex(text, r"الصفحة الثالثة\s*:")
+        self.assertNotRegex(xml, r"الصفحة الثانية\s*:")
+        self.assertNotRegex(xml, r"الصفحة الثالثة\s*:")
         self.assertIn("[رابط نموذج طلب العضوية الإلكتروني]", text)
+
+    def test_sukr_addressee_top_spacing(self):
+        job = base_job(
+            letterId="sukr",
+            source="letters/library/نمذجة/خطاب سكر على دعوة حفل.docx",
+            replacements=[
+                ["مدير عام جمعية تحفيظ القرآن الكريم ببريدة", "مدير عام"],
+                ["ناصر بن أحمد المسعود", "ناصر بن أحمد المسعود"],
+            ],
+        )
+        files, _ = lf.build_filled_files(job)
+        xml = files["word/document.xml"].decode("utf-8")
+        texts = lf.paragraph_plain(xml)
+        addr_i = next(
+            i for i, t in enumerate(texts) if "سعادة" in t and "مدير عام" in t
+        )
+        empty_before = sum(1 for t in texts[:addr_i] if not t.strip())
+        self.assertGreaterEqual(empty_before, 2)
+
+    def test_sukr_tafweed_signature_normalized_not_in_table(self):
+        taf_job = base_job(
+            letterId="tafweed",
+            source="letters/library/نمذجة/تفويض.docx",
+            replacements=[
+                ["مصرف الراجحي", "مصرف الراجحي"],
+                ["(6)", "(6)"],
+                ["أ.علي بن صالح المحيسن", "أ.علي بن صالح المحيسن"],
+                ["عضو مجلس", "عضو مجلس"],
+                ["1009713874", "1009713874"],
+                ["أ.موسى بن عبد الله اليحيى", "أ.موسى بن عبد الله اليحيى"],
+                ["المدير التنفيذي", "المدير التنفيذي"],
+                ["1083719227", "1083719227"],
+                ["أ.مهند بن سعيد الضبيطي", "أ.مهند بن سعيد الضبيطي"],
+                ["مدير الإدارة المالية", "مدير الإدارة المالية"],
+                ["1078970611", "1078970611"],
+            ],
+        )
+        files, _ = lf.build_filled_files(taf_job)
+        xml = files["word/document.xml"].decode("utf-8")
+        for cell in re.findall(r"<w:tc>.*?</w:tc>", xml, re.S):
+            if "المدير التنفيذي" not in cell:
+                continue
+            self.assertNotIn('w:val="left"', cell, "table cell must not be signature-normalized")
+            break
+        spans = lf.paragraph_spans(xml)
+        texts = lf.paragraph_plain(xml)
+        sig_para = None
+        for i, t in enumerate(texts):
+            if "رئيس مجلس الإدارة" in t or (
+                "المدير التنفيذي" in t
+                and not lf.paragraph_is_in_table(xml, spans[i][0])
+                and len(t.strip()) < 80
+            ):
+                sig_para = xml[spans[i][0] : spans[i][1]]
+                plain = t.strip()
+                self.assertNotRegex(plain, r" {5,}")
+                self.assertIn('w:val="left"', sig_para)
+                break
+        self.assertIsNotNone(sig_para)
+
+        sukr_job = base_job(
+            letterId="sukr",
+            source="letters/library/نمذجة/خطاب سكر على دعوة حفل.docx",
+            replacements=[
+                ["مدير عام جمعية تحفيظ القرآن الكريم ببريدة", "مدير عام"],
+                ["ناصر بن أحمد المسعود", "ناصر"],
+            ],
+        )
+        sfiles, _ = lf.build_filled_files(sukr_job)
+        sxml = sfiles["word/document.xml"].decode("utf-8")
+        spans = lf.paragraph_spans(sxml)
+        stexts = lf.paragraph_plain(sxml)
+        found = False
+        for i, t in enumerate(stexts):
+            if "رئيس مجلس الإدارة" not in t:
+                continue
+            if lf.paragraph_is_in_table(sxml, spans[i][0]):
+                continue
+            para = sxml[spans[i][0] : spans[i][1]]
+            self.assertNotRegex(t.strip(), r" {5,}")
+            self.assertIn('w:val="left"', para)
+            found = True
+        self.assertTrue(found)
 
     def test_typo_fixes(self):
         cases = [

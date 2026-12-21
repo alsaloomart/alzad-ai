@@ -592,11 +592,14 @@ TABLE_LABEL_ONLY = ("التاريخ", "اليوم", "الوقت", "المكان"
 ADDRESSEE_MARKERS = (
     "السادة/",
     "السادة /",
+    "سعادة/",
+    "سعادة الشيخ/",
     "سلمهم الله",
     "الموقرين",
     "حفظه الله",
     "حفظهم الله",
 )
+SIGNATURE_ROLE_MARKERS = ("المدير التنفيذي", "رئيس مجلس الإدارة")
 BODY_CENTER_MIN_LEN = 90
 
 
@@ -616,16 +619,25 @@ def paragraph_jc(para):
     return match.group(1) if match else None
 
 
-def signature_paragraph_indexes(texts):
+def paragraph_is_in_table(xml, para_start):
+    before = xml[:para_start]
+    return before.rfind("<w:tbl") > before.rfind("</w:tbl>")
+
+
+def signature_paragraph_indexes(xml):
+    spans = paragraph_spans(xml)
+    texts = paragraph_plain(xml)
     targets = set()
     for index, text in enumerate(texts):
-        if "المدير التنفيذي" not in text:
+        if not any(marker in text for marker in SIGNATURE_ROLE_MARKERS):
+            continue
+        if paragraph_is_in_table(xml, spans[index][0]):
             continue
         targets.add(index)
         nxt = index + 1
         while nxt < len(texts) and not texts[nxt].strip():
             nxt += 1
-        if nxt < len(texts):
+        if nxt < len(texts) and not paragraph_is_in_table(xml, spans[nxt][0]):
             targets.add(nxt)
     return targets
 
@@ -642,7 +654,7 @@ def should_indent_body_paragraph(index, para, plain, sig_idx):
     for prefix in CLOSING_PREFIXES:
         if s.startswith(prefix):
             return False
-    if "المدير التنفيذي" in s:
+    if any(marker in s for marker in SIGNATURE_ROLE_MARKERS):
         return False
     if is_addressee_line(s):
         return False
@@ -665,8 +677,7 @@ def apply_first_line_indent(xml, twips):
     indent = int(twips)
     if indent <= 0:
         return xml
-    texts = paragraph_plain(xml)
-    sig_idx = signature_paragraph_indexes(texts)
+    sig_idx = signature_paragraph_indexes(xml)
 
     def one(index, para):
         plain = "".join(html.unescape(m.group(2)) for m in W_T.finditer(para))
@@ -681,8 +692,7 @@ def apply_first_line_indent(xml, twips):
 
 def apply_signature_offset(xml, dx, dy):
     """يحرّك فقرة «المدير التنفيذي» وسطر الاسم الذي يليها معًا. dx لليمين وdy للأسفل، بوحدة twip."""
-    texts = paragraph_plain(xml)
-    targets = signature_paragraph_indexes(texts)
+    targets = signature_paragraph_indexes(xml)
     if not targets:
         return xml
     frame = (
@@ -845,9 +855,9 @@ LETTER_TYPO_FIXES = (
     ("هذه العمل", "هذا العمل"),
 )
 ADDRESSEE_LEADING_IDS = frozenset({"sukr", "support-baskets", "support-chicken"})
-ASSEMBLY_DRAFT_MARKERS = (
-    "[الصفحة الثانية: قيمة الانضمام]",
-    "[ الصفحة الثالثة: الحقوق واللائحة وكيفية الانضمام ]",
+ASSEMBLY_DRAFT_PAGE_RE = re.compile(
+    r"\[\s*الصفحة\s+الثانية\s*:|\[\s*الصفحة\s+الثالثة\s*:",
+    re.I,
 )
 SIGNATURE_LETTER_IDS = frozenset({"apology", "sukr", "tafweed", "request-eid", "receipt"})
 
@@ -896,9 +906,8 @@ def remove_assembly_draft_markers(xml):
     def drop_para(match):
         para = match.group(0)
         plain = re.sub(r"<[^>]+>", "", para)
-        for marker in ASSEMBLY_DRAFT_MARKERS:
-            if marker in plain:
-                return ""
+        if ASSEMBLY_DRAFT_PAGE_RE.search(plain):
+            return ""
         return para
 
     return re.sub(r"<w:p\b[^>]*>.*?</w:p>", drop_para, xml, flags=re.S)
@@ -933,8 +942,7 @@ def trim_trailing_empty_paragraphs(xml):
 
 
 def normalize_signature_blocks(xml):
-    texts = paragraph_plain(xml)
-    targets = signature_paragraph_indexes(texts)
+    targets = signature_paragraph_indexes(xml)
     if not targets:
         return xml
 
