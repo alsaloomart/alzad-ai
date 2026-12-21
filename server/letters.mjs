@@ -95,6 +95,7 @@ export async function renderLetter(root, letter, values, formats, layout) {
     try {
       const made = await fill({
         root,
+        letterId: letter.id,
         source: path.posix.join('letters/library', letter.file),
         paragraphs: letter.paragraphs || null,
         replacements: replacementPairs(letter, values),

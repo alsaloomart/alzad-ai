@@ -45,6 +45,7 @@ function docxXml(buf) {
 function fillJob(letter, values, extra = {}) {
   return {
     root,
+    letterId: letter.id,
     source: path.posix.join('letters/library', letter.file),
     paragraphs: letter.paragraphs || null,
     replacements: replacementPairs(letter, values),
@@ -75,18 +76,19 @@ test('تعديل نص الخطاب: XML سليم + المهند بولد في ا
   }
 });
 
-test('الجمعية العمومية: كل تشغيلات النص بخط المهند (افتراضي ومعدّل)', () => {
+test('الجمعية العمومية: إزالة علامات المسودة الصفراء والاحتفاظ بحقل الرابط', () => {
   const letter = LETTERS.assembly;
   const link = letter.fields[0].prefill;
   const values = readValues(letter, { link });
   const madeDefault = runFill(fillJob(letter, values));
-  const xmlDefault = docxXml(readFileSync(madeDefault.docx));
-  analyzeDocx(xmlDefault, { mode: 'all_runs_mohanad' });
-  const body = xmlDefault.replace(/<[^>]+>/g, '').slice(0, 500) + '\nسطر معدّل للجمعية العمومية';
+  const textDefault = runFill({ ...fillJob(letter, values), formats: ['text'], emitText: true }).text;
+  assert.doesNotMatch(textDefault, /\[الصفحة الثانية: قيمة الانضمام\]/);
+  assert.doesNotMatch(textDefault, /\[ الصفحة الثالثة: الحقوق واللائحة وكيفية الانضمام \]/);
+  assert.match(textDefault, /\[رابط نموذج طلب العضوية الإلكتروني\]/);
+  const body = textDefault.slice(0, 400) + '\nسطر معدّل للجمعية العمومية';
   const madeEdit = runFill(fillJob(letter, values, { body }));
   const xmlEdit = docxXml(readFileSync(madeEdit.docx));
-  analyzeDocx(xmlEdit, { mode: 'all_runs_mohanad' });
-  assert.match(xmlEdit, /سطر معدّل للجمعية العمومية/);
+  analyzeDocx(xmlEdit, { mode: 'body_edit', needle: 'سطر معدّل للجمعية العمومية' });
 });
 
 test('دعوة زيارة: لا مسافة بادئة للمخاطب ونعم لمتن «نأمل أن يكون»', () => {
@@ -143,9 +145,14 @@ test('fill_blank_after يضع قيمة المحضر بعد عنوان الحقل
     number: '7'
   });
   const made = runFill(fillJob(letter, values));
-  const text = docxXml(readFileSync(made.docx)).replace(/<[^>]+>/g, '');
-  assert.match(text, /الرياض/);
-  assert.match(text, /الوقت\s+10:00/);
+  const xml = docxXml(readFileSync(made.docx));
+  const tbl = xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/)?.[0] || '';
+  const rows = [...tbl.matchAll(/<w:tr\b[\s\S]*?<\/w:tr>/g)].map((m) => m[0]);
+  assert.ok(rows.length >= 2);
+  const valueRow = rows[1];
+  assert.match(valueRow, /الرياض/);
+  assert.match(valueRow, /10:00/);
+  assert.doesNotMatch(rows[0], /10:00/);
 });
 
 test('الخادم يسمح بتصدير PDF مع حقول ناقصة ويرجع ترويسة تنبيه', async () => {

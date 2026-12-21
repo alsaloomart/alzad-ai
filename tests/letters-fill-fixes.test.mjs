@@ -93,6 +93,7 @@ function docxXml(buf) {
 function fillJob(letter, values, extra = {}) {
   return {
     root,
+    letterId: letter.id,
     source: path.posix.join('letters/library', letter.file),
     paragraphs: letter.paragraphs || null,
     replacements: replacementPairs(letter, values),

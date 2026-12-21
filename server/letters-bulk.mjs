@@ -159,6 +159,7 @@ function layoutPayload(layout) {
 function sharedTemplate(root, letter) {
   return {
     root,
+    letterId: letter.id,
     source: path.posix.join('letters/library', letter.file),
     paragraphs: letter.paragraphs || null,
     letterhead: letter.letterhead,
