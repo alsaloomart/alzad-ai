@@ -6275,7 +6275,9 @@ const ZadColorFX=(()=>{
     const checkedOld=old.find(b=>b.getAttribute('aria-checked')==='true');
     const btn=(k,css,t)=>`<button type="button" class="cdot${sm}" ${attr}="${esc(k)}" role="radio" aria-checked="false"><i style="background:${css}"></i><span>${esc(t)}</span></button>`;
     /* نعيد ترتيب الأزرار الموجودة (فتبقى مستمعاتها) ونضيف الناقص فقط */
-    const want=extras.map(e=>({key:e.key,css:e.css,label:e.label})).concat(FIVE.map(([k,t])=>({key:outKey(k),css:k==='grad'?GRAD_SW:HEX[k],label:t})));
+    /* keep: تبقى الأزرار كما بُنيت وبترتيبها (لوحة ألوان خاصة مثل ألوان الشعار)، بلا إضافة ألوان الزاد الخمسة */
+    const want=o.keep?old.map(b=>{const i=b.querySelector('i'),sp=b.querySelector('span');return {key:keyOf(b),css:i?i.style.background:'',label:((sp&&sp.textContent)||b.getAttribute('aria-label')||'').trim()}})
+      :extras.map(e=>({key:e.key,css:e.css,label:e.label})).concat(FIVE.map(([k,t])=>({key:outKey(k),css:k==='grad'?GRAD_SW:HEX[k],label:t})));
     const pool=old.slice();
     want.forEach(w=>{
       const idx=pool.findIndex(b=>canon(keyOf(b))===canon(w.key));
@@ -13452,19 +13454,35 @@ const lgFileOk=function(f, max){
   return '';
 };
 const lgPenSvg='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z"/></svg>';
+/* لوحة ألوان الشعار: الافتراضي خمسة ألوان الزاد. إن خُصّصت ألوان الشعار (row.colors) تظهر هي بترتيبها،
+   ويظهر «متدرج الزاد» معها فقط إن بقي تدرّج الشعار هو تدرّج الهوية (المعاينة ترسم تدرّج الزاد وحده). */
+const LG_DEF_COLORS=['#951A41','#E6B022','#928888','#4B4B4B','#6D6B6C','#383838','#FFFFFF'];
+const LG_DEF_GRAD='#951A41@45,#C3663C@100';
+const LG_NAMES={'#951A41':'عنابي الزاد','#E6B022':'أصفر الزاد','#928888':'رصاصي الزاد','#FFFFFF':'أبيض','#000000':'أسود','#383838':'رصاصي داكن','#4B4B4B':'رمادي داكن','#6D6B6C':'رمادي',
+  '#21AC9F':'فيروزي','#4593A4':'أزرق','#5F8671':'أخضر ثمين','#F8981C':'برتقالي ثمين','#B71F25':'أحمر ثمين','#1E2859':'كحلي ثمين','#7C87A1':'رمادي ثمين'};
+const lgPalette=function(a){
+  const FIVE=[['grad','linear-gradient(270deg,#941A41 0%,#C4693D 100%)','متدرج الزاد'],['#951A41','#951A41','عنابي الزاد'],['#E6B022','#E6B022','أصفر الزاد'],['#928888','#928888','رصاصي الزاد'],['#FFFFFF','#FFFFFF','أبيض']];
+  const cs=Array.isArray(a&&a.colors)?a.colors.map(function(c){return String(c).toUpperCase();}):null;
+  if(!cs||!cs.length||cs.join(',')===LG_DEF_COLORS.join(',')) return FIVE;
+  const g=Array.isArray(a.gradient)?a.gradient.map(function(x){return String(x.color).toUpperCase()+'@'+x.pos;}).join(','):'';
+  const out=g===LG_DEF_GRAD?[FIVE[0]]:[];
+  cs.forEach(function(c){ if(/^#[0-9A-F]{6}$/.test(c)) out.push([c,c,LG_NAMES[c]||c]); });
+  return out;
+};
+const lgHexOf=function(paint){ return (window.ZadColorFX&&ZadColorFX.HEX[ZadColorFX.canon(paint)])||(/^#[0-9A-F]{6}$/i.test(paint||'')?String(paint).toUpperCase():''); };
 const lgCardsHtml=function(rows, canEdit, sel){
   sel=sel||{};
   return (rows||[]).filter(function(a){return !!a&&!a.archivedAt;}).map(function(a){
     const id=tplEsc(a.id), s=sel[a.id]||{};
     const paint=s.paint===undefined?'':s.paint, fmt=s.format||'png';
     const v=a.versionId||'';
-    const FIVE=[['grad','linear-gradient(270deg,#941A41 0%,#C4693D 100%)','متدرج الزاد'],['#951A41','#951A41','عنابي الزاد'],['#E6B022','#E6B022','أصفر الزاد'],['#928888','#928888','رصاصي الزاد'],['#FFFFFF','#FFFFFF','أبيض']];
+    const FIVE=lgPalette(a);
     const on=k=>paint===k?'true':'false';
     const sw='<button type="button" class="cdot sm" data-lg="'+id+'" data-paint="" role="radio" aria-checked="'+on('')+'" title="الأصل" aria-label="الأصل"><i style="background:#fff linear-gradient(135deg,transparent 45%,#B3261E 45%,#B3261E 55%,transparent 55%)"></i><span>الأصل</span></button>'+
       FIVE.map(function(f){return '<button type="button" class="cdot sm" data-lg="'+id+'" data-paint="'+f[0]+'" role="radio" aria-checked="'+on(f[0])+'" title="'+f[2]+'" aria-label="'+f[2]+'"><i style="background:'+f[1]+'"></i><span>'+f[2]+'</span></button>';}).join('');
     const warn=lgWarnText(a.warnings);
     return '<div class="zlb-card" data-lg="'+id+'"><b class="zlb-name" title="'+tplEsc(a.title)+'">'+tplEsc(a.title)+'</b>'+
-      '<div class="zlb-prev'+(paint&&lgLight(ZadColorFX.HEX[ZadColorFX.canon(paint)]||'')?' dark':'')+'"><canvas class="zlb-cv" data-lg="'+id+'" role="img" aria-label="'+tplEsc(a.title)+'"></canvas></div>'+
+      '<div class="zlb-prev'+(paint&&lgLight(lgHexOf(paint))?' dark':'')+'"><canvas class="zlb-cv" data-lg="'+id+'" role="img" aria-label="'+tplEsc(a.title)+'"></canvas></div>'+
 
       (warn?'<p class="zlb-warn">'+tplEsc(warn)+'</p>':'')+
       '<div class="cpick zlb-sw"><span class="cpl">اللون</span><div class="cdots" role="radiogroup" aria-label="لون الشعار">'+sw+'</div></div>'+
@@ -13604,14 +13622,14 @@ window.ZadLogos = (() => {
       const src = await LgTint.load(id, r.versionId);
       const out = LgTint.render(src, s.paint || '', s);
       cv.width = out.width; cv.height = out.height; cv.getContext('2d').drawImage(out, 0, 0);
-      const prev = cv.parentElement; prev.classList.toggle('dark', !!s.paint && s.paint !== 'grad' && lgLight(ZadColorFX.HEX[ZadColorFX.canon(s.paint)] || ''));
+      const prev = cv.parentElement; prev.classList.toggle('dark', !!s.paint && s.paint !== 'grad' && lgLight(lgHexOf(s.paint)));
     } catch (e) { cv.parentElement.classList.add('zlb-fail'); }
   };
   const paintCards = () => {
     $('zlbList').querySelectorAll('.zlb-card').forEach((card) => {
       const id = card.dataset.lg, s = selOf(id);
       const group = card.querySelector('.zlb-sw .cdots');
-      ZadColorFX.upgrade(group, { attr: 'data-paint', ang: s.ang, onChange: (st, kind) => {
+      ZadColorFX.upgrade(group, { attr: 'data-paint', keep: true, ang: s.ang, onChange: (st, kind) => {
         if (kind === 'rot') { s.ang = st.ang; s.span = st.span; s.touched = true; previewPaint(card.querySelector('.zlb-cv')); }
       } });
       const api = ZadColorFX.get(group); api.setRot(s.ang, s.span); api.syncKey(s.paint || '');
@@ -13674,7 +13692,7 @@ window.ZadLogos = (() => {
       try {
         const src = await LgTint.load(id, r && r.versionId);
         const blob = await LgTint.file(src, s.paint, s, fmt);
-        const tag = s.paint === 'grad' ? 'gradient' : (ZadColorFX.HEX[ZadColorFX.canon(s.paint)] || '').slice(1);
+        const tag = s.paint === 'grad' ? 'gradient' : lgHexOf(s.paint).slice(1);
         saveBlob(blob, ((r && r.title) || 'logo') + '-' + tag + '.' + fmt);
       } catch (err) { $('zlbMsg').textContent = 'تعذّر تجهيز الشعار للتحميل.'; }
     });
