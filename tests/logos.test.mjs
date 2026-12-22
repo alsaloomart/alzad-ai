@@ -322,10 +322,10 @@ test('الخيار التشكيلي: جسم الحرف عنابي والنقط �
     ['lg-5243278dd825974a', 'suqya-alzad.png', 445, 195],
     ['lg-6e1c7c7f6381518d', 'iftar-sanawi.png', 603, 204],
     ['lg-020dc019097aea7e', 'zakat-alfitr.png', 272, 212],
-    ['lg-9c8cfb408e67bac9', 'it3am-altaam.png', 774, 374],
-    ['lg-66c066fd4047b9b9', 'bayt-alarus.png', 990, 358],
-    ['lg-3e58fec38f756759', 'kafala-shahriya.png', 432, 315],
-    ['lg-5fb4de1d3e881a31', 'farhat-yateem.png', 885, 178]
+    ['lg-9c8cfb408e67bac9', 'it3am-altaam.png', 232, 810],
+    ['lg-66c066fd4047b9b9', 'bayt-alarus.png', 768, 488],
+    ['lg-3e58fec38f756759', 'kafala-shahriya.png', 460, 614],
+    ['lg-5fb4de1d3e881a31', 'farhat-yateem.png', 656, 670]
   ];
   for (const [id, file, mx, my] of samples) {
     const content = readFileSync(path.join(root, 'assets/logos/library', file));
