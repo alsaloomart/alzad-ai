@@ -2961,6 +2961,10 @@ body.tpl-open{overflow:hidden}
 .ce-pl-opts{display:grid;gap:10px;width:100%}
 .ce-pl-opts[hidden],#cePLogoClear[hidden]{display:none}
 .zlb-cv{display:block;max-width:92%;max-height:150px;width:auto;height:auto;margin:auto}
+.zlb-date{display:grid;gap:6px;margin:0 0 10px}
+.zlb-date-lab{display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;padding:6px 12px;border-radius:14px;background:#F2F2F2;color:#6d6b6c;font-size:13px;font-weight:700;line-height:1.4}
+.zlb-date-lab svg{width:16px;height:16px;flex:none;display:block}
+.zlb-date input{font:inherit;font-size:14px;color:#444;width:100%;box-sizing:border-box;border:1px solid #E2E2E2;border-radius:12px;padding:8px 10px;background:#fff}
 .zlb-card>.zcfx-rot{margin:0 0 10px}
 .zlb-rot:empty{display:none}
 .zlb-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -13459,6 +13463,13 @@ const LG_GROWTH_GRADIENT=[{color:'#21AC9F',pos:0},{color:'#4593A4',pos:100}];
 const LG_THAMEEN_COLORS=['#F8981C','#5F8671','#B71F25','#1E2859','#7C87A1','#FFFFFF'];
 const LG_DUO_IDS={'lg-5243278dd825974a':'suqya-alzad','lg-6e1c7c7f6381518d':'iftar-sanawi','lg-020dc019097aea7e':'zakat-alfitr','lg-9c8cfb408e67bac9':'it3am-altaam','lg-66c066fd4047b9b9':'bayt-alarus','lg-3e58fec38f756759':'kafala-shahriya','lg-5fb4de1d3e881a31':'farhat-yateem'};
 const LG_DUO_SW='linear-gradient(135deg,#951A41 50%,#928888 50%)';
+/* شعار «الزاد في شهر»: التاريخ مطبوع تحت الخط، ويُستبدل بنص قابل للتعديل على بطاقة المكتبة فقط */
+const LG_MONTH_ID='lg-17afe6d225e1c7d5';
+const LG_MONTH_DATE='21 / 5 / 1447 هـ  -  20 / 6 / 1448 هـ | نوفمبر 2026 م';
+const LG_MONTH_NAT={w:1971,h:625,maskY:470,cx:996.5,base:564,size:85,weight:700,maxW:1840,color:'#961A41'};
+const LG_MONTH_CAL='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="2.2"/><path d="M3.5 10h17"/><path d="M8 3.5v4"/><path d="M16 3.5v4"/></svg>';
+const lgIsMonthLogo=function(a){ return !!(a&&(a.id===LG_MONTH_ID||a===LG_MONTH_ID)); };
+const lgMonthDateOf=function(s){ return s&&s.dateText!=null?String(s.dateText):LG_MONTH_DATE; };
 const lgPaletteKind=function(a){
   const cols=((a&&a.colors)||[]).map(function(c){return String(c||'').toUpperCase();});
   if(cols.indexOf('#21AC9F')>=0&&cols.indexOf('#4593A4')>=0) return 'growth';
@@ -13496,9 +13507,10 @@ const lgCardsHtml=function(rows, canEdit, sel){
     const on=k=>paint===k?'true':'false';
     const sw=lgSwatches(a).map(function(f){const tip=f.key&&f.key.charAt(0)==='#'?f.label+' '+f.key:f.label;return '<button type="button" class="cdot sm" data-lg="'+id+'" data-paint="'+f.key+'" role="radio" aria-checked="'+on(f.key)+'" title="'+tip+'" aria-label="'+tip+'"><i style="background:'+f.css+'"></i><span>'+f.label+'</span></button>';}).join('');
     const warn=lgWarnText(a.warnings);
+    const dateField=lgIsMonthLogo(a)?('<label class="zlb-date" for="zlbDate-'+id+'"><span class="zlb-date-lab">'+LG_MONTH_CAL+'<span>التاريخ</span></span><input id="zlbDate-'+id+'" data-lgdate="'+id+'" type="text" maxlength="80" value="'+tplEsc(lgMonthDateOf(s))+'" autocomplete="off" spellcheck="false"></label>'):'';
     return '<div class="zlb-card" data-lg="'+id+'"><b class="zlb-name" title="'+tplEsc(a.title)+'">'+tplEsc(a.title)+'</b>'+
       '<div class="zlb-prev'+(paint&&lgLight(lgPaintHex(paint))?' dark':'')+'"><canvas class="zlb-cv" data-lg="'+id+'" role="img" aria-label="'+tplEsc(a.title)+'"></canvas></div>'+
-
+      dateField+
       (warn?'<p class="zlb-warn">'+tplEsc(warn)+'</p>':'')+
       '<div class="cpick zlb-sw"><span class="cpl">اللون</span><div class="cdots" role="radiogroup" aria-label="لون الشعار">'+sw+'</div></div>'+
       '<div class="zlb-acts"><select data-lgfmt="'+id+'" aria-label="الصيغة"><option value="svg"'+(fmt==='svg'?' selected':'')+'>SVG</option><option value="png"'+(fmt==='png'?' selected':'')+'>PNG</option><option value="jpg"'+(fmt==='jpg'?' selected':'')+'>JPG</option></select>'+
@@ -13548,6 +13560,7 @@ const LgTint=(()=>{
       const type=(r.headers.get('content-type')||'').toLowerCase();
       const blob=await r.blob();
       const src=await decode(blob,type);
+      src.id=id; src.month=id===LG_MONTH_ID;
       src.duo=await loadDuo(id,src.W,src.H);
       return src;
     });
@@ -13590,7 +13603,40 @@ const LgTint=(()=>{
     (stops||[]).forEach(s=>g.addColorStop(Math.min(1,Math.max(0,(Number(s.pos)||0)/100)),s.color));
     return g;
   };
-  /* paint: '' أصل، 'grad'، أو مفتاح/كود من الخمسة. rot: {ang,span,palette,gradient} */
+  const monthFonts=()=>{
+    if(!document.fonts||!document.fonts.load) return Promise.resolve();
+    return document.fonts.load(LG_MONTH_NAT.weight+' '+LG_MONTH_NAT.size+'px "Itf Huwiya Arabic"', LG_MONTH_DATE+' رمضان 1448 هـ يناير 2027').catch(()=>{});
+  };
+  /* يمسح سطر التاريخ المطبوع تحت «الزاد في شهر» دون المساس بالخط فوقه (الخط ينتهي عند الصف 448) */
+  function maskMonthDate(x,W,H){
+    const y=Math.max(0,Math.round(LG_MONTH_NAT.maskY*H/LG_MONTH_NAT.h));
+    x.clearRect(0,y,W,Math.max(0,H-y));
+  }
+  function monthDateFill(x,W,H,paint,rot){
+    const key=paint==='gradient'?'grad':ZadColorFX.canon(paint);
+    if(!paint) return LG_MONTH_NAT.color;
+    if(key==='grad'){
+      if(rot&&rot.palette==='growth'&&rot.gradient&&rot.gradient.length>=2) return linGrad(x,W,H,rot.ang,rot.gradient);
+      return ZadColorFX.gradient(x,0,0,W,H,rot?rot.ang:270,(rot?rot.span:58)/100);
+    }
+    return ZadColorFX.HEX[key]||(/^#[0-9A-F]{6}$/i.test(paint)?paint.toUpperCase():'#951A41');
+  }
+  function drawMonthDate(x,W,H,text,paint,rot){
+    const t=String(text==null?'':text).trim();
+    if(!t) return;
+    const sx=W/LG_MONTH_NAT.w, sy=H/LG_MONTH_NAT.h;
+    let size=LG_MONTH_NAT.size*sy;
+    const fontOf=s=>LG_MONTH_NAT.weight+' '+s+'px "Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif';
+    x.save();
+    x.font=fontOf(size);
+    x.textAlign='center'; x.direction='rtl'; x.textBaseline='alphabetic';
+    const maxW=LG_MONTH_NAT.maxW*sx;
+    while(size>28*sy && x.measureText(t).width>maxW){ size-=Math.max(0.5,sy); x.font=fontOf(size); }
+    x.fillStyle=monthDateFill(x,W,H,paint,rot);
+    x.fillText(t, LG_MONTH_NAT.cx*sx, LG_MONTH_NAT.base*sy);
+    x.restore();
+  }
+  /* paint: '' أصل، 'grad'، أو مفتاح/كود من الخمسة. rot: {ang,span,palette,gradient,dateText} */
   function render(src,paint,rot,opt){
     opt=opt||{};const {W,H}=src;
     const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
@@ -13618,6 +13664,11 @@ const LgTint=(()=>{
       else{const h=ZadColorFX.HEX[key]||(/^#[0-9A-F]{6}$/i.test(paint)?paint.toUpperCase():'#951A41');x.fillStyle=h;light=lum(hexRgb(h))>200/255}
       x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';
     }
+    if(src.month && opt.monthDate!==undefined){
+      maskMonthDate(x,W,H);
+      drawMonthDate(x,W,H,opt.monthDate,paint,rot);
+      if(paint){ const h=lgPaintHex(paint); light=!!h && lum(hexRgb(h))>200/255; }
+    }
     if(opt.jpg){
       const o=document.createElement('canvas');o.width=W;o.height=H;const y=o.getContext('2d');
       y.fillStyle=!paint?'#FFFFFF':light?'#383838':'#FFFFFF';y.fillRect(0,0,W,H);y.drawImage(c,0,0);return o;
@@ -13625,8 +13676,57 @@ const LgTint=(()=>{
     return c;
   }
   const toBlob=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
+  const xmlEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function monthSvgFill(paint,rot,W,H){
+    const key=paint==='gradient'?'grad':ZadColorFX.canon(paint);
+    if(!paint) return {fill:LG_MONTH_NAT.color, defs:''};
+    if(key==='grad'){
+      const gid='zadMonthDateGrad';
+      return {fill:'url(#'+gid+')', defs:'<defs>'+ZadColorFX.svgGradient(gid,0,0,W,H,rot?rot.ang:270,(rot?rot.span:58)/100)+'</defs>'};
+    }
+    return {fill:ZadColorFX.HEX[key]||(/^#[0-9A-F]{6}$/i.test(paint)?String(paint).toUpperCase():'#951A41'), defs:''};
+  }
+  let monthFontData=null;
+  async function monthFontFace(){
+    if(monthFontData) return monthFontData;
+    try{
+      const r=await fetch('assets/fonts/ItfHuwiyaArabic-Bold.ttf');
+      if(!r.ok) return '';
+      const buf=await r.arrayBuffer();
+      const bytes=new Uint8Array(buf); let bin='';
+      for(let i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+      monthFontData='@font-face{font-family:"Itf Huwiya Arabic";font-weight:700;src:url(data:font/ttf;base64,'+btoa(bin)+')}';
+    }catch(e){ monthFontData=''; }
+    return monthFontData;
+  }
+  function monthDateSize(W,H,text){
+    const sx=W/LG_MONTH_NAT.w, sy=H/LG_MONTH_NAT.h;
+    let size=LG_MONTH_NAT.size*sy;
+    const c=document.createElement('canvas').getContext('2d');
+    const fontOf=s=>LG_MONTH_NAT.weight+' '+s+'px "Itf Huwiya Arabic","IBM Plex Sans Arabic",sans-serif';
+    c.font=fontOf(size); c.direction='rtl';
+    const maxW=LG_MONTH_NAT.maxW*sx;
+    while(size>28*sy && c.measureText(text).width>maxW){ size-=Math.max(0.5,sy); c.font=fontOf(size); }
+    return size;
+  }
   async function file(src,paint,rot,fmt){
-    const c=render(src,paint,rot,{jpg:fmt==='jpg'});
+    const month=!!src.month;
+    if(month) await monthFonts();
+    const dateText=month?(rot&&rot.dateText!=null?String(rot.dateText):LG_MONTH_DATE):undefined;
+    if(fmt==='svg' && month){
+      const logo=render(src,paint,rot,{monthDate:''});
+      const png=await toBlob(logo,'image/png');
+      const b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(png)});
+      const t=String(dateText==null?'':dateText).trim();
+      const ink=monthSvgFill(paint,rot,logo.width,logo.height);
+      const face=t?await monthFontFace():'';
+      const sx=logo.width/LG_MONTH_NAT.w, sy=logo.height/LG_MONTH_NAT.h;
+      const size=t?monthDateSize(logo.width,logo.height,t):LG_MONTH_NAT.size*sy;
+      const style=face?'<style>'+face+'</style>':'';
+      const text=t?`<text x="${(LG_MONTH_NAT.cx*sx).toFixed(2)}" y="${(LG_MONTH_NAT.base*sy).toFixed(2)}" text-anchor="middle" direction="rtl" font-family="Itf Huwiya Arabic, IBM Plex Sans Arabic, sans-serif" font-size="${size.toFixed(2)}" font-weight="${LG_MONTH_NAT.weight}" fill="${ink.fill}">${xmlEsc(t)}</text>`:'';
+      return new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${logo.width} ${logo.height}" width="${logo.width}" height="${logo.height}">${style}${ink.defs}<image width="${logo.width}" height="${logo.height}" href="data:image/png;base64,${b64}"/>${text}</svg>`],{type:'image/svg+xml'});
+    }
+    const c=render(src,paint,rot,{jpg:fmt==='jpg', monthDate:dateText});
     if(fmt==='svg'){
       const png=await toBlob(c,'image/png');
       const b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(png)});
@@ -13635,7 +13735,7 @@ const LgTint=(()=>{
     return toBlob(c,fmt==='jpg'?'image/jpeg':'image/png',0.92);
   }
   const fromBlob=(blob)=>decode(blob,String(blob&&blob.type||'').toLowerCase());
-  return {load,render,file,fromBlob};
+  return {load,render,file,fromBlob,monthFonts};
 })();
 window.ZadLogos = (() => {
   let rows = [], canEdit = false, current = null, maxBytes = 10 * 1024 * 1024, bound = false;
@@ -13665,6 +13765,7 @@ window.ZadLogos = (() => {
     if (s.ang == null) s.ang = 270; if (s.span == null) s.span = 58;
     const r = rowOf(id);
     if (r) { s.palette = lgPaletteKind(r); s.gradient = r.gradient; }
+    if (id === LG_MONTH_ID && s.dateText == null) s.dateText = LG_MONTH_DATE;
     return s;
   };
   const previewPaint = async (cv) => {
@@ -13672,7 +13773,8 @@ window.ZadLogos = (() => {
     if (!r) return;
     try {
       const src = await LgTint.load(id, r.versionId);
-      const out = LgTint.render(src, s.paint || '', s);
+      if (src.month && LgTint.monthFonts) await LgTint.monthFonts();
+      const out = LgTint.render(src, s.paint || '', s, src.month ? { monthDate: lgMonthDateOf(s) } : undefined);
       cv.width = out.width; cv.height = out.height; cv.getContext('2d').drawImage(out, 0, 0);
       const prev = cv.parentElement; prev.classList.toggle('dark', !!s.paint && s.paint !== 'grad' && lgLight(lgPaintHex(s.paint)));
     } catch (e) { cv.parentElement.classList.add('zlb-fail'); }
@@ -13739,17 +13841,23 @@ window.ZadLogos = (() => {
     $('zlbList').addEventListener('click', async (e) => {
       const a = e.target.closest && e.target.closest('a[data-lgdl]'); if (!a) return;
       const id = a.dataset.lgdl, s = selOf(id), r = rowOf(id);
-      if (!s.paint) return; /* الأصل: الملف الأصلي كما هو من الخادم */
+      if (!s.paint && id !== LG_MONTH_ID) return; /* الأصل: الملف الأصلي كما هو من الخادم */
       e.preventDefault();
       const fmt = s.format || 'png';
       try {
         const src = await LgTint.load(id, r && r.versionId);
         const blob = await LgTint.file(src, s.paint, s, fmt);
-        const tag = s.paint === 'duo' ? 'duo' : (s.paint === 'grad' ? 'gradient' : (lgPaintHex(s.paint) || '').slice(1));
+        const tag = !s.paint ? 'original' : (s.paint === 'duo' ? 'duo' : (s.paint === 'grad' ? 'gradient' : (lgPaintHex(s.paint) || '').slice(1)));
         saveBlob(blob, ((r && r.title) || 'logo') + '-' + tag + '.' + fmt);
       } catch (err) { $('zlbMsg').textContent = 'تعذّر تجهيز الشعار للتحميل.'; }
     });
     $('zlbList').addEventListener('change', (e) => { const f = e.target.dataset && e.target.dataset.lgfmt; if (!f) return; selOf(f).format = e.target.value; });
+    $('zlbList').addEventListener('input', (e) => {
+      const id = e.target && e.target.dataset && e.target.dataset.lgdate; if (!id) return;
+      const s = selOf(id); s.dateText = e.target.value;
+      const card = e.target.closest && e.target.closest('.zlb-card');
+      if (card) previewPaint(card.querySelector('.zlb-cv'));
+    });
     $('zlbClose').addEventListener('click', closeBox);
     $('zlbBox').addEventListener('click', (e) => { if (e.target === $('zlbBox')) closeBox(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('zlbBox').hidden) closeBox(); });
