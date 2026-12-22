@@ -363,10 +363,12 @@ test('الخيار التشكيلي: جسم الحرف عنابي والنقط �
 test('واجهة المكتبة: أداة في أدوات الهوية والإعلام، وقلم لكل شعار، وتحرير الألوان والتدرج', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(VIS_TOOLS.includes('logos'));
-  assert.match(html, /<a href="#counter" data-v="counter">[\s\S]{0,900}<a href="#logos" data-v="logos">[\s\S]{0,700}<span>مكتبة الشعارات<\/span><\/a>/, 'في قائمة دليل الهوية لكل موظف');
+  assert.match(html, /<a href="#logos" data-v="logos">[\s\S]{0,700}<span>مكتبة الشعارات<\/span><\/a><a href="#icons" data-v="icons">/, 'مكتبة الشعارات مباشرة فوق أيقونات الزاد في قائمة دليل الهوية');
   assert.doesNotMatch(html, /id="mediaMenu"[\s\S]{0,4000}data-v="logos"/, 'ليست محصورة في قائمة قسم الإعلام');
-  assert.match(html, /\['#logos','logos','مكتبة الشعارات'\]/, 'بطاقة في دليل الهوية');
-  assert.match(html, /\['#logos','مكتبة الشعارات'\]\n  \];/, 'تبقى في أدوات قسم الإعلام لمن يفتح القسم');
+  assert.match(html, /\['#logos','logos','مكتبة الشعارات'\],\n        \['#icons','icons','أيقونات الزاد'\]/, 'بطاقة مكتبة الشعارات مباشرة فوق أيقونات الزاد في دليل الهوية');
+  assert.match(html, /\['#logos','مكتبة الشعارات'\],\n    \['#icons','أيقونات الزاد'\]/, 'في أدوات قسم الإعلام مكتبة الشعارات مباشرة فوق أيقونات الزاد');
+  assert.match(html, /\['logos', 'مكتبة الشعارات'\], \['icons', 'أيقونات الزاد'\]/, 'في صلاحيات الظهور مكتبة الشعارات مباشرة فوق أيقونات الزاد');
+  assert.match(html, /t\.id === 'icons' \? '<a class="reg-link" href="#logos" data-v="logos"><span>مكتبة الشعارات<\/span><\/a>'/, 'في قائمة قوالب التصميم مكتبة الشعارات مباشرة فوق أيقونات الزاد');
   assert.match(html, /sharedSections: \[[^\]]*'logos'\]/, 'الأداة لكل موظف افتراضيًا');
   assert.match(html, /publicSections: \[[^\]]*'guide-hub'/, 'دليل الهوية ظاهر');
   assert.doesNotMatch(html, /publicSections: \[[^\]]*'logos'/, 'المكتبة للموظفين بعد الدخول لا للزائر');
