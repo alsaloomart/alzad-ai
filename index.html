@@ -13431,7 +13431,7 @@ const lgRenderUrl=function(id, paint, format, opt){
   const q=[]; opt=opt||{};
   if(!paint&&format==='orig') return base+'/file'+(opt.download?'?download=1':'');
   q.push('format='+encodeURIComponent(format||'png'));
-  if(paint==='gradient') q.push('gradient=1'); else if(paint) q.push('color='+encodeURIComponent(String(paint).replace('#','')));
+  if(paint==='duo') q.push('duo=1'); else if(paint==='gradient') q.push('gradient=1'); else if(paint) q.push('color='+encodeURIComponent(String(paint).replace('#','')));
   if(opt.size) q.push('size='+opt.size);
   if(opt.download) q.push('download=1');
   if(opt.v) q.push('v='+encodeURIComponent(opt.v));
@@ -13457,6 +13457,8 @@ const LG_ORIG_SW='#fff linear-gradient(135deg,transparent 45%,#B3261E 45%,#B3261
 const LG_GROWTH_COLORS=['#21AC9F','#4593A4','#FFFFFF'];
 const LG_GROWTH_GRADIENT=[{color:'#21AC9F',pos:0},{color:'#4593A4',pos:100}];
 const LG_THAMEEN_COLORS=['#F8981C','#5F8671','#B71F25','#1E2859','#7C87A1','#FFFFFF'];
+const LG_DUO_IDS={'lg-5243278dd825974a':'suqya-alzad','lg-6e1c7c7f6381518d':'iftar-sanawi','lg-020dc019097aea7e':'zakat-alfitr'};
+const LG_DUO_SW='linear-gradient(135deg,#951A41 50%,#928888 50%)';
 const lgPaletteKind=function(a){
   const cols=((a&&a.colors)||[]).map(function(c){return String(c||'').toUpperCase();});
   if(cols.indexOf('#21AC9F')>=0&&cols.indexOf('#4593A4')>=0) return 'growth';
@@ -13477,7 +13479,9 @@ const lgSwatches=function(a){
     return [orig,{key:'grad',css:css,label:'متدرج'},{key:'#21AC9F',css:'#21AC9F',label:'#21ac9f'},{key:'#4593A4',css:'#4593A4',label:'#4593a4'},{key:'#FFFFFF',css:'#FFFFFF',label:'أبيض'}];
   }
   const FIVE=[['grad','linear-gradient(270deg,#941A41 0%,#C4693D 100%)','متدرج الزاد'],['#951A41','#951A41','عنابي الزاد'],['#E6B022','#E6B022','أصفر الزاد'],['#928888','#928888','رصاصي الزاد'],['#FFFFFF','#FFFFFF','أبيض']];
-  return [orig].concat(FIVE.map(function(f){return {key:f[0],css:f[1],label:f[2]};}));
+  const list=[orig].concat(FIVE.map(function(f){return {key:f[0],css:f[1],label:f[2]};}));
+  if(a&&LG_DUO_IDS[a.id]) list.push({key:'duo',css:LG_DUO_SW,label:'عنابي ورصاصي'});
+  return list;
 };
 const lgPaintHex=function(paint){
   if(!paint||paint==='grad'||paint==='gradient') return '';
@@ -13527,6 +13531,15 @@ const LgTint=(()=>{
       const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);
       return {canvas:c,W,H,svg:type.includes('svg'),an:analyze(c)};
   };
+  const loadDuo=async(id,W,H)=>{
+    const slug=LG_DUO_IDS[id];
+    if(!slug) return null;
+    const img=new Image();img.decoding='async';
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('duo_mask_failed'));img.src='/assets/logos/library/masks/'+slug+'-duo.png'});
+    const c=document.createElement('canvas');c.width=W;c.height=H;
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);
+    return x.getImageData(0,0,W,H).data;
+  };
   const load=(id,v)=>{
     const k=id+'|'+(v||'');
     if(cache.has(k))return cache.get(k);
@@ -13534,7 +13547,9 @@ const LgTint=(()=>{
       if(!r.ok)throw new Error('load_failed');
       const type=(r.headers.get('content-type')||'').toLowerCase();
       const blob=await r.blob();
-      return decode(blob,type);
+      const src=await decode(blob,type);
+      src.duo=await loadDuo(id,src.W,src.H);
+      return src;
     });
     cache.set(k,pr);pr.catch(()=>cache.delete(k));return pr;
   };
@@ -13582,6 +13597,17 @@ const LgTint=(()=>{
     const key=paint==='gradient'?'grad':ZadColorFX.canon(paint);
     let light=false;
     if(!paint){x.drawImage(src.canvas,0,0)}
+    else if(paint==='duo'&&src.duo){
+      const m=src.mask||(src.mask=mask(src));
+      const md=m.getContext('2d').getImageData(0,0,W,H), d=md.data, duo=src.duo;
+      for(let p=0;p<W*H;p++){
+        const i=p*4, a=d[i+3];
+        if(!a){d[i]=0;d[i+1]=0;d[i+2]=0;continue}
+        const mark=duo[i]>=192;
+        d[i]=mark?0x92:0x95; d[i+1]=mark?0x88:0x1A; d[i+2]=mark?0x88:0x41;
+      }
+      x.putImageData(md,0,0);
+    }
     else{
       x.drawImage(src.mask||(src.mask=mask(src)),0,0);
       x.globalCompositeOperation='source-in';
@@ -13719,7 +13745,7 @@ window.ZadLogos = (() => {
       try {
         const src = await LgTint.load(id, r && r.versionId);
         const blob = await LgTint.file(src, s.paint, s, fmt);
-        const tag = s.paint === 'grad' ? 'gradient' : (lgPaintHex(s.paint) || '').slice(1);
+        const tag = s.paint === 'duo' ? 'duo' : (s.paint === 'grad' ? 'gradient' : (lgPaintHex(s.paint) || '').slice(1));
         saveBlob(blob, ((r && r.title) || 'logo') + '-' + tag + '.' + fmt);
       } catch (err) { $('zlbMsg').textContent = 'تعذّر تجهيز الشعار للتحميل.'; }
     });

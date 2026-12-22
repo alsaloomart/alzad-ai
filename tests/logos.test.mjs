@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import {
-  handleLogos, sanitizeSvg, recolorSvg, sniffLogo, prepareUpload, renderLogo, cleanColors, cleanGradient, cleanHex,
+  handleLogos, sanitizeSvg, recolorSvg, sniffLogo, prepareUpload, renderLogo, loadDuoMask, cleanColors, cleanGradient, cleanHex,
   MAX_LOGO, MAX_COLORS, LOGO_DEFAULT_VISIBILITY, ZAD_LOGO_COLORS, ZAD_LOGO_GRADIENT,
   MAX_SVG_TEXT, MAX_SVG_STYLE, MAX_SVG_LT, MAX_ATTR_VALUE, MAX_PATH_ATTR
 } from '../server/logos.mjs';
@@ -314,6 +316,46 @@ test('الألوان والتدرج والظهور من قلم كل شعار، �
   assert.ok(s.versions.some((v) => v.logoId === a), 'الأرشفة لا تحذف البايتات');
 });
 
+test('الخيار التشكيلي: جسم الحرف عنابي والنقط والتشكيل رصاصي، والتحميل بالصيغ الثلاث', async () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const samples = [
+    ['lg-5243278dd825974a', 'suqya-alzad.png', 445, 195],
+    ['lg-6e1c7c7f6381518d', 'iftar-sanawi.png', 603, 204],
+    ['lg-020dc019097aea7e', 'zakat-alfitr.png', 272, 212]
+  ];
+  for (const [id, file, mx, my] of samples) {
+    const content = readFileSync(path.join(root, 'assets/logos/library', file));
+    const mask = await loadDuoMask(id);
+    const master = { mime: 'image/png', content, analysis: { mode: 'alpha', bg: [255, 255, 255], dmax: 255 } };
+    const pngOut = await renderLogo(master, { format: 'png', paint: { duo: true, mask } });
+    const mark = await pixel(pngOut.body, mx, my);
+    assert.ok(near(mark, [0x92, 0x88, 0x88, mark[3]], 10), file + ' العلامة رصاصية');
+    assert.ok(mark[3] > 200, file + ' العلامة ظاهرة');
+    const jpg = await renderLogo(master, { format: 'jpg', paint: { duo: true, mask } });
+    assert.equal(jpg.mime, 'image/jpeg');
+    const svg = await renderLogo(master, { format: 'svg', paint: { duo: true, mask } });
+    assert.equal(svg.mime, 'image/svg+xml');
+    assert.match(svg.body.toString(), /data:image\/png;base64,/);
+  }
+  const suqya = readFileSync(path.join(root, 'assets/logos/library/suqya-alzad.png'));
+  const body = await pixel((await renderLogo(
+    { mime: 'image/png', content: suqya, analysis: { mode: 'alpha', bg: [255, 255, 255], dmax: 255 } },
+    { format: 'png', paint: { duo: true, mask: await loadDuoMask('lg-5243278dd825974a') } }
+  )).body, 334, 286);
+  assert.ok(near(body, [0x95, 0x1a, 0x41, body[3]], 10), 'جسم الحرف عنابي');
+
+  const s = mem();
+  const content = readFileSync(path.join(root, 'assets/logos/library/suqya-alzad.png'));
+  await s.createLogo({
+    id: 'lg-5243278dd825974a', title: 'سقيا الزاد', visibility: '*', colors: [...ZAD_LOGO_COLORS], gradient: ZAD_LOGO_GRADIENT.map((g) => ({ ...g })),
+    mime: 'image/png', byteSize: content.length, width: 1594, height: 632, analysis: { mode: 'alpha', bg: [255, 255, 255], dmax: 255 }, content
+  });
+  const ok = await call(s, '/api/logos/lg-5243278dd825974a/render', 'GET', { staff: hr, query: new URLSearchParams({ format: 'png', duo: '1' }) });
+  assert.equal(ok.status, 200); assert.equal(ok.type, 'image/png');
+  const other = (await call(s, '/api/logos', 'POST', { staff: media, raw: Buffer.from(SVG), query: new URLSearchParams({ title: 'بلا خيار' }) })).obj.id;
+  assert.equal((await call(s, '/api/logos/' + other + '/render', 'GET', { staff: hr, query: new URLSearchParams({ format: 'png', duo: '1' }) })).obj.error, 'bad_color');
+});
+
 test('واجهة المكتبة: أداة في أدوات الهوية والإعلام، وقلم لكل شعار، وتحرير الألوان والتدرج', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(VIS_TOOLS.includes('logos'));
@@ -354,6 +396,11 @@ test('واجهة المكتبة: أداة في أدوات الهوية والإ�
   assert.match(h, /قد لا تبدو إعادة التلوين صحيحة/);
   assert.equal(f.lgRenderUrl('lg-0123456789abcdef', '#951A41', 'jpg', { download: true }), '/api/logos/lg-0123456789abcdef/render?format=jpg&color=951A41&download=1');
   assert.equal(f.lgRenderUrl('lg-0123456789abcdef', 'gradient', 'svg'), '/api/logos/lg-0123456789abcdef/render?format=svg&gradient=1');
+  const suqya = { id: 'lg-5243278dd825974a', title: 'سقيا الزاد', colors: ZAD_LOGO_COLORS, gradient: ZAD_LOGO_GRADIENT };
+  assert.deepEqual(f.lgSwatches(suqya).map((s) => s.key), ['', 'grad', '#951A41', '#E6B022', '#928888', '#FFFFFF', 'duo']);
+  assert.match(f.lgCardsHtml([suqya], false), /عنابي ورصاصي/);
+  assert.equal(f.lgRenderUrl(suqya.id, 'duo', 'png', { download: true }), '/api/logos/' + suqya.id + '/render?format=png&duo=1&download=1');
+  assert.equal(f.lgSwatches(rows[0]).some((s) => s.key === 'duo'), false, 'الخيار التشكيلي لثلاثة شعارات فقط');
   assert.equal(f.lgFileOk({ name: 'a.pdf', type: 'application/pdf', size: 10 }, MAX_LOGO), 'الملف يجب أن يكون SVG أو PNG أو JPG');
   assert.equal(f.lgFileOk({ name: 'a.svg', type: 'image/svg+xml', size: MAX_LOGO + 1 }, MAX_LOGO), 'الحد 10MB');
   assert.equal(f.lgFileOk({ name: 'a.jpg', type: 'image/jpeg', size: MAX_LOGO }, MAX_LOGO), '');
