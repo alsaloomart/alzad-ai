@@ -322,7 +322,7 @@ test('واجهة المكتبة: أداة في أدوات الهوية والإ�
   const start = html.indexOf('const LG_MAX_COLORS=');
   const end = html.indexOf('window.ZadLogos = (() => {');
   const esc = html.slice(html.indexOf('const tplEsc='), html.indexOf('const tplPenHtml='));
-  const f = new Function(esc + html.slice(start, end) + '; return { lgCardsHtml, lgFileOk, lgColorsOk, lgStopsOk, lgRenderUrl, lgWarnText, LG_ZAD_COLORS, LG_ZAD_GRADIENT };')();
+  const f = new Function(esc + html.slice(start, end) + '; return { lgCardsHtml, lgFileOk, lgColorsOk, lgStopsOk, lgRenderUrl, lgWarnText, lgPaletteKind, lgSwatches, LG_ZAD_COLORS, LG_ZAD_GRADIENT };')();
   assert.deepEqual(f.LG_ZAD_COLORS, ZAD_LOGO_COLORS);
   assert.deepEqual(f.LG_ZAD_GRADIENT, ZAD_LOGO_GRADIENT);
   const rows = [{ id: 'lg-0123456789abcdef', title: 'برنامج', colors: ['#951A41', '#FFFFFF'], gradient: ZAD_LOGO_GRADIENT, warnings: ['jpg', 'multicolor'], versionId: 3 }];
@@ -330,6 +330,13 @@ test('واجهة المكتبة: أداة في أدوات الهوية والإ�
   const h = f.lgCardsHtml(rows, true);
   assert.equal((h.match(/class="aud-pen zlb-pen"/g) || []).length, 1);
   assert.deepEqual([...h.matchAll(/data-paint="([^"]*)"/g)].map((m) => m[1]), ['', 'grad', '#951A41', '#E6B022', '#928888', '#FFFFFF'], 'الأصل ثم ألوان الزاد الخمسة');
+  const growth = { id: 'lg-aaaaaaaaaaaaaaaa', title: 'إسناد ونمو', colors: ['#21AC9F', '#4593A4', '#FFFFFF'], gradient: [{ color: '#21AC9F', pos: 0 }, { color: '#4593A4', pos: 100 }] };
+  assert.equal(f.lgPaletteKind(growth), 'growth');
+  assert.deepEqual(f.lgSwatches(growth).map((s) => s.key), ['', 'grad', '#21AC9F', '#4593A4', '#FFFFFF']);
+  const thameen = { id: 'lg-bbbbbbbbbbbbbbbb', title: 'ثمين THAMEEN', colors: ['#FFFFFF'], gradient: ZAD_LOGO_GRADIENT };
+  assert.equal(f.lgPaletteKind(thameen), 'thameen');
+  assert.deepEqual(f.lgSwatches(thameen).map((s) => s.key), ['', '#FFFFFF']);
+  assert.match(f.lgCardsHtml([thameen], false), /بألوانه/);
   assert.match(h, /<canvas class="zlb-cv"/, 'المعاينة تُلوَّن في المتصفح بقناع الشفافية');
   assert.match(h, /<option value="svg"[^>]*>SVG<\/option><option value="png" selected>PNG<\/option><option value="jpg">JPG<\/option><\/select>/);
   assert.match(h, /قد لا تبدو إعادة التلوين صحيحة/);

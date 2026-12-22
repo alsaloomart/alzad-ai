@@ -36,12 +36,14 @@ test('مكتبة الشعارات: منتقي الخمسة بدل منتقي ا�
   const box = html.slice(html.indexOf('<div class="tplbox" id="zlbBox"'), html.indexOf('<section class="view wrap" id="v-upload-tpl"'));
   assert.doesNotMatch(box, /type="color"/);
   assert.doesNotMatch(box, /zlb-hex/);
-  const cards = html.slice(html.indexOf('const lgCardsHtml='), html.indexOf('const LgTint='));
+  const cards = html.slice(html.indexOf('const lgPaletteKind='), html.indexOf('const LgTint='));
   for (const [k, t] of FIVE) {
     const key = k === 'grad' ? 'grad' : { burg: '#951A41', gold: '#E6B022', gray: '#928888', white: '#FFFFFF' }[k];
     assert.ok(cards.includes(`['${key}',`), `بطاقة الشعار فيها ${t}`);
   }
-  assert.match(cards, /data-paint=""[^>]*title="الأصل"/);
+  assert.match(cards, /label:kind==='thameen'\?'بألوانه':'الأصل'/);
+  assert.match(cards, /#21AC9F/);
+  assert.match(cards, /#4593A4/);
   const tint = html.slice(html.indexOf('const LgTint=(()=>{'), html.indexOf('window.ZadLogos = (() => {'));
   assert.match(tint, /source-in/);
   assert.match(tint, /ZadColorFX\.gradient\(/);
