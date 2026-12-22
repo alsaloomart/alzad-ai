@@ -99,6 +99,7 @@ test('البذر يضيف كل شعار مرة واحدة بألوانه', async
   assert.deepEqual(byTitle['مُعين'].gradient, GROWTH_LOGO_GRADIENT.map((s) => ({ ...s })));
   assert.deepEqual(byTitle['ثمين THAMEEN'].colors, [...THAMEEN_LOGO_COLORS]);
   assert.deepEqual(byTitle['رمز ثمين'].colors, [...THAMEEN_LOGO_COLORS]);
+  assert.deepEqual([...THAMEEN_LOGO_COLORS], ['#F8981C', '#5F8671', '#B71F25', '#1E2859', '#7C87A1', '#FFFFFF']);
   assert.equal(byTitle['جمعية الزاد | الشعار'].mime, 'image/png');
   assert.equal(byTitle['برنامج مُعين | إسناد ونمو'].mime, 'image/png');
   assert.deepEqual(byTitle['زكاة الفطر'].analysis.warnings, []);

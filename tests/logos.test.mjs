@@ -257,7 +257,13 @@ test('كل شعار سجل مستقل، والرفع للمحرّر فقط، و�
   assert.deepEqual(b.obj.warnings, ['jpg']);
   assert.equal(s.logos.length, 2, 'سجلان مستقلان لا ملف مجمّع');
   for (const l of s.logos) { assert.equal(l.visibility, '*'); assert.deepEqual(l.colors, ZAD_LOGO_COLORS); assert.deepEqual(l.gradient, ZAD_LOGO_GRADIENT); }
-  assert.equal((await call(s, '/api/logos', 'GET', { staff: hr })).obj.logos.length, 2, 'الافتراضي كل الإدارات والموظفين');
+  const hrList = await call(s, '/api/logos', 'GET', { staff: hr });
+  assert.equal(hrList.obj.logos.length, 2, 'الافتراضي كل الإدارات والموظفين');
+  assert.equal(hrList.obj.canEdit, false, 'موظف غير الإعلام يرى المكتبة بلا رفع أو تعديل');
+  assert.equal((await call(s, '/api/logos/' + a.obj.id + '/file', 'GET', { staff: hr })).status, 200, 'موظف الموارد البشرية يحمّل ملف الشعار');
+  assert.equal((await call(s, '/api/logos/' + a.obj.id + '/render', 'GET', { staff: hr, query: new URLSearchParams({ format: 'png', color: '951A41' }) })).status, 200, 'موظف الموارد البشرية يحمّل الشعار باللون');
+  assert.equal((await call(s, '/api/logos/' + a.obj.id, 'POST', { staff: hr, json: { title: 'تعديل' } })).status, 403);
+  assert.equal((await call(s, '/api/logos/' + a.obj.id + '/archive', 'POST', { staff: hr })).status, 403);
 
   const pad = (buf, n) => Buffer.concat([buf, Buffer.alloc(n - buf.length, 0)]);
   const svgPadded = Buffer.concat([Buffer.from(SVG), Buffer.alloc(MAX_LOGO - Buffer.byteLength(SVG), 0x20)]);
@@ -311,9 +317,13 @@ test('الألوان والتدرج والظهور من قلم كل شعار، �
 test('واجهة المكتبة: أداة في أدوات الهوية والإعلام، وقلم لكل شعار، وتحرير الألوان والتدرج', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(VIS_TOOLS.includes('logos'));
-  assert.match(html, /<a href="#logos" data-v="logos" class="mtool">[\s\S]{0,700}<span>مكتبة الشعارات<\/span><\/a>/);
-  assert.match(html, /\['#logos','مكتبة الشعارات'\]\n  \];/, 'في أدوات الهوية والإعلام');
+  assert.match(html, /<a href="#counter" data-v="counter">[\s\S]{0,900}<a href="#logos" data-v="logos">[\s\S]{0,700}<span>مكتبة الشعارات<\/span><\/a>/, 'في قائمة دليل الهوية لكل موظف');
+  assert.doesNotMatch(html, /id="mediaMenu"[\s\S]{0,4000}data-v="logos"/, 'ليست محصورة في قائمة قسم الإعلام');
+  assert.match(html, /\['#logos','logos','مكتبة الشعارات'\]/, 'بطاقة في دليل الهوية');
+  assert.match(html, /\['#logos','مكتبة الشعارات'\]\n  \];/, 'تبقى في أدوات قسم الإعلام لمن يفتح القسم');
   assert.match(html, /sharedSections: \[[^\]]*'logos'\]/, 'الأداة لكل موظف افتراضيًا');
+  assert.match(html, /publicSections: \[[^\]]*'guide-hub'/, 'دليل الهوية ظاهر');
+  assert.doesNotMatch(html, /publicSections: \[[^\]]*'logos'/, 'المكتبة للموظفين بعد الدخول لا للزائر');
   assert.match(html, /id="zlbFile" accept="image\/svg\+xml,image\/png,image\/jpeg,\.svg,\.png,\.jpg,\.jpeg"/);
   assert.doesNotMatch(html.slice(html.indexOf('id="v-logos"'), html.indexOf('id="v-logos"') + 6000), /pdf/i);
   /* T-39: منتقي اللون الحر وكود Hex أُزيلا من نافذة الشعار؛ التلوين من بطاقة الشعار بخمسة ألوان الزاد */
@@ -333,10 +343,12 @@ test('واجهة المكتبة: أداة في أدوات الهوية والإ�
   const growth = { id: 'lg-aaaaaaaaaaaaaaaa', title: 'إسناد ونمو', colors: ['#21AC9F', '#4593A4', '#FFFFFF'], gradient: [{ color: '#21AC9F', pos: 0 }, { color: '#4593A4', pos: 100 }] };
   assert.equal(f.lgPaletteKind(growth), 'growth');
   assert.deepEqual(f.lgSwatches(growth).map((s) => s.key), ['', 'grad', '#21AC9F', '#4593A4', '#FFFFFF']);
-  const thameen = { id: 'lg-bbbbbbbbbbbbbbbb', title: 'ثمين THAMEEN', colors: ['#FFFFFF'], gradient: ZAD_LOGO_GRADIENT };
+  const thameen = { id: 'lg-bbbbbbbbbbbbbbbb', title: 'ثمين THAMEEN', colors: ['#F8981C', '#5F8671', '#B71F25', '#1E2859', '#7C87A1', '#FFFFFF'], gradient: ZAD_LOGO_GRADIENT };
   assert.equal(f.lgPaletteKind(thameen), 'thameen');
-  assert.deepEqual(f.lgSwatches(thameen).map((s) => s.key), ['', '#FFFFFF']);
+  assert.deepEqual(f.lgSwatches(thameen).map((s) => s.key), ['', '#F8981C', '#5F8671', '#B71F25', '#1E2859', '#7C87A1', '#FFFFFF']);
   assert.match(f.lgCardsHtml([thameen], false), /بألوانه/);
+  assert.match(f.lgCardsHtml([thameen], false), /data-paint="#F8981C"/);
+  assert.match(f.lgCardsHtml([thameen], false), /برتقالي ثمين/);
   assert.match(h, /<canvas class="zlb-cv"/, 'المعاينة تُلوَّن في المتصفح بقناع الشفافية');
   assert.match(h, /<option value="svg"[^>]*>SVG<\/option><option value="png" selected>PNG<\/option><option value="jpg">JPG<\/option><\/select>/);
   assert.match(h, /قد لا تبدو إعادة التلوين صحيحة/);

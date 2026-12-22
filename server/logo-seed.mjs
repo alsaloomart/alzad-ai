@@ -12,7 +12,8 @@ export const GROWTH_LOGO_GRADIENT = Object.freeze([
   Object.freeze({ color: '#21AC9F', pos: 0 }),
   Object.freeze({ color: '#4593A4', pos: 100 })
 ]);
-export const THAMEEN_LOGO_COLORS = Object.freeze(['#FFFFFF']);
+/** ألوان شعار ثمين المسحوبة من ملف الشعار: برتقالي، أخضر مريمي، أحمر، كحلي، رصاصي مزرق، ثم الأبيض. */
+export const THAMEEN_LOGO_COLORS = Object.freeze(['#F8981C', '#5F8671', '#B71F25', '#1E2859', '#7C87A1', '#FFFFFF']);
 /** بطاقات سابقة قُسمت خطأ من القفل الجامع، وتُؤرشف بعد استبدالها. */
 export const RETIRED_LOGO_IDS = Object.freeze(['lg-6d65ba8b576fdd91', 'lg-f424f666e3b5642a']);
 
@@ -58,12 +59,15 @@ export async function seedLibraryLogos(store, root, log) {
     const existing = byId.get(item.id);
     if (existing && !existing.archivedAt) {
       let changed = false;
-      if (existing.title !== item.title && typeof store.updateLogo === 'function') {
+      const pal = PALETTE[item.palette] || PALETTE.zad;
+      const staleThameen = item.palette === 'thameen' && Array.isArray(existing.colors) && existing.colors.length === 1 && String(existing.colors[0]).toUpperCase() === '#FFFFFF';
+      const nextColors = staleThameen ? pal.colors() : existing.colors;
+      if ((existing.title !== item.title || staleThameen) && typeof store.updateLogo === 'function') {
         const r = await store.updateLogo({
           id: existing.id,
           title: item.title,
           visibility: existing.visibility,
-          colors: existing.colors,
+          colors: nextColors,
           gradient: existing.gradient,
           actor: null
         });
@@ -71,6 +75,7 @@ export async function seedLibraryLogos(store, root, log) {
           titles.delete(existing.title);
           titles.add(item.title);
           existing.title = item.title;
+          existing.colors = nextColors;
           changed = true;
         }
       }
