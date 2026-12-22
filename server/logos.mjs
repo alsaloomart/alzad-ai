@@ -8,6 +8,9 @@
  * الإصدارات تُضاف، والأرشفة لا تحذف البايتات.
  */
 import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { contentScopes, staffSeesAll } from './departments.mjs';
 import { hasMediaGrant } from './authz.mjs';
@@ -32,6 +35,19 @@ export const MAX_PATH_ATTR = 200 * 1024;
 export const ZAD_LOGO_COLORS = Object.freeze(['#951A41', '#E6B022', '#928888', '#4B4B4B', '#6D6B6C', '#383838', '#FFFFFF']);
 /** تدرّج الهوية الرسمي: linear-gradient(90deg, #951A41 45%, #C3663C 100%). */
 export const ZAD_LOGO_GRADIENT = Object.freeze([Object.freeze({ color: '#951A41', pos: 45 }), Object.freeze({ color: '#C3663C', pos: 100 })]);
+/** خيار تشكيلي: جسم الحرف عنابي، والنقط والتشكيل رصاصي. القناع 128 للجسم و255 للعلامة. */
+export const LOGO_DUO_BODY = '#951A41';
+export const LOGO_DUO_MARK = '#928888';
+export const LOGO_DUO_MASKS = Object.freeze({
+  'lg-5243278dd825974a': 'suqya-alzad-duo.png',
+  'lg-6e1c7c7f6381518d': 'iftar-sanawi-duo.png',
+  'lg-020dc019097aea7e': 'zakat-alfitr-duo.png',
+  'lg-9c8cfb408e67bac9': 'it3am-altaam-duo.png',
+  'lg-66c066fd4047b9b9': 'bayt-alarus-duo.png',
+  'lg-3e58fec38f756759': 'kafala-shahriya-duo.png',
+  'lg-5fb4de1d3e881a31': 'farhat-yateem-duo.png'
+});
+const LOGO_LIB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'logos', 'library', 'masks');
 export const LOGO_MIMES = Object.freeze(['image/svg+xml', 'image/png', 'image/jpeg']);
 const EXT = { 'image/svg+xml': 'svg', 'image/png': 'png', 'image/jpeg': 'jpg' };
 const DECLARED_OK = new Set(['', 'application/octet-stream', 'image/svg+xml', 'image/png', 'image/jpeg', 'image/jpg', 'image/pjpeg', 'text/xml', 'application/xml']);
@@ -539,6 +555,13 @@ export async function analyzeRaster(buf) {
   return { width: w, height: h, mode, bg, dmax: Math.round(dmax), multicolor };
 }
 
+async function duoMaskRaw(paint, W, H) {
+  if (!paint || !paint.duo || !paint.mask) return null;
+  const { data, info } = await sharp(paint.mask, { limitInputPixels: PIXEL_LIMIT }).resize(W, H, { fit: 'fill' }).greyscale().raw().toBuffer({ resolveWithObject: true });
+  if (info.width !== W || info.height !== H) throw new Error('duo_mask_size');
+  return data;
+}
+
 /** يعيد صورة RGBA ملوّنة من PNG/JPG بلون واحد أو بالتدرج من اليسار إلى اليمين (90deg كما في CSS). */
 async function recolorRaster(buf, paint, size, an) {
   let pipe = sharp(buf, { limitInputPixels: PIXEL_LIMIT }).rotate();
@@ -546,8 +569,11 @@ async function recolorRaster(buf, paint, size, an) {
   const { data, info } = await pipe.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: W, height: H } = info;
   const out = Buffer.alloc(W * H * 4);
-  const solid = paint.color ? rgbOf(paint.color) : null;
-  const row = solid ? null : Array.from({ length: W }, (_, x) => gradientAt(paint.gradient, W > 1 ? (x / (W - 1)) * 100 : 0));
+  const duo = paint.duo ? await duoMaskRaw(paint, W, H) : null;
+  const body = duo ? rgbOf(LOGO_DUO_BODY) : null;
+  const mark = duo ? rgbOf(LOGO_DUO_MARK) : null;
+  const solid = !duo && paint.color ? rgbOf(paint.color) : null;
+  const row = duo || solid ? null : Array.from({ length: W }, (_, x) => gradientAt(paint.gradient, W > 1 ? (x / (W - 1)) * 100 : 0));
   const bg = an.bg || [255, 255, 255], dmax = an.dmax || 255;
   for (let p = 0, x = 0; p < W * H; p += 1, x = (x + 1) % W) {
     const r = data[p * 4], g = data[p * 4 + 1], b = data[p * 4 + 2], a = data[p * 4 + 3];
@@ -557,14 +583,20 @@ async function recolorRaster(buf, paint, size, an) {
       const d = Math.hypot(r - bg[0], g - bg[1], b - bg[2]);
       m = Math.round(Math.max(0, Math.min(1, (d - dmax * 0.1) / (dmax * 0.8))) * a);
     }
-    const c = solid || row[x];
+    const c = duo ? (duo[p] >= 192 ? mark : body) : (solid || row[x]);
     out[p * 4] = c[0]; out[p * 4 + 1] = c[1]; out[p * 4 + 2] = c[2]; out[p * 4 + 3] = m;
   }
   return { raw: out, width: W, height: H };
 }
 
+export async function loadDuoMask(logoId) {
+  const file = LOGO_DUO_MASKS[logoId];
+  if (!file) return null;
+  return readFile(path.join(LOGO_LIB, file));
+}
+
 const jpegBackground = (paint) => {
-  const c = paint.color ? rgbOf(paint.color) : gradientAt(paint.gradient, 50);
+  const c = paint.duo ? rgbOf(LOGO_DUO_BODY) : (paint.color ? rgbOf(paint.color) : gradientAt(paint.gradient, 50));
   return lumOf(c) > 200 ? '#383838' : '#FFFFFF';
 };
 
@@ -714,7 +746,11 @@ export async function handleLogos(p, method, deps) {
     const format = String(q.get('format') || 'png').toLowerCase();
     if (!['svg', 'png', 'jpg'].includes(format)) { json(400, { error: 'bad_format' }); return true; }
     let paint = null, tag = 'original';
-    if (q.get('gradient')) { paint = { gradient: row.gradient }; tag = 'gradient'; }
+    if (q.get('duo')) {
+      const mask = await loadDuoMask(row.id);
+      if (!mask) { json(400, { error: 'bad_color' }); return true; }
+      paint = { duo: true, mask }; tag = 'duo';
+    } else if (q.get('gradient')) { paint = { gradient: row.gradient }; tag = 'gradient'; }
     else if (q.get('color')) {
       const c = cleanHex('#' + String(q.get('color')).replace(/^#/, ''));
       if (!c || !row.colors.includes(c)) { json(400, { error: 'bad_color' }); return true; }

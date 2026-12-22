@@ -188,9 +188,15 @@ test('متصفح حقيقي: نقر وسط حفظ في نوافذ القلم و�
     }
   } finally {
     if (cdp) cdp.close();
-    if (proc) proc.kill('SIGKILL');
+    if (proc) {
+      proc.kill('SIGKILL');
+      await new Promise((resolve) => { if (proc.exitCode != null) resolve(); else proc.once('exit', resolve); setTimeout(resolve, 2000); });
+    }
     srv.closeAllConnections();
     srv.close();
-    fs.rmSync(userDir, { recursive: true, force: true });
+    for (let i = 0; i < 8; i += 1) {
+      try { fs.rmSync(userDir, { recursive: true, force: true }); break; }
+      catch (e) { if (i === 7) throw e; await new Promise((r) => setTimeout(r, 150)); }
+    }
   }
 });

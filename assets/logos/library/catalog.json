@@ -1,0 +1,312 @@
+[
+  {
+    "id": "lg-9c8cfb408e67bac9",
+    "slug": "it3am-altaam",
+    "title": "عمرة الخير",
+    "file": "it3am-altaam.png",
+    "palette": "zad",
+    "width": 975,
+    "height": 1063,
+    "bytes": 80344
+  },
+  {
+    "id": "lg-e419b1c0e66226d4",
+    "slug": "siqya",
+    "title": "غراس",
+    "file": "siqya.png",
+    "palette": "zad",
+    "width": 1092,
+    "height": 1027,
+    "bytes": 52941
+  },
+  {
+    "id": "lg-5fb4de1d3e881a31",
+    "slug": "farhat-yateem",
+    "title": "فرحة",
+    "file": "farhat-yateem.png",
+    "palette": "zad",
+    "width": 1091,
+    "height": 895,
+    "bytes": 58130
+  },
+  {
+    "id": "lg-6e1c7c7f6381518d",
+    "slug": "iftar-sanawi",
+    "title": "الإفطار السيار",
+    "file": "iftar-sanawi.png",
+    "palette": "zad",
+    "width": 1131,
+    "height": 1069,
+    "bytes": 88746
+  },
+  {
+    "id": "lg-020dc019097aea7e",
+    "slug": "zakat-alfitr",
+    "title": "زكاة الفطر",
+    "file": "zakat-alfitr.png",
+    "palette": "zad",
+    "width": 1220,
+    "height": 1043,
+    "bytes": 117568
+  },
+  {
+    "id": "lg-5243278dd825974a",
+    "slug": "suqya-alzad",
+    "title": "سقيا الزاد",
+    "file": "suqya-alzad.png",
+    "palette": "zad",
+    "width": 1594,
+    "height": 632,
+    "bytes": 60448
+  },
+  {
+    "id": "lg-2cf0b709a9397649",
+    "slug": "kiswat-aleid",
+    "title": "كسوة العيد",
+    "file": "kiswat-aleid.png",
+    "palette": "zad",
+    "width": 992,
+    "height": 883,
+    "bytes": 40799
+  },
+  {
+    "id": "lg-3c27f3b102ad24a1",
+    "slug": "silal-alzad",
+    "title": "سلال الزاد",
+    "file": "silal-alzad.png",
+    "palette": "zad",
+    "width": 1080,
+    "height": 812,
+    "bytes": 17527
+  },
+  {
+    "id": "lg-3e58fec38f756759",
+    "slug": "kafala-shahriya",
+    "title": "الكفالة الشهرية",
+    "file": "kafala-shahriya.png",
+    "palette": "zad",
+    "width": 956,
+    "height": 1041,
+    "bytes": 62326
+  },
+  {
+    "id": "lg-66c066fd4047b9b9",
+    "slug": "bayt-alarus",
+    "title": "ابتلت العروق",
+    "file": "bayt-alarus.png",
+    "palette": "zad",
+    "width": 1242,
+    "height": 909,
+    "bytes": 104832
+  },
+  {
+    "id": "lg-057d1f71477b4763",
+    "slug": "kafalat-alsuqya",
+    "title": "كفالات السقيا",
+    "file": "kafalat-alsuqya.png",
+    "palette": "zad",
+    "width": 1198,
+    "height": 884,
+    "bytes": 42936
+  },
+  {
+    "id": "lg-79f628d02bb72b1f",
+    "slug": "tataqaddam-shitwiya",
+    "title": "تفقّدهم الشتوية",
+    "file": "tataqaddam-shitwiya.png",
+    "palette": "zad",
+    "width": 1436,
+    "height": 622,
+    "bytes": 33781
+  },
+  {
+    "id": "lg-034c4c466e737b42",
+    "slug": "tataqaddam-dirasiya",
+    "title": "تفقّدهم الدراسية",
+    "file": "tataqaddam-dirasiya.png",
+    "palette": "zad",
+    "width": 1451,
+    "height": 632,
+    "bytes": 29930
+  },
+  {
+    "id": "lg-06e2054ec92ce0ad",
+    "slug": "maaman",
+    "title": "مأمن",
+    "file": "maaman.png",
+    "palette": "zad",
+    "width": 1068,
+    "height": 709,
+    "bytes": 43124
+  },
+  {
+    "id": "lg-039de117ea964772",
+    "slug": "jameiat-alzad",
+    "title": "جمعية الزاد",
+    "file": "jameiat-alzad.png",
+    "palette": "zad",
+    "width": 1015,
+    "height": 643,
+    "bytes": 30168
+  },
+  {
+    "id": "lg-17afe6d225e1c7d5",
+    "slug": "alzad-fi-shahr",
+    "title": "الزاد في شهر",
+    "file": "alzad-fi-shahr.png",
+    "palette": "zad",
+    "width": 1971,
+    "height": 625,
+    "bytes": 51896
+  },
+  {
+    "id": "lg-c26f488d24cdcc77",
+    "slug": "rida",
+    "title": "رداء",
+    "file": "rida.png",
+    "palette": "zad",
+    "width": 753,
+    "height": 1137,
+    "bytes": 92498
+  },
+  {
+    "id": "lg-d38de7ac6d2d12a9",
+    "slug": "marabi",
+    "title": "مراسي",
+    "file": "marabi.png",
+    "palette": "zad",
+    "width": 1025,
+    "height": 909,
+    "bytes": 53181
+  },
+  {
+    "id": "lg-aa72405e6283d4e7",
+    "slug": "udhiyati",
+    "title": "أحبتي",
+    "file": "udhiyati.png",
+    "palette": "zad",
+    "width": 1121,
+    "height": 739,
+    "bytes": 66035
+  },
+  {
+    "id": "lg-3006ac1ea902e47a",
+    "slug": "ayam-altatawu",
+    "title": "نادي التكافل",
+    "file": "ayam-altatawu.png",
+    "palette": "zad",
+    "width": 1384,
+    "height": 549,
+    "bytes": 52543
+  },
+  {
+    "id": "lg-38759ecccf0dbfa7",
+    "slug": "masra",
+    "title": "مسرى للتدريب",
+    "file": "masra.png",
+    "palette": "zad",
+    "width": 1372,
+    "height": 583,
+    "bytes": 43463
+  },
+  {
+    "id": "lg-021403bf9cfa12e3",
+    "slug": "hanif",
+    "title": "حصيف",
+    "file": "hanif.png",
+    "palette": "zad",
+    "width": 1136,
+    "height": 471,
+    "bytes": 31305
+  },
+  {
+    "id": "lg-9fa2d3f8cdc90e88",
+    "slug": "rishad",
+    "title": "أثر",
+    "file": "rishad.png",
+    "palette": "zad",
+    "width": 923,
+    "height": 730,
+    "bytes": 52143
+  },
+  {
+    "id": "lg-86df06db6cfe06e9",
+    "slug": "bawsala-gray",
+    "title": "بوصلة رصاصي",
+    "file": "bawsala-gray.png",
+    "palette": "zad",
+    "width": 933,
+    "height": 576,
+    "bytes": 27257
+  },
+  {
+    "id": "lg-dbf2e9f80efe8b26",
+    "slug": "bawsala",
+    "title": "بوصلة",
+    "file": "bawsala.png",
+    "palette": "zad",
+    "width": 1096,
+    "height": 1216,
+    "bytes": 143410
+  },
+  {
+    "id": "lg-d22609419f50c4c7",
+    "slug": "jameiat-alzad-lockup",
+    "title": "جمعية الزاد | الشعار",
+    "file": "jameiat-alzad-lockup.png",
+    "palette": "zad",
+    "width": 1655,
+    "height": 898,
+    "bytes": 48381
+  },
+  {
+    "id": "lg-152e183b4b69d048",
+    "slug": "isnad-wanumu",
+    "title": "إسناد ونمو",
+    "file": "isnad-wanumu.png",
+    "palette": "growth",
+    "width": 933,
+    "height": 878,
+    "bytes": 32143
+  },
+  {
+    "id": "lg-7694b2e2d4aea905",
+    "slug": "mueen",
+    "title": "مُعين",
+    "file": "mueen.png",
+    "palette": "growth",
+    "width": 1078,
+    "height": 466,
+    "bytes": 34774
+  },
+  {
+    "id": "lg-ff9ee92f15c46119",
+    "slug": "barnamaj-mueen-isnad",
+    "title": "برنامج مُعين | إسناد ونمو",
+    "file": "barnamaj-mueen-isnad.png",
+    "palette": "growth",
+    "width": 1836,
+    "height": 577,
+    "bytes": 104785
+  },
+  {
+    "id": "lg-5593a3f999a6316e",
+    "slug": "thameen",
+    "title": "ثمين THAMEEN",
+    "file": "thameen.png",
+    "palette": "thameen",
+    "width": 1182,
+    "height": 610,
+    "bytes": 68004
+  },
+  {
+    "id": "lg-6ffe24545f8072b8",
+    "slug": "thameen-mark",
+    "title": "رمز ثمين",
+    "file": "thameen-mark.png",
+    "palette": "thameen",
+    "width": 439,
+    "height": 615,
+    "bytes": 37816
+  }
+]
