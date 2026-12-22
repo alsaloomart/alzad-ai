@@ -2,7 +2,7 @@
   {
     "id": "lg-9c8cfb408e67bac9",
     "slug": "it3am-altaam",
-    "title": "إطعام الطعام",
+    "title": "عمرة الخير",
     "file": "it3am-altaam.png",
     "palette": "zad",
     "width": 975,
@@ -12,7 +12,7 @@
   {
     "id": "lg-e419b1c0e66226d4",
     "slug": "siqya",
-    "title": "سقيا",
+    "title": "غراس",
     "file": "siqya.png",
     "palette": "zad",
     "width": 1092,
@@ -22,7 +22,7 @@
   {
     "id": "lg-5fb4de1d3e881a31",
     "slug": "farhat-yateem",
-    "title": "فرحة يتيم",
+    "title": "فرحة",
     "file": "farhat-yateem.png",
     "palette": "zad",
     "width": 1091,
@@ -32,7 +32,7 @@
   {
     "id": "lg-6e1c7c7f6381518d",
     "slug": "iftar-sanawi",
-    "title": "الإفطار السنوي",
+    "title": "الإفطار السيار",
     "file": "iftar-sanawi.png",
     "palette": "zad",
     "width": 1131,
@@ -92,7 +92,7 @@
   {
     "id": "lg-66c066fd4047b9b9",
     "slug": "bayt-alarus",
-    "title": "بيت العروس",
+    "title": "ابتلت العروق",
     "file": "bayt-alarus.png",
     "palette": "zad",
     "width": 1242,
@@ -112,7 +112,7 @@
   {
     "id": "lg-79f628d02bb72b1f",
     "slug": "tataqaddam-shitwiya",
-    "title": "تتقدّم الشتوية",
+    "title": "تفقّدهم الشتوية",
     "file": "tataqaddam-shitwiya.png",
     "palette": "zad",
     "width": 1436,
@@ -122,7 +122,7 @@
   {
     "id": "lg-034c4c466e737b42",
     "slug": "tataqaddam-dirasiya",
-    "title": "تتقدّم الدراسية",
+    "title": "تفقّدهم الدراسية",
     "file": "tataqaddam-dirasiya.png",
     "palette": "zad",
     "width": 1451,
@@ -172,7 +172,7 @@
   {
     "id": "lg-d38de7ac6d2d12a9",
     "slug": "marabi",
-    "title": "مرابي",
+    "title": "مراسي",
     "file": "marabi.png",
     "palette": "zad",
     "width": 1025,
@@ -182,7 +182,7 @@
   {
     "id": "lg-aa72405e6283d4e7",
     "slug": "udhiyati",
-    "title": "أضحيتي",
+    "title": "أحبتي",
     "file": "udhiyati.png",
     "palette": "zad",
     "width": 1121,
@@ -192,7 +192,7 @@
   {
     "id": "lg-3006ac1ea902e47a",
     "slug": "ayam-altatawu",
-    "title": "أيام التطوع",
+    "title": "نادي التكافل",
     "file": "ayam-altatawu.png",
     "palette": "zad",
     "width": 1384,
@@ -212,7 +212,7 @@
   {
     "id": "lg-021403bf9cfa12e3",
     "slug": "hanif",
-    "title": "حنيف",
+    "title": "حصيف",
     "file": "hanif.png",
     "palette": "zad",
     "width": 1136,
@@ -222,7 +222,7 @@
   {
     "id": "lg-9fa2d3f8cdc90e88",
     "slug": "rishad",
-    "title": "رشاد",
+    "title": "أثر",
     "file": "rishad.png",
     "palette": "zad",
     "width": 923,
@@ -280,24 +280,14 @@
     "bytes": 34774
   },
   {
-    "id": "lg-6d65ba8b576fdd91",
-    "slug": "mueen-barnamaj",
-    "title": "برنامج مُعين",
-    "file": "mueen-barnamaj.png",
+    "id": "lg-ff9ee92f15c46119",
+    "slug": "barnamaj-mueen-isnad",
+    "title": "برنامج مُعين | إسناد ونمو",
+    "file": "barnamaj-mueen-isnad.png",
     "palette": "growth",
-    "width": 1036,
-    "height": 451,
-    "bytes": 63909
-  },
-  {
-    "id": "lg-f424f666e3b5642a",
-    "slug": "mueen-isnad",
-    "title": "مُعين | إسناد ونمو",
-    "file": "mueen-isnad.png",
-    "palette": "growth",
-    "width": 614,
+    "width": 1836,
     "height": 577,
-    "bytes": 35348
+    "bytes": 104785
   },
   {
     "id": "lg-5593a3f999a6316e",

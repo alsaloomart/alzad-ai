@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('كتالوج ورقة الشعارات: كل ملف موجود وشفاف وبلا تكرار عنوان', async () => {
   const { dir, catalog } = await loadLogoCatalog(root);
-  assert.equal(catalog.length, 32);
+  assert.equal(catalog.length, 31);
   const titles = new Set(), ids = new Set();
   for (const item of catalog) {
     assert.match(item.id, /^lg-[0-9a-f]{16}$/);
@@ -37,32 +37,93 @@ test('كتالوج ورقة الشعارات: كل ملف موجود وشفاف 
   }
   const growth = catalog.filter((x) => x.palette === 'growth').map((x) => x.title).sort();
   const thameen = catalog.filter((x) => x.palette === 'thameen').map((x) => x.title).sort();
-  assert.deepEqual(growth, ['إسناد ونمو', 'برنامج مُعين', 'مُعين', 'مُعين | إسناد ونمو'].sort());
+  assert.deepEqual(growth, ['إسناد ونمو', 'مُعين', 'برنامج مُعين | إسناد ونمو'].sort());
   assert.deepEqual(thameen, ['ثمين THAMEEN', 'رمز ثمين'].sort());
+  for (const title of ['عمرة الخير', 'غراس', 'فرحة', 'الإفطار السيار', 'ابتلت العروق', 'تفقّدهم الشتوية', 'تفقّدهم الدراسية', 'مراسي', 'أحبتي', 'نادي التكافل', 'حصيف', 'أثر']) {
+    assert.equal(titles.has(title), true, title);
+  }
+  for (const stale of ['إطعام الطعام', 'سقيا', 'فرحة يتيم', 'الإفطار السنوي', 'بيت العروس', 'تتقدّم الشتوية', 'تتقدّم الدراسية', 'مرابي', 'أضحيتي', 'أيام التطوع', 'حنيف', 'رشاد', 'برنامج مُعين', 'مُعين | إسناد ونمو']) {
+    assert.equal(titles.has(stale), false, stale);
+  }
 });
 
 test('البذر يضيف كل شعار مرة واحدة بألوانه', async () => {
   const logos = [];
+  const versions = [];
+  let seq = 0;
   const store = {
     async listLogoRows() { return logos.map((l) => ({ ...l })); },
-    async createLogo(row) { logos.push({ ...row, archivedAt: null }); return { ok: true, id: row.id }; }
+    async createLogo(row) {
+      const versionId = ++seq;
+      versions.push({ id: versionId, content: row.content });
+      logos.push({ ...row, versionId, archivedAt: null });
+      return { ok: true, id: row.id, versionId };
+    },
+    async updateLogo({ id, title, visibility, colors, gradient }) {
+      const row = logos.find((l) => l.id === id && !l.archivedAt);
+      if (!row) return { ok: false, error: 'not_found' };
+      Object.assign(row, { title, visibility, colors, gradient });
+      return { ok: true, id };
+    },
+    async getLogoFile(versionId) {
+      const v = versions.find((x) => x.id === versionId);
+      return v ? { mime: 'image/png', content: v.content, analysis: {} } : null;
+    },
+    async addLogoVersion({ logoId, content }) {
+      const row = logos.find((l) => l.id === logoId && !l.archivedAt);
+      if (!row) return { ok: false, error: 'not_found' };
+      const versionId = ++seq;
+      versions.push({ id: versionId, content });
+      row.versionId = versionId;
+      row.content = content;
+      return { ok: true, id: logoId, versionId };
+    },
+    async archiveLogo(id) {
+      const row = logos.find((l) => l.id === id && !l.archivedAt);
+      if (!row) return { ok: false, error: 'not_found' };
+      row.archivedAt = 1;
+      return { ok: true, archived: true };
+    }
   };
   const first = await seedLibraryLogos(store, root);
   assert.equal(first.ok, true);
-  assert.equal(first.added, 32);
-  assert.equal(logos.length, 32);
+  assert.equal(first.added, 31);
+  assert.equal(logos.filter((l) => !l.archivedAt).length, 31);
   const again = await seedLibraryLogos(store, root);
   assert.equal(again.added, 0);
-  assert.equal(logos.length, 32);
-  const byTitle = Object.fromEntries(logos.map((l) => [l.title, l]));
-  assert.deepEqual(byTitle['إطعام الطعام'].colors, ZAD_LOGO_COLORS);
-  assert.deepEqual(byTitle['إطعام الطعام'].gradient, ZAD_LOGO_GRADIENT);
+  assert.equal(logos.filter((l) => !l.archivedAt).length, 31);
+  const byTitle = Object.fromEntries(logos.filter((l) => !l.archivedAt).map((l) => [l.title, l]));
+  assert.deepEqual(byTitle['عمرة الخير'].colors, ZAD_LOGO_COLORS);
+  assert.deepEqual(byTitle['عمرة الخير'].gradient, ZAD_LOGO_GRADIENT);
   assert.deepEqual(byTitle['إسناد ونمو'].colors, [...GROWTH_LOGO_COLORS]);
   assert.deepEqual(byTitle['مُعين'].gradient, GROWTH_LOGO_GRADIENT.map((s) => ({ ...s })));
   assert.deepEqual(byTitle['ثمين THAMEEN'].colors, [...THAMEEN_LOGO_COLORS]);
   assert.deepEqual(byTitle['رمز ثمين'].colors, [...THAMEEN_LOGO_COLORS]);
   assert.equal(byTitle['جمعية الزاد | الشعار'].mime, 'image/png');
+  assert.equal(byTitle['برنامج مُعين | إسناد ونمو'].mime, 'image/png');
   assert.deepEqual(byTitle['زكاة الفطر'].analysis.warnings, []);
+});
+
+test('البذر يصحّح العناوين القديمة ويؤرشف البطاقتين المقسومتين', async () => {
+  const logos = [
+    { id: 'lg-9c8cfb408e67bac9', title: 'إطعام الطعام', visibility: '*', colors: [...ZAD_LOGO_COLORS], gradient: ZAD_LOGO_GRADIENT.map((s) => ({ ...s })), versionId: 1, archivedAt: null },
+    { id: 'lg-6d65ba8b576fdd91', title: 'برنامج مُعين', visibility: '*', colors: ['#21AC9F'], gradient: GROWTH_LOGO_GRADIENT.map((s) => ({ ...s })), versionId: 2, archivedAt: null },
+    { id: 'lg-f424f666e3b5642a', title: 'مُعين | إسناد ونمو', visibility: '*', colors: ['#21AC9F'], gradient: GROWTH_LOGO_GRADIENT.map((s) => ({ ...s })), versionId: 3, archivedAt: null }
+  ];
+  const store = {
+    async listLogoRows() { return logos.map((l) => ({ ...l })); },
+    async createLogo(row) { logos.push({ ...row, versionId: logos.length + 10, archivedAt: null }); return { ok: true, id: row.id, versionId: logos.length + 10 }; },
+    async updateLogo({ id, title }) { const row = logos.find((l) => l.id === id); row.title = title; return { ok: true, id }; },
+    async getLogoFile() { return { content: Buffer.from('old'), mime: 'image/png', analysis: {} }; },
+    async addLogoVersion({ logoId }) { const row = logos.find((l) => l.id === logoId); row.versionId += 100; return { ok: true, id: logoId, versionId: row.versionId }; },
+    async archiveLogo(id) { const row = logos.find((l) => l.id === id && !l.archivedAt); if (!row) return { ok: false }; row.archivedAt = 1; return { ok: true }; }
+  };
+  const r = await seedLibraryLogos(store, root);
+  assert.equal(r.ok, true);
+  assert.equal(logos.find((l) => l.id === 'lg-9c8cfb408e67bac9').title, 'عمرة الخير');
+  assert.equal(logos.find((l) => l.id === 'lg-6d65ba8b576fdd91').archivedAt, 1);
+  assert.equal(logos.find((l) => l.id === 'lg-f424f666e3b5642a').archivedAt, 1);
+  assert.equal(logos.some((l) => l.title === 'برنامج مُعين | إسناد ونمو' && !l.archivedAt), true);
 });
 
 test('واجهة المكتبة تعرض لوحة كل شعار ولا تحقن خمسة الزاد في إسناد وثمين', () => {
