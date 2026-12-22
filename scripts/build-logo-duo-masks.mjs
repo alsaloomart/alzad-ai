@@ -1,5 +1,5 @@
 /**
- * أقنعة الخيار التشكيلي «عنابي ورصاصي» لثلاثة شعارات خطية.
+ * أقنعة الخيار التشكيلي «عنابي ورصاصي» لسبعة شعارات خطية.
  * التصنيف بعد تحليل المكوّنات المتصلة لقناة الشفافية ومراجعة كل مكوّن:
  * جسم الحرف والرقم = 128، والنقطة والحركة والتشكيل والهمزة الزخرفية = 255.
  */
@@ -16,7 +16,11 @@ const outDir = path.join(dir, 'masks');
 const LOGOS = [
   { file: 'suqya-alzad.png', mask: 'suqya-alzad-duo.png', marks: [1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 16, 17] },
   { file: 'iftar-sanawi.png', mask: 'iftar-sanawi-duo.png', marks: [1, 2, 6, 9, 10, 11, 19] },
-  { file: 'zakat-alfitr.png', mask: 'zakat-alfitr-duo.png', marks: [1, 2, 3, 7, 8, 10, 11] }
+  { file: 'zakat-alfitr.png', mask: 'zakat-alfitr-duo.png', marks: [1, 2, 3, 7, 8, 10, 11] },
+  { file: 'it3am-altaam.png', mask: 'it3am-altaam-duo.png', marks: [1, 2, 8] },
+  { file: 'bayt-alarus.png', mask: 'bayt-alarus-duo.png', marks: [1, 3, 5, 7] },
+  { file: 'kafala-shahriya.png', mask: 'kafala-shahriya-duo.png', marks: [1, 3, 8, 11] },
+  { file: 'farhat-yateem.png', mask: 'farhat-yateem-duo.png', marks: [1, 2, 3, 4] }
 ];
 
 function label(data, W, H, thr) {

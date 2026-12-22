@@ -41,7 +41,11 @@ export const LOGO_DUO_MARK = '#928888';
 export const LOGO_DUO_MASKS = Object.freeze({
   'lg-5243278dd825974a': 'suqya-alzad-duo.png',
   'lg-6e1c7c7f6381518d': 'iftar-sanawi-duo.png',
-  'lg-020dc019097aea7e': 'zakat-alfitr-duo.png'
+  'lg-020dc019097aea7e': 'zakat-alfitr-duo.png',
+  'lg-9c8cfb408e67bac9': 'it3am-altaam-duo.png',
+  'lg-66c066fd4047b9b9': 'bayt-alarus-duo.png',
+  'lg-3e58fec38f756759': 'kafala-shahriya-duo.png',
+  'lg-5fb4de1d3e881a31': 'farhat-yateem-duo.png'
 });
 const LOGO_LIB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'logos', 'library', 'masks');
 export const LOGO_MIMES = Object.freeze(['image/svg+xml', 'image/png', 'image/jpeg']);
