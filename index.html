@@ -2021,6 +2021,8 @@ body.home .hglass>*{animation:none}
 @media (max-width:719px){
   .cestage{position:sticky;top:var(--hdr-h);z-index:4;background:var(--zad-white);padding:8px 0 10px;border-bottom:1px solid var(--zad-gray-l)}
   .cestage canvas,#ceCv,#v-condo #coCv,#v-welcome-back #wbCv,#v-new-staff #nsCv,#v-new-staff-v #nvCv,#v-newborn #nbCv,#v-prof-cert #pcCv,#v-wa-dp #wdCv{max-height:36vh;width:auto;max-width:100%;height:auto;margin-inline:auto;display:block}
+  .cestage .ltr-sheet{height:34vh;width:auto;max-width:100%;max-height:34vh;margin-inline:auto}
+  #v-dept .ltr-stage .ltr-sheet{max-height:34vh;width:auto}
 }
 @media (min-width:821px){#qrStage,#lmoStage,#lgmStage{top:calc(var(--hdr-h) + 8px)}}
 @media (max-width:820px){#qrStage,#lmoStage,#lgmStage{top:var(--hdr-h)}}
@@ -2393,11 +2395,21 @@ body.home .hglass>*{animation:none}
 .ltr-dl{display:grid;gap:10px;margin-top:14px;padding:12px}
 .ltr-dl .btn{width:100%;justify-content:center}
 .ltr-dl .btn.ltr-hold{background:#E5E5E5;color:#6D6B6C}
-#v-dept .ltr-stage{background:#fff;border:1px solid #E5E5E5;border-radius:16px;padding:8px;max-height:calc(100dvh - var(--hdr-h) - 24px);overflow:auto;-webkit-overflow-scrolling:touch}
-#v-dept .ltr-stage img{width:100%;max-width:100%;height:auto;display:block;background:transparent}
-@media (min-width:720px){#v-dept .ltr-stage img{max-height:none}}
-@media (max-width:719px){#v-dept .ltr-stage{max-height:none;overflow:visible}#v-dept .ltr-stage img{max-height:34vh;width:auto}}
+#v-dept .ltr-stage{background:#fff;border:0;padding:0;overflow:visible}
+#v-dept .ltr-stage .ltr-sub{margin-bottom:8px}
 .ltr-note{margin:0;color:#6D6B6C;font-size:13px;line-height:1.6}
+@font-face{font-family:"ZadMohanad";font-style:normal;font-weight:400;font-display:swap;src:url("/letter-assets/AL-Mohanad.ttf") format("truetype");unicode-range:U+0000-009F,U+00A1-10FFFF}
+@font-face{font-family:"ZadMohanadBold";font-style:normal;font-weight:700;font-display:swap;src:url("/letter-assets/AL-Mohanad-Bold.ttf") format("truetype");unicode-range:U+0000-009F,U+00A1-10FFFF}
+@font-face{font-family:"ZadMohanadExtra";font-style:normal;font-weight:800;font-display:swap;src:url("/letter-assets/AL-Mohanad-ExtraBold.ttf") format("truetype");unicode-range:U+0000-009F,U+00A1-10FFFF}
+@font-face{font-family:"ZadMohanadDigits";font-style:normal;font-weight:700;font-display:swap;src:url("/letter-assets/AL-Mohanad-Bold.ttf") format("truetype");unicode-range:U+0030-0039,U+0660-0669,U+06F0-06F9}
+.ltr-sheet{position:relative;width:min(100%,calc((100dvh - var(--hdr-h) - 150px) * 210 / 297));max-height:calc(100dvh - var(--hdr-h) - 150px);aspect-ratio:210/297;margin-inline:auto;container-type:size;background:#fff;overflow:hidden;border-radius:2px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.ltr-sheet-bg{position:absolute;inset:0;background:#fff url("/letter-assets/letterhead.jpg") center/cover no-repeat}
+.zad-stick-stack .ltr-sheet{height:34vh;width:auto;max-width:100%;max-height:34vh}
+.ltr-sheet-body{position:absolute;inset:14% 7.5% 16% 7.5%;overflow:hidden;color:#2E302D;text-align:right;direction:rtl;white-space:pre-wrap;font-size:2.65cqw;line-height:calc(1.65 * var(--ltr-gap, 1));font-family:"ZadMohanadDigits","ZadMohanadBold",sans-serif;text-indent:calc(var(--ltr-indent, 0) * 1cqw)}
+.ltr-sheet[data-weight="400"] .ltr-sheet-body{font-family:"ZadMohanadDigits","ZadMohanad",sans-serif}
+.ltr-sheet[data-weight="800"] .ltr-sheet-body{font-family:"ZadMohanadDigits","ZadMohanadExtra",sans-serif}
+.ltr-line{display:block;text-indent:calc(var(--ltr-indent, 0) * 1cqw)}
+.ltr-sig{display:inline-block;transform:translate(calc(var(--sig-dx) * 1cqw), calc(var(--sig-dy) * 1cqh))}
 .ltr-msg{margin:0;color:#383838;line-height:1.7}
 .ltr-ask{display:grid;gap:8px;margin:0 0 14px}
 .ltr-ask .ltr-go{display:flex;gap:8px;align-items:center}
@@ -13808,6 +13820,40 @@ const ZadLetters=(()=>{
   const GAP='<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>';
   const WT='<path d="M7 4.5h5.6a2.8 2.8 0 0 1 0 5.6H7z"/><path d="M7 10.1h6.6a3 3 0 0 1 0 6H7z"/>';
   const WEIGHT_STEPS=[{id:'original', label:'الأصلي'},{id:400, label:'عادي'},{id:700, label:'عريض'},{id:800, label:'Extra Bold'}];
+  const LETTER_ICONS={
+    annual:'<path d="M7 3.5h7.2L19 8.2V20a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.6V8.4h4.6"/><path d="M8.2 16.2V13.2M11.2 16.2V11.4M14.2 16.2v-3.2"/>',
+    assembly:'<circle cx="8" cy="9" r="2"/><circle cx="12" cy="7.6" r="2"/><circle cx="16" cy="9" r="2"/><path d="M4.8 18.2c.5-2.2 1.9-3.3 3.4-3.3 1.1 0 2 .5 2.6 1.4M13.2 16.3c.6-.9 1.5-1.4 2.6-1.4 1.5 0 2.9 1.1 3.4 3.3M9.2 18.2c.4-1.6 1.4-2.5 2.8-2.5s2.4.9 2.8 2.5"/>',
+    promotion:'<path d="M12 4.2 13.3 6.9l3 .4-2.2 2.1.5 3L12 11.1 9 12.4l.5-3-2.2-2.1 3-.4z"/><path d="M8 16.5h8M9.2 16.5 8 20h8l-1.2-3.5"/>',
+    visit:'<path d="M12 20.5s6-5.2 6-9.3A6 6 0 0 0 6 11.2c0 4.1 6 9.3 6 9.3z"/><circle cx="12" cy="11" r="2"/>',
+    'thanks-gift':'<rect x="4.5" y="11" width="15" height="8.5" rx="1.4"/><path d="M12 11v8.5M12 11c-1.2-2.4-3.6-3.4-5-2.2S6.2 12 8.2 12M12 11c1.2-2.4 3.6-3.4 5-2.2S17.8 12 15.8 12"/>',
+    'thanks-attend':'<rect x="4.5" y="5.5" width="15" height="14" rx="2"/><path d="M8 4.5v3M16 4.5v3M4.5 9.5h15M8.5 14.2l2 2 4.2-4.2"/>',
+    'thanks-support':'<path d="M12 19.5s-6.5-3.7-6.5-8A3.6 3.6 0 0 1 12 9.2a3.6 3.6 0 0 1 6.5 2.3c0 4.3-6.5 8-6.5 8z"/>',
+    'support-appliances':'<rect x="6" y="4.5" width="12" height="15" rx="2"/><path d="M9 8h6"/><circle cx="12" cy="15.2" r="1"/>',
+    'support-baskets':'<path d="M5 9h14l-1.2 9.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M8.5 9 9.8 5.5h4.4L15.5 9M9.2 13.2h5.6M9.6 16.4h4.8"/>',
+    'support-chicken':'<path d="M8 14.2c.2-3.2 2.1-5.4 4.6-5.4 1.5 0 2.2 1 3.2 1 .9 0 1.7-.7 2.4-.4"/><path d="M7.2 14.2h9.4c.7 2.3-.3 4.4-2.5 5.4H9.6c-2.1-1-3.1-3.1-2.4-5.4z"/><path d="M6.4 12.2 4.6 11"/><circle cx="10.2" cy="13.1" r=".55"/>',
+    'support-report':'<path d="M7 3.5h7.2L19 8.2V20a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.6V8.4h4.6M8.2 12.5h7.6M8.2 16h5"/>',
+    'thanks-event':'<path d="M5 10.5h14v7.2a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 17.7z"/><path d="M5 10.5c1.6 1.4 3.2 1.4 4.8 0 1.6 1.4 3.2 1.4 4.8 0 1.6 1.4 3.2 1.4 4.4 0M12 6.2v4.3M10.2 5.2 12 7l1.8-1.8"/>',
+    'thanks-partner':'<path d="M8.2 13.2 5.6 10.6a2.2 2.2 0 0 1 3.1-3.1L12 10.8"/><path d="M15.8 13.2l2.6-2.6a2.2 2.2 0 0 0-3.1-3.1L12 10.8"/><path d="M8.2 13.2 12 17l3.8-3.8"/>',
+    'request-support':'<path d="M12 4.5v9M8.2 10.2 12 14l3.8-3.8M5.5 18.5h13"/>',
+    'request-project':'<path d="M4.5 8.5 12 5l7.5 3.5L12 12zM4.5 12.5 12 16l7.5-3.5M4.5 16.2 12 19.5l7.5-3.3"/>',
+    'request-staff':'<circle cx="9" cy="8.2" r="2.1"/><circle cx="15.2" cy="9" r="1.8"/><path d="M4.8 17.8c.5-2.3 2.1-3.5 4.2-3.5s3.7 1.2 4.2 3.5M13.2 14.6c.7-.5 1.6-.8 2.6-.8 1.6 0 2.8.9 3.3 2.6"/>',
+    'request-eid':'<path d="M4 16.5c2.2-4 4.2-6 8-6s5.8 2 8 6M12 6.2v2.2M8.2 8.2 9.4 9.6M15.8 8.2 14.6 9.6"/><circle cx="12" cy="5" r="1"/>',
+    'request-hall':'<path d="M4.5 18.5V9.2L12 5.2l7.5 4v9.3M9.2 18.5v-5.2h5.6v5.2M4.5 18.5h15"/>',
+    salafa:'<circle cx="12" cy="12" r="7.2"/><path d="M12 8.2v7.6M9.4 10.1h4.2a1.8 1.8 0 0 1 0 3.6H10a1.8 1.8 0 0 0 0 3.6h4.6"/>',
+    tameed:'<circle cx="12" cy="12" r="7.2"/><path d="M8.6 12.2 11 14.6 15.6 9.6"/>',
+    tafweed:'<circle cx="8.2" cy="12" r="3.2"/><path d="M11.2 12H19M16.2 12v2.4M18.4 12v1.8"/>',
+    apology:'<path d="M5 7.2h14v8.2H9.2L5 18.2zM9 10.6h6M9 13.2h4"/>',
+    receipt:'<path d="M7.5 4.2h9v15.6l-1.6-1.1-1.6 1.1-1.6-1.1-1.6 1.1-1.6-1.1L7.5 19.8z"/><path d="M9.2 9h5.6M9.2 12.2h5.6M9.2 15.2l1.6 1.5 2.6-2.8"/>',
+    rent:'<path d="M4.5 11.2 12 5.2l7.5 6M6.5 10.2V18.5h11V10.2M10 18.5v-4.2h4v4.2"/>',
+    sukr:'<path d="M8 10.2h8v7.4a1.4 1.4 0 0 1-1.4 1.4H9.4A1.4 1.4 0 0 1 8 17.6z"/><path d="M9.2 10.2V8.4a2.8 2.8 0 0 1 5.6 0v1.8"/>',
+    quote:'<path d="M7 7.5h6.2l3.3 3.3V18a1.4 1.4 0 0 1-1.4 1.4H7A1.4 1.4 0 0 1 5.6 18V8.9A1.4 1.4 0 0 1 7 7.5z"/><path d="M13 7.6V11h3.3M8.2 13.5h5.2M8.2 16.2h3.4"/>',
+    course:'<path d="M4 9.2 12 5.5l8 3.7-8 3.7z"/><path d="M7.2 11.2v4.2c1.4 1.2 2.9 1.8 4.8 1.8s3.4-.6 4.8-1.8v-4.2M20 9.2v5"/>',
+    'visit-workshop':'<rect x="4.5" y="6" width="15" height="12" rx="2"/><path d="M8 6V4.8M16 6V4.8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2V16"/>',
+    'thanks-congrats':'<path d="M12 4.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6L12 16.2 8.8 17.9l.6-3.6L6.8 8.3l3.6-.5z"/>',
+    'send-annual':'<path d="M5 7.5h9.2a2 2 0 0 1 2 2V16"/><path d="M14 11.5 19 8.2v8.6l-5-3.3M5 7.5v8.2a1.6 1.6 0 0 0 1.6 1.6h7.2"/>',
+    minutes:'<path d="M7 3.8h8.2a1.6 1.6 0 0 1 1.6 1.6v13.2a1.6 1.6 0 0 1-1.6 1.6H7a1.6 1.6 0 0 1-1.6-1.6V5.4A1.6 1.6 0 0 1 7 3.8z"/><path d="M8.2 8.2h5.6M8.2 11.5h5.6M8.2 14.8h3.4M16.2 4.2 18.4 6.4 21 3.6"/>',
+    incoming:'<path d="M4.5 13.5 7 5.5h10l2.5 8"/><path d="M4.5 13.5h4.2l1.3 2.2h4l1.3-2.2h4.2v4.2a1.6 1.6 0 0 1-1.6 1.6H6.1a1.6 1.6 0 0 1-1.6-1.6z"/>'
+  };
   let catalog=null, folderId='', letterId='', values={}, timer=0, previewUrl='', assistOn=false, formula='', missText='';
   let bodyText='', bodyReady=false, bodyEdited=false, bodyServerBaseline=null, bodySyncTimer=0, bodySyncInFlight=null, bodyMergeSeq=0, bodySyncDirtySeq=0, textSeq=0, sigX=0, sigY=0, lineSpacing=100, firstLineIndent=0, weightStep=0, previewSeq=0;
   let bulkRows=[], bulkHeaders=[], bulkMap={}, bulkOutputMode='separate', bulkPoll=0, bulkJobId='', bulkBusy=false;
@@ -13994,24 +14040,38 @@ const ZadLetters=(()=>{
     const raw=r.headers.get('X-Zad-Missing-Fields'); if(!raw) return '';
     try{const j=JSON.parse(decodeURIComponent(raw)); return typeof j.message==='string'?j.message:'';}catch(e){return '';}
   }
-  async function preview(){
-    const L=letter(), note=document.getElementById('ltrPrevNote'), img=document.getElementById('ltrImg');
-    if(!note||!img)return;
-    if(!L){img.hidden=true;img.removeAttribute('src');note.textContent='اختر خطابًا لمعاينته على الورق الرسمي.';return;}
-    await flushPendingBodySync();
-    const seq=++previewSeq;
-    note.textContent='جارٍ تجهيز المعاينة…';
-    const r=await fetch('/api/letters/'+L.id+'/preview',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify(payload())});
-    if(seq!==previewSeq)return;
-    if(!r.ok){let msg='تعذّرت معاينة الخطاب.';try{const j=await r.json();if(j&&j.detail)msg+=' السبب: '+j.detail;else if(j&&j.error)msg+=' ('+j.error+')';}catch(e){}note.textContent=msg;return;}
-    const blob=await r.blob();
-    if(seq!==previewSeq)return;
-    if(previewUrl)URL.revokeObjectURL(previewUrl);
-    previewUrl=URL.createObjectURL(blob);
-    img.src=previewUrl;img.hidden=false;img.alt='الخطاب على الورق الرسمي';
-    note.textContent=L.letterhead==='plain'?'هذا الخطاب يبقى بلا ورق رسمي كما في مصدره، لأن الخلفية تزاحم متنه.':'';
+  const iconOf=(id)=>LETTER_ICONS[id]||DOC;
+  const weightAttr=()=>{const id=WEIGHT_STEPS[weightStep].id;return id==='original'?'original':String(id);};
+  function renderLines(text){
+    const lines=String(text||'').replace(/\u00A0/g,' ').split('\n');
+    const mark=new Set();
+    lines.forEach((line,i)=>{
+      if(!line.includes('المدير التنفيذي')) return;
+      mark.add(i);
+      for(let j=i+1;j<lines.length;j++){ if(lines[j].trim()){ mark.add(j); break; } }
+    });
+    return lines.map((line,i)=>{
+      const t=esc(line);
+      const inner=mark.has(i)?`<span class="ltr-sig">${t}</span>`:t;
+      return `<span class="ltr-line">${inner||' '}</span>`;
+    }).join('');
   }
-  function schedule(){hold();clearTimeout(timer);timer=setTimeout(()=>{preview().catch(()=>{});},450);}
+  function drawSheet(){
+    const L=letter();
+    const sheet=document.getElementById('ltrSheet');
+    const body=document.getElementById('ltrSheetBody');
+    const note=document.getElementById('ltrPrevNote');
+    if(note) note.textContent=L?'':'اختر خطابًا لمعاينته على الورق الرسمي.';
+    if(!sheet||!body||!L) return;
+    sheet.dataset.weight=weightAttr();
+    sheet.style.setProperty('--sig-dx', (sigX/11906*100).toFixed(3));
+    sheet.style.setProperty('--sig-dy', (sigY/16838*100).toFixed(3));
+    sheet.style.setProperty('--ltr-gap', (lineSpacing/100).toFixed(3));
+    sheet.style.setProperty('--ltr-indent', (firstLineIndent/11906*100).toFixed(3));
+    body.innerHTML=renderLines(bodyText);
+  }
+  async function preview(){ drawSheet(); }
+  function schedule(){hold(); drawSheet();}
   async function download(kind){
     const L=letter();
     if(!L){alertBox([]);return;}
@@ -14074,7 +14134,7 @@ const ZadLetters=(()=>{
     const host=document.getElementById('secLetters');
     if(!host||!catalog)return;
     const f=folder(), L=letter();
-    const second=f&&f.letters.length>1?`<div class="ltr-fields">${head(DOC,'الخطاب')}<div class="ltr-grid">${f.letters.map((l)=>`<button type="button" class="ltr-pick" data-letter="${esc(l.id)}" aria-pressed="${l.id===letterId}">${svg(DOC)}<span>${esc(l.title)}</span></button>`).join('')}</div></div>`:'';
+    const second=f&&f.letters.length>1?`<div class="ltr-fields">${head(DOC,'الخطاب')}<div class="ltr-grid">${f.letters.map((l)=>`<button type="button" class="ltr-pick" data-letter="${esc(l.id)}" aria-pressed="${l.id===letterId}">${svg(iconOf(l.id))}<span>${esc(l.title)}</span></button>`).join('')}</div></div>`:'';
     const ownFields=L?L.fields.slice():[];
     const shown=assistOn&&L?viewFields(L):ownFields;
     const pen=svg(PEN).replace('<svg ','<svg class="ltr-pen" ');
@@ -14082,14 +14142,14 @@ const ZadLetters=(()=>{
     const askValue=(document.getElementById('ltrAsk')||{}).value||'';
     const ask=`<div class="ltr-ask">${head(SEARCH,'مساعد صيغ الخطابات')}<div class="ltr-go"><input id="ltrAsk" dir="rtl" lang="ar" placeholder="اكتب اسم الخطاب، مثل سلفة أو تعميد" aria-label="اسم الخطاب" value="${esc(askValue)}"><button type="button" class="btn" id="ltrAskBtn">${svg(SEARCH)}<span>اعرض الصيغة</span></button></div><p class="ltr-miss" id="ltrMiss"${missText?'':' hidden'}>${esc(missText)}</p></div>`;
     const bulk=L?`<section class="bulk ltr-bulk" aria-labelledby="ltrBkT"><div class="sthead"><h3 id="ltrBkT">إصدار جماعي للخطابات</h3><p>ارفع ملف إكسل بصف لكل خطاب. تُطبَّق إعدادات التنسيق أعلاه (التباعد، السماكة، التوقيع، نص الخطاب) على الدفعة كلها.</p></div><div class="bkgrid"><div class="bkside" style="grid-column:1/-1"><label class="stup zad-bk-up"><input type="file" id="ltrBkFile" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"><span class="btn zad-bulk-btn" aria-label="ارفع ملف إكسل"><svg class="zbi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17.5v-6"/><path d="M9.5 14l2.5-2.5 2.5 2.5"/></svg><span>ارفـع ملـف إكسـل</span></span></label><button type="button" class="btn zad-bulk-btn" id="ltrBkTpl" aria-label="تحميل نموذج إكسل"><svg class="zbi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11.5v6"/><path d="M9.5 15l2.5 2.5 2.5-2.5"/></svg><span>تحميـل نموذج إكسـل</span></button><button type="button" class="btn zad-bulk-btn" id="ltrBkClear" aria-label="مسح القائمة"><svg class="zbi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20.5h13"/><path d="M4.6 15.2l8.1-8.1a2 2 0 0 1 2.8 0l3.4 3.4a2 2 0 0 1 0 2.8l-6.2 6.2H8.4l-3.8-3.8z"/><path d="M9.3 10.6l5.6 5.6"/></svg><span>مسـح القائمـة</span></button></div></div><div class="ltr-bk-map" id="ltrBkMap"></div><p class="dlnote" id="ltrBkMsg" role="status"></p><p class="bksum" id="ltrBkSum"></p><p class="dlnote" id="ltrBkProg" role="status"></p><div class="bktbl"><table><thead><tr><th>#</th>${L.fields.slice(0,4).map((f)=>'<th>'+esc(f.label)+'</th>').join('')}<th>الحالة</th></tr></thead><tbody id="ltrBkList"></tbody></table></div><div id="ltrBkMode" class="ltr-bk-mode" hidden><label><input type="radio" name="ltrBkOut" value="combined"${bulkOutputMode==='combined'?' checked':''}> ملف PDF واحد مدمج</label><label><input type="radio" name="ltrBkOut" value="separate"${bulkOutputMode!=='combined'?' checked':''}> ملفات منفصلة داخل ZIP</label></div><div class="icacts" id="ltrBkAct" hidden><button type="button" class="btn pri" id="ltrBkStart">ابدأ الإصدار الجماعي</button></div><p class="dlnote">لا يوجد حد لعدد الصفوف. للدفعات الكبيرة (أكثر من 50 خطابًا) يُنشأ ZIP تلقائيًا مع تقرير بالصفوف الناقصة إن وُجدت.</p></section>`:'';
-    host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2>${ask}<div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote"></p><img id="ltrImg" alt="" hidden></div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(LIB)}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div>${bulk}</div></div>`;
+    host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2>${ask}<div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote">${L?'':'اختر خطابًا لمعاينته على الورق الرسمي.'}</p>${L?`<div class="ltr-sheet" id="ltrSheet" data-weight="${esc(weightAttr())}" style="--sig-dx:${(sigX/11906*100).toFixed(3)};--sig-dy:${(sigY/16838*100).toFixed(3)};--ltr-gap:${(lineSpacing/100).toFixed(3)};--ltr-indent:${(firstLineIndent/11906*100).toFixed(3)}"><div class="ltr-sheet-bg" role="img" aria-label="الورق الرسمي لجمعية الزاد"></div><div class="ltr-sheet-body" id="ltrSheetBody">${renderLines(bodyText)}</div></div>`:''}</div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(iconOf(item.id))}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div>${bulk}</div></div>`;
     host.querySelectorAll('[data-folder]').forEach((b)=>b.addEventListener('click',()=>chooseFolder(b.dataset.folder)));
     host.querySelectorAll('[data-letter]').forEach((b)=>b.addEventListener('click',()=>chooseLetter(b.dataset.letter)));
     host.querySelectorAll('[data-field]').forEach((input)=>{input.addEventListener('input',()=>{values[input.dataset.field]=input.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;if(bodyEdited)queueBodyServerSync();else refreshText(true);});});
     const bodyEl=document.getElementById('ltrBody');
     if(bodyEl)bodyEl.addEventListener('input',()=>{if(!bodyEdited&&bodyServerBaseline==null)bodyServerBaseline=bodyText;bodyEdited=true;bodyReady=true;bodyText=bodyEl.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;schedule();});
     const refreshBtn=document.getElementById('ltrRefreshPreview');
-    if(refreshBtn)refreshBtn.addEventListener('click',()=>{clearTimeout(timer);flushPendingBodySync().then(()=>preview()).catch(()=>{});});
+    if(refreshBtn)refreshBtn.addEventListener('click',()=>{flushPendingBodySync().then(()=>drawSheet()).catch(()=>{});});
     host.querySelectorAll('[data-sig]').forEach((b)=>b.addEventListener('click',()=>{const step=200;if(b.dataset.sig==='up')sigY-=step;if(b.dataset.sig==='down')sigY+=step;if(b.dataset.sig==='right')sigX+=step;if(b.dataset.sig==='left')sigX-=step;sigX=Math.max(-4000,Math.min(4000,sigX));sigY=Math.max(-4000,Math.min(4000,sigY));schedule();}));
     const gapPlus=document.getElementById('ltrGapPlus'), gapMinus=document.getElementById('ltrGapMinus');
     if(gapPlus)gapPlus.addEventListener('click',()=>{lineSpacing=Math.min(200,lineSpacing+10);const v=document.getElementById('ltrGapVal');if(v)v.textContent=lineSpacing+'%';schedule();});
@@ -14114,7 +14174,7 @@ const ZadLetters=(()=>{
     if(window.ZadStickyPreview)ZadStickyPreview.apply(host);
     if(window.ZadBtnIcons)ZadBtnIcons.decorate(host);
     hold();
-    if(L){preview().catch(()=>{}); if(!bodyReady)refreshText(false).catch(()=>{});}
+    if(L){drawSheet(); const stage=host.querySelector('.ltr-stage'); if(stage) stage.scrollIntoView({block:'start'}); if(!bodyReady)refreshText(false).catch(()=>{});}
   }
   async function refreshText(andPreview){
     const L=letter(); if(!L||bodyEdited) return;
@@ -14126,8 +14186,8 @@ const ZadLetters=(()=>{
     bodyReady=true;
     bodyServerBaseline=bodyText;
     const el=document.getElementById('ltrBody');
-    if(el) el.value=bodyText;
-    if(andPreview)schedule();
+    if(el && document.activeElement!==el) el.value=bodyText;
+    drawSheet();
   }
   async function show(){
     const host=document.getElementById('secLetters');
@@ -14139,6 +14199,7 @@ const ZadLetters=(()=>{
         if(r.status===401||r.status===403){host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2><p class="ltr-msg">مكتبة الخطابات لموظفي قسم السكرتير.</p>`;return;}
         if(!r.ok)throw new Error('load');
         catalog=await r.json();
+        const warm=new Image(); warm.src='/letter-assets/letterhead.jpg';
       }catch(e){
         host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2><p class="ltr-msg">تعذّر تحميل المكتبة من خادم المنصة.</p>`;
         return;

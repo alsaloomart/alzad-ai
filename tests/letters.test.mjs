@@ -282,6 +282,98 @@ test('نص السكرتير والتوقيع والتباعد يصدران في 
   assert.equal(after, before);
 });
 
+test('المعاينة تظهر على الورق الرسمي فور الاختيار، وبجانب كل خطاب أيقونة', () => {
+  assert.match(html, /ltr-sheet/);
+  assert.match(html, /\/letter-assets\/letterhead\.jpg/);
+  assert.match(html, /الورق الرسمي لجمعية الزاد/);
+  assert.match(html, /AL-Mohanad-Bold\.ttf/);
+  assert.match(html, /unicode-range:U\+0030-0039/);
+  assert.equal(html.includes('جارٍ تجهيز المعاينة'), false);
+  assert.equal(html.includes('/preview'), false);
+  assert.match(html, /drawSheet\(\)/);
+  assert.equal(html.includes("replace(/\\u00A0/g,' ')"), true);
+  assert.match(html, /unicode-range:U\+0000-009F,U\+00A1-10FFFF/);
+  assert.match(html, /letterhead\.jpg/);
+  assert.equal(html.includes("is-plain"), false);
+  assert.equal(html.includes('بلا ورق رسمي'), false);
+  assert.match(html, /zad-stick-stack \.ltr-sheet\{height:34vh;width:auto;max-width:100%;max-height:34vh/);
+  assert.match(html, /ZadStickyPreview\.apply\(host\)/);
+  const iconKey = (id) => (/^[A-Za-z_][\w]*$/.test(id) ? id + ":'<" : "'" + id + "':'<");
+  const pub = publicCatalog();
+  for (const folder of pub.folders) {
+    assert.match(html, new RegExp(iconKey(folder.id)), folder.id);
+    for (const letter of folder.letters) assert.match(html, new RegExp(iconKey(letter.id)), letter.id);
+  }
+});
+
+test('ورق الخطاب وخط المهند يُقدَّمان دون جلسة، ونص المعاينة لا يمر بليبر أوفيس', async () => {
+  const token = 'P'.repeat(43);
+  const issuer = 'https://login.microsoftonline.com/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/v2.0';
+  const staff = { id: 'sec1', email: 'sec@alzaad.org.sa', name: 'سكرتير', role: 'staff', departments: ['sec-secretary'], isActive: true };
+  const store = {
+    async findSession(hash, now) {
+      if (hash !== sha256Hex(token)) return null;
+      return { issuer, accessExpiresAt: now + 60_000, staffId: staff.id };
+    },
+    async findStaff(id) { return id === staff.id ? staff : null; }
+  };
+  const cfg = loadConfig({
+    NODE_ENV: 'test', COOKIE_SECURE: 'false', DATABASE_URL: 'postgres://127.0.0.1/art_test', SESSION_SECRET: 's'.repeat(48),
+    ENTRA_ENABLED: 'true', ENTRA_TENANT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    ENTRA_CLIENT_ID: 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff', ENTRA_CLIENT_SECRET: 'test-only-not-a-secret',
+    ENTRA_REDIRECT_URI: 'https://art.example.test/auth/callback'
+  });
+  const app = createApp({ cfg, content: loadContent(root), store, root, log: createLogger('error', { write() {} }) });
+  const srv = http.createServer(app);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const call = (url, opt = {}) => fetch(base + url, opt);
+  try {
+    const img = await call('/letter-assets/letterhead.jpg');
+    assert.equal(img.status, 200);
+    assert.equal(img.headers.get('content-type'), 'image/jpeg');
+    const jpeg = Buffer.from(await img.arrayBuffer());
+    assert.equal(jpeg[0], 0xff);
+    assert.equal(jpeg[1], 0xd8);
+    assert.ok(jpeg.length > 20000);
+    const font = await call('/letter-assets/AL-Mohanad-Bold.ttf');
+    assert.equal(font.status, 200);
+    assert.equal(font.headers.get('content-type'), 'font/ttf');
+    const missing = await call('/letter-assets/../letters/letterhead.docx');
+    assert.equal(missing.status, 404);
+    const cookie = 'art_session=' + token;
+    const started = Date.now();
+    const text = await call('/api/letters/visit/text', {
+      method: 'POST',
+      headers: { 'x-requested-with': 'zad', cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ values: { addressee: '' } })
+    });
+    assert.equal(text.status, 200);
+    const body = await text.json();
+    assert.match(body.text, /جمعية الزاد/);
+    assert.match(body.text, /موسى بن عبد الله اليحيى/);
+    assert.ok(Date.now() - started < 4000, 'text preview stayed on the fast path');
+  } finally {
+    srv.close();
+  }
+});
+
+test('ملف وورد الصادر يحمل صورة الورق الرسمي ولا يبقي مسافة لا فاصلة', async () => {
+  const visit = LETTERS.visit;
+  const values = readValues(visit, { addressee: 'بلدية بريدة' });
+  const { docx } = await renderLetter(root, visit, values, ['docx']);
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'zad-lh-')), 'a.docx');
+  writeFileSync(file, docx);
+  const official = execFileSync('unzip', ['-p', path.join(root, 'letters/letterhead.docx'), 'word/media/image1.jpg']);
+  const embedded = execFileSync('unzip', ['-p', file, 'word/media/image1.jpg']);
+  assert.equal(createHash('sha256').update(embedded).digest('hex'), createHash('sha256').update(official).digest('hex'));
+  const xml = execFileSync('unzip', ['-p', file, 'word/document.xml']).toString('utf8');
+  assert.equal(xml.includes('\u00A0'), false);
+  assert.match(xml, /بلدية بريدة/);
+  const source = execFileSync('unzip', ['-p', path.join(root, 'letters/library', visit.file), 'word/document.xml']).toString('utf8');
+  assert.equal(source.includes('\u00A0'), true);
+});
+
 test('أزواج الاستبدال لا تفرغ الحقل المكتوب', () => {
   const pairs = replacementPairs(LETTERS['request-hall'], readValues(LETTERS['request-hall'], {
     addressee: 'بلدية بريدة', place: 'مسرح', event: 'لقاء', title: 'عنوان', day: 'الأحد', date: '1/1/2026', start: '5:00م', end: '6:00م'

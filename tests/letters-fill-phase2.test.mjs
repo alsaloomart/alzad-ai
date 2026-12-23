@@ -127,16 +127,14 @@ function cmpSpec(x, y) {
   return 0;
 }
 
-/** يطابق img داخل #v-dept … #ltrWrap.zad-stick-stack … .ltr-stage (معاينة الخطاب اللاصقة). */
+/** يطابق ورقة المعاينة داخل مرحلة الخطاب اللاصقة على الجوال. */
 function matchesLtrStickyPreviewImg(selector) {
   return selector.split(',').some((raw) => {
     const s = raw.trim().replace(/\s+/g, ' ');
-    const hasImg = /\bimg\s*$/.test(s) || /:is\([^)]*\bimg\b/.test(s);
-    if (!hasImg) return false;
-    if (/#v-dept[^#]*\.ltr-stage\s+img$/.test(s)) return true;
-    if (/^\.ltr-stage\s+img$/.test(s)) return true;
-  if (/\.zad-stick-stack[\s\S]*#ltrWrap[\s\S]*img$/.test(s)) return true;
-    if (/\.zad-stick-stack[\s\S]*\.zad-stick-preview[\s\S]*:is\(/.test(s) && s.includes('img')) return true;
+    if (!/\.ltr-sheet\s*$/.test(s)) return false;
+    if (/^\.cestage\s+\.ltr-sheet$/.test(s)) return true;
+    if (/^\.zad-stick-stack\s+\.ltr-sheet$/.test(s)) return true;
+    if (/#v-dept[^#]*\.ltr-stage\s+\.ltr-sheet$/.test(s)) return true;
     return false;
   });
 }
