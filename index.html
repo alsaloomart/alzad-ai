@@ -2022,6 +2022,7 @@ body.home .hglass>*{animation:none}
   .cestage{position:sticky;top:var(--hdr-h);z-index:4;background:var(--zad-white);padding:8px 0 10px;border-bottom:1px solid var(--zad-gray-l)}
   .cestage canvas,#ceCv,#v-condo #coCv,#v-welcome-back #wbCv,#v-new-staff #nsCv,#v-new-staff-v #nvCv,#v-newborn #nbCv,#v-prof-cert #pcCv,#v-wa-dp #wdCv{max-height:36vh;width:auto;max-width:100%;height:auto;margin-inline:auto;display:block}
   .cestage .ltr-sheet{height:34vh;width:auto;max-width:100%;max-height:34vh;margin-inline:auto}
+  #v-dept .ltr-stage .ltr-sheet{max-height:34vh;width:auto}
 }
 @media (min-width:821px){#qrStage,#lmoStage,#lgmStage{top:calc(var(--hdr-h) + 8px)}}
 @media (max-width:820px){#qrStage,#lmoStage,#lgmStage{top:var(--hdr-h)}}
@@ -2404,9 +2405,10 @@ body.home .hglass>*{animation:none}
 .ltr-sheet{position:relative;width:min(100%,calc((100dvh - var(--hdr-h) - 150px) * 210 / 297));max-height:calc(100dvh - var(--hdr-h) - 150px);aspect-ratio:210/297;margin-inline:auto;container-type:size;background:#fff;overflow:hidden;border-radius:2px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
 .ltr-sheet-bg{position:absolute;inset:0;background:#fff url("/letter-assets/letterhead.jpg") center/cover no-repeat}
 .zad-stick-stack .ltr-sheet{height:34vh;width:auto;max-width:100%;max-height:34vh}
-.ltr-sheet-body{position:absolute;inset:14% 7.5% 16% 7.5%;overflow:hidden;color:#2E302D;text-align:right;direction:rtl;white-space:pre-wrap;font-size:2.65cqw;line-height:calc(1.65 * var(--ltr-gap, 1));font-family:"ZadMohanadDigits","ZadMohanadBold",sans-serif}
+.ltr-sheet-body{position:absolute;inset:14% 7.5% 16% 7.5%;overflow:hidden;color:#2E302D;text-align:right;direction:rtl;white-space:pre-wrap;font-size:2.65cqw;line-height:calc(1.65 * var(--ltr-gap, 1));font-family:"ZadMohanadDigits","ZadMohanadBold",sans-serif;text-indent:calc(var(--ltr-indent, 0) * 1cqw)}
 .ltr-sheet[data-weight="400"] .ltr-sheet-body{font-family:"ZadMohanadDigits","ZadMohanad",sans-serif}
 .ltr-sheet[data-weight="800"] .ltr-sheet-body{font-family:"ZadMohanadDigits","ZadMohanadExtra",sans-serif}
+.ltr-line{display:block;text-indent:calc(var(--ltr-indent, 0) * 1cqw)}
 .ltr-sig{display:inline-block;transform:translate(calc(var(--sig-dx) * 1cqw), calc(var(--sig-dy) * 1cqh))}
 .ltr-msg{margin:0;color:#383838;line-height:1.7}
 .ltr-ask{display:grid;gap:8px;margin:0 0 14px}
@@ -3074,13 +3076,13 @@ body.tpl-open{overflow:hidden}
     <div class="mgrp mstaff-card" id="staffAdminMenu" hidden><a href="#staff-admin" data-v="staff-admin" class="mstaff" aria-label="إدارة الموظفين"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 11h5M18.5 8.5v5"/></svg><span>إدارة المـــــوظـــــفـــــيـــــن</span></a></div>
     <div class="mgrp mchat-card"><a href="#chat" data-v="chat" class="mchat"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v6.4A2.8 2.8 0 0 1 16.2 17H8.2L5 19.5z"/><path d="M8.5 9.5h7M8.5 13h4.5"/><path d="M19.2 3.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg><span>المســـــــــــاعــــــــــــــد الذكـــــــــــي</span></a></div>
     <div class="mgrp mprompt-card"><a href="#prompt" data-v="prompt" class="mprompt"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg><span>برومبت لتهيئة وكيل ذكاء اصطناعي</span></a></div>
-    <div class="mgrp"><a href="#guide-hub" data-v="guide-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><circle cx="13" cy="9.5" r="2.2"/><path d="M10 14.5h6"/></svg><span>دليل الهوية</span></a><a href="#about" data-v="about"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg><span>عن الجمعية ونبرة الكتابة</span></a><a href="#lguide" data-v="lguide"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h8v8H8z"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>استخدام الشعار وأماكن وضعه</span></a><a href="#colors" data-v="colors"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 13.8a6 6 0 1 0 12 0c0-3.2-2-6.3-6-11.1z"/></svg><span>الألوان وخلفيات التدرّج</span></a><a href="#font" data-v="font"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8.5 19h7"/></svg><span>خط جمعية الزاد</span></a><a href="#logo" data-v="logo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg><span>الشعار والسوشل ميديا</span></a><a href="#icons" data-v="icons"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>أيقونات الزاد</span></a><a href="#lgm" data-v="lgm"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/></svg><span>حركات الشعار</span></a><a href="#motion" data-v="motion"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span>موشن الزاد</span></a><a href="#mlib" data-v="mlib"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/></svg><span>مكتبة الحركات</span></a><a href="#counter" data-v="counter"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V9M10 17V5M16 17v-6M21 17v-3"/></svg><span>عدّاد الأرقام</span></a></div>
+    <div class="mgrp"><a href="#guide-hub" data-v="guide-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><circle cx="13" cy="9.5" r="2.2"/><path d="M10 14.5h6"/></svg><span>دليل الهوية</span></a><a href="#about" data-v="about"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg><span>عن الجمعية ونبرة الكتابة</span></a><a href="#lguide" data-v="lguide"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h8v8H8z"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>استخدام الشعار وأماكن وضعه</span></a><a href="#colors" data-v="colors"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 13.8a6 6 0 1 0 12 0c0-3.2-2-6.3-6-11.1z"/></svg><span>الألوان وخلفيات التدرّج</span></a><a href="#font" data-v="font"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8.5 19h7"/></svg><span>خط جمعية الزاد</span></a><a href="#logo" data-v="logo"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg><span>الشعار والسوشل ميديا</span></a><a href="#logos" data-v="logos"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><circle cx="17.2" cy="6.8" r="3.8"/><path d="M6.8 13.5l4 7h-8z"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="3.75" ry="1.5"/></svg><span>مكتبة الشعارات</span></a><a href="#icons" data-v="icons"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>أيقونات الزاد</span></a><a href="#lgm" data-v="lgm"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5V8.5z"/></svg><span>حركات الشعار</span></a><a href="#motion" data-v="motion"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span>موشن الزاد</span></a><a href="#mlib" data-v="mlib"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/></svg><span>مكتبة الحركات</span></a><a href="#counter" data-v="counter"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V9M10 17V5M16 17v-6M21 17v-3"/></svg><span>عدّاد الأرقام</span></a></div>
     <div class="mgrp"><a href="#templates-hub" data-v="templates-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.5h17M9.5 9.5v11"/></svg><span>قوالب التصميم</span></a><a href="#pptx" data-v="pptx"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M12 16.5V20M8 20h8M7.5 11.5l2.5-2.5 2.2 2.2 4.3-4.2"/></svg><span>قوالب عروض بوربوينت</span></a><span id="registryMenu"></span><span id="uploadTplLinks"></span></div>
     <div class="mgrp mdepts">
       <a href="#depts-hub" data-v="depts-hub" class="mhub"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="4.5" rx="1.2"/><rect x="3" y="16" width="5.5" height="4.5" rx="1.2"/><rect x="15.5" y="16" width="5.5" height="4.5" rx="1.2"/><path d="M12 7.5V12M5.75 16v-2.2A1.8 1.8 0 0 1 7.55 12h8.9a1.8 1.8 0 0 1 1.8 1.8V16"/></svg><span>إدارات وأقسام الجمعية</span></a>
       <div class="mdept-block"><a href="#dept-performance" data-v="dept-performance" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h16"/><path d="M6 15l4-4 3 3 5-6"/><path d="M14.5 8H18v3.5"/></svg><span>إدارة الأداء والنمو</span></a><div class="msec-with-tools"><a href="#sec-hr" data-v="sec-hr" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.5-3 2.6-4.6 5.5-4.6s5 1.6 5.5 4.6"/><circle cx="17.2" cy="9.2" r="2.2"/><path d="M16.2 14.6c2.6-.2 4.3 1.2 4.8 3.6"/></svg><span>قسم الموارد البشرية</span></a><details class="msub-media" id="hrMenu"><summary aria-label="أدوات قسم الموارد البشرية"></summary><a href="#cert" data-v="cert" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.2L7 21l5-2.5L17 21l-1.5-7.8"/></svg><span>شهادة شكر وتقدير</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-hr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a><a href="#new-staff" data-v="new-staff" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/><path d="M17 4.5v3M15.5 6h3"/></svg><span>ترحيب موظف ( عرضي )</span></a><a href="#new-staff-v" data-v="new-staff-v" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="9.5" r="2.2"/><path d="M8.6 16c.5-1.8 1.8-2.8 3.4-2.8s2.9 1 3.4 2.8"/></svg><span>ترحيب موظف ( طولي )</span></a><a href="#newborn" data-v="newborn" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12.5" r="8"/><path d="M9.4 15c.7.8 1.6 1.2 2.6 1.2s1.9-.4 2.6-1.2"/><path d="M12 4.5c-1.2 1.3-.6 2.8 1 3.1"/><path d="M9.3 11.4h.01M14.7 11.4h.01"/></svg><span>تهنئة مولود</span></a><a href="#prof-cert" data-v="prof-cert" data-sec="sec-hr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4.5L21 9l-9 4.5L3 9z"/><path d="M7 11.2V15c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3.8"/><path d="M21 9v5"/></svg><span>الحصول على شهادة مهنية</span></a></details></div><a href="#sec-pmo" data-v="sec-pmo" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2.5"/><path d="M9 4.5h6v2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2z"/><path d="M9 11.5h6M9 15h4"/></svg><span>مكتب المشاريع</span></a></div>
       <div class="mdept-block"><a href="#dept-growth" data-v="dept-growth" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V11.5a6 6 0 0 1 12 0V20"/><path d="M4 20h16"/><path d="M12 11.5V5.5M9.8 7.6L12 5.5l2.2 2.1"/></svg><span>إدارة إسناد ونمو</span></a></div>
-      <div class="mdept-block"><a href="#dept-comm" data-v="dept-comm" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5v3h3.2L12 17.5v-11L7.2 10.5H4z"/><path d="M15.6 8.6a4.8 4.8 0 0 1 0 6.8M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><span>إدارة الاتصال المؤسسي</span></a><div class="msec-with-tools"><a href="#sec-media" data-v="sec-media" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="12.5" rx="2.5"/><circle cx="12" cy="13.2" r="3"/><path d="M8.2 7l1.3-2.2h5l1.3 2.2"/></svg><span>قسم الإعلام</span></a><details class="msub-media" id="mediaMenu"><summary aria-label="أدوات قسم الإعلام"></summary><a href="#endcard" data-v="endcard" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M7 20h10M12 17v3"/></svg><span>كليشة الختام</span></a><a href="#qr" data-v="qr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 14h2.5M18 18h2.5v2.5H18zM14 19h2"/></svg><span>حركة الباركود QR</span></a><a href="#audio" data-v="audio" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>صوتيات الزاد</span></a><a href="#logos" data-v="logos" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><circle cx="17.2" cy="6.8" r="3.8"/><path d="M6.8 13.5l4 7h-8z"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="3.75" ry="1.5"/></svg><span>مكتبة الشعارات</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-media" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a><a href="#prof-cert" data-v="prof-cert" data-sec="sec-media" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4.5L21 9l-9 4.5L3 9z"/><path d="M7 11.2V15c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3.8"/><path d="M21 9v5"/></svg><span>الحصول على شهادة مهنية</span></a><a href="#wa-dp" data-v="wa-dp" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3-3 5.4-3s4.2 1 5.4 3"/></svg><span>صورة عرض واتس اب</span></a><a href="#monthly" data-v="monthly" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5zM3.5 10h17M8 3.5v4M16 3.5v4M8 14h4M8 17h7"/></svg><span>الزاد في شهر</span></a></details></div><div class="msec-with-tools"><a href="#sec-pr" data-v="sec-pr" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.2" cy="8" r="2.3"/><circle cx="16.8" cy="8" r="2.3"/><path d="M3.6 18.2c.6-2.8 2.4-4.4 4.8-4.4 1.5 0 2.8.7 3.6 1.8.8-1.1 2.1-1.8 3.6-1.8 2.4 0 4.2 1.6 4.8 4.4"/></svg><span>قسم العلاقات والشراكات</span></a><details class="msub-media" id="prMenu"><summary aria-label="أدوات قسم العلاقات والشراكات"></summary><a href="#condo" data-v="condo" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span>تعزية</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-pr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a></details></div><a href="#sec-fundraising" data-v="sec-fundraising" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V10.5"/><path d="M12 15.2C8.6 14 7 11.6 7 8.2c4 0 5 2.6 5 5.2 0-2.6 1-5.2 5-5.2 0 3.4-1.6 5.8-5 7z"/><path d="M8 21h8"/></svg><span>قسم تنمية الموارد المالية</span></a><a href="#sec-secretary" data-v="sec-secretary" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="12" height="17" rx="2.2"/><path d="M7.2 8h5.6M7.2 11.5h5.6M7.2 15h3.2"/><path d="M15.5 14.2l3.7-3.7"/><path d="M18.2 9.5l1.2 1.2"/></svg><span>قسم السكرتير</span></a></div>
+      <div class="mdept-block"><a href="#dept-comm" data-v="dept-comm" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5v3h3.2L12 17.5v-11L7.2 10.5H4z"/><path d="M15.6 8.6a4.8 4.8 0 0 1 0 6.8M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></svg><span>إدارة الاتصال المؤسسي</span></a><div class="msec-with-tools"><a href="#sec-media" data-v="sec-media" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="12.5" rx="2.5"/><circle cx="12" cy="13.2" r="3"/><path d="M8.2 7l1.3-2.2h5l1.3 2.2"/></svg><span>قسم الإعلام</span></a><details class="msub-media" id="mediaMenu"><summary aria-label="أدوات قسم الإعلام"></summary><a href="#endcard" data-v="endcard" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M7 20h10M12 17v3"/></svg><span>كليشة الختام</span></a><a href="#qr" data-v="qr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 14h2.5M18 18h2.5v2.5H18zM14 19h2"/></svg><span>حركة الباركود QR</span></a><a href="#audio" data-v="audio" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>صوتيات الزاد</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-media" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a><a href="#prof-cert" data-v="prof-cert" data-sec="sec-media" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4.5L21 9l-9 4.5L3 9z"/><path d="M7 11.2V15c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-3.8"/><path d="M21 9v5"/></svg><span>الحصول على شهادة مهنية</span></a><a href="#wa-dp" data-v="wa-dp" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.2c1.2-2 3-3 5.4-3s4.2 1 5.4 3"/></svg><span>صورة عرض واتس اب</span></a><a href="#monthly" data-v="monthly" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5zM3.5 10h17M8 3.5v4M16 3.5v4M8 14h4M8 17h7"/></svg><span>الزاد في شهر</span></a></details></div><div class="msec-with-tools"><a href="#sec-pr" data-v="sec-pr" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.2" cy="8" r="2.3"/><circle cx="16.8" cy="8" r="2.3"/><path d="M3.6 18.2c.6-2.8 2.4-4.4 4.8-4.4 1.5 0 2.8.7 3.6 1.8.8-1.1 2.1-1.8 3.6-1.8 2.4 0 4.2 1.6 4.8 4.4"/></svg><span>قسم العلاقات والشراكات</span></a><details class="msub-media" id="prMenu"><summary aria-label="أدوات قسم العلاقات والشراكات"></summary><a href="#condo" data-v="condo" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><span>تعزية</span></a><a href="#welcome-back" data-v="welcome-back" data-sec="sec-pr" class="mtool"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18c.7-2.4 2.6-3.6 5.2-3.6s4.5 1.2 5.2 3.6"/></svg><span>عودًا حميدًا للموظف</span></a></details></div><a href="#sec-fundraising" data-v="sec-fundraising" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V10.5"/><path d="M12 15.2C8.6 14 7 11.6 7 8.2c4 0 5 2.6 5 5.2 0-2.6 1-5.2 5-5.2 0 3.4-1.6 5.8-5 7z"/><path d="M8 21h8"/></svg><span>قسم تنمية الموارد المالية</span></a><a href="#sec-secretary" data-v="sec-secretary" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="12" height="17" rx="2.2"/><path d="M7.2 8h5.6M7.2 11.5h5.6M7.2 15h3.2"/><path d="M15.5 14.2l3.7-3.7"/><path d="M18.2 9.5l1.2 1.2"/></svg><span>قسم السكرتير</span></a></div>
       <div class="mdept-block"><a href="#dept-solidarity" data-v="dept-solidarity" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6.8" r="2.2"/><circle cx="5.8" cy="8.4" r="1.9"/><circle cx="18.2" cy="8.4" r="1.9"/><path d="M3.6 18.5c.5-2.5 2-4 4.2-4 1.5 0 2.8.7 3.5 1.8M12.7 18.5c.5-2.3 2-3.8 4.1-3.8 2.2 0 3.7 1.5 4.2 3.8"/></svg><span>إدارة التكافل المجتمعي</span></a><a href="#sec-community" data-v="sec-community" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2L12 4.5l8 6.7"/><path d="M6.2 10.6V19h11.6v-8.4"/><path d="M10 19v-5h4v5"/></svg><span>القسم المجتمعي</span></a><a href="#sec-volunteer" data-v="sec-volunteer" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19s-7-4.3-7-9.1A3.7 3.7 0 0 1 12 7.4 3.7 3.7 0 0 1 19 9.9C19 14.7 12 19 12 19z"/></svg><span>قسم التطوع</span></a></div>
       <div class="mdept-block"><a href="#dept-care" data-v="dept-care" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.2 8.8-7 10-3.8-1.2-7-5-7-10V6l7-3z"/><path d="M12 16.5s-3.6-2.2-3.6-4.6A1.9 1.9 0 0 1 12 10.4 1.9 1.9 0 0 1 15.6 11.9c0 2.4-3.6 4.6-3.6 4.6z"/></svg><span>إدارة الرعاية والتمكين</span></a><a href="#sec-care" data-v="sec-care" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>قسم الرعاية</span></a><a href="#sec-empower" data-v="sec-empower" class="msec"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="2.3"/><path d="M6.5 19v-1.2c0-2.6 2.3-4.3 5.5-4.3s5.5 1.7 5.5 4.3V19"/><path d="M17.5 8.5v4M15.5 10.5h4"/></svg><span>قسم التمكين</span></a></div>
       <div class="mdept-block"><a href="#dept-finance" data-v="dept-finance" class="mdept"><svg class="mic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.4v9.2M9.6 9.4c.6-.7 1.5-1.1 2.5-1.1 1.6 0 2.9.9 2.9 2.3s-1.3 2.1-3.1 2.4c-1.9.3-3.2 1-3.2 2.4 0 1.4 1.4 2.4 3.2 2.4 1.1 0 2.1-.4 2.7-1.1"/></svg><span>إدارة الشؤون المالية</span></a></div>
@@ -6205,7 +6207,7 @@ const ZadBtnIcons=(()=>{
   };
   /* القاعدة: أول تطابق يفوز (الترتيب مهم) */
   const R=[
-    [/تحديث التصميم/,'upload'],[/الرجوع للتصميم/,'reset'],[/فك الربط/,'unlink'],[/ربط/,'link'],[/^رفض|إلغاء|أُلغي/,'cancel'],[/اعتماد|اعتمد|نعم/,'check'],[/إيقاف/,'pause'],
+    [/تحديث المعاينة/,'replay'],[/تحديث التصميم/,'upload'],[/الرجوع للتصميم/,'reset'],[/فك الربط/,'unlink'],[/ربط/,'link'],[/^رفض|إلغاء|أُلغي/,'cancel'],[/اعتماد|اعتمد|نعم/,'check'],[/إيقاف/,'pause'],
     [/أعد التشغيل|أعد الحركة|أعد العرض/,'replay'],[/شغّل|تشغيل|شغل/,'play'],
     [/انسخ|نسخ/,'copy'],[/البرومبت/,'doc'],[/المفضلة/,'star'],[/ضبط تلقائي/,'auto'],[/توسيط/,'center'],[/كليشة الختام/,'video'],[/تصدير/,'exportf'],[/مشاركة/,'share'],
     [/ارفع|رفع|اختر ملف|اختر الملف/,'upload'],[/صوت|🔊/,'sound'],[/معاينة فوق صورة/,'image'],[/معاينة فوق فيديو/,'video'],
@@ -6213,7 +6215,7 @@ const ZadBtnIcons=(()=>{
     [/^تحديد$/,'check'],[/إعادة|استعادة|إرجاع|استرجاع|الأصلية|أعد/,'reset'],[/إزالة|مسح|حذف/,'trash'],[/أرشفة/,'archive'],
     [/حفظ/,'save'],[/نشر|مسودة/,'publish'],[/تعديل|تغيير/,'edit'],[/إضافة|أضف|جديدة|جديد/,'plus'],
     [/الدخول/,'login'],[/زائر/,'user'],[/الباركود/,'qr'],[/رابط/,'link'],[/إشعار/,'bell'],[/النسب/,'ratio'],
-    [/نفّذ|نفذ/,'bolt'],[/انقل/,'move'],[/الحركات/,'back'],[/ألوان|الألوان/,'palette'],[/النص|العنوان/,'text']
+    [/نفّذ|نفذ|ابدأ الإصدار/,'bolt'],[/انقل/,'move'],[/الحركات/,'back'],[/ألوان|الألوان/,'palette'],[/النص|العنوان/,'text']
   ];
   const norm=t=>String(t||'').replace(/\u0640/g,'').replace(/\s+/g,' ').trim();
   const keyOf=t=>{t=norm(t);for(const [re,k] of R)if(re.test(t))return k;return null};
@@ -6285,7 +6287,8 @@ const ZadColorFX=(()=>{
     const checkedOld=old.find(b=>b.getAttribute('aria-checked')==='true');
     const btn=(k,css,t)=>`<button type="button" class="cdot${sm}" ${attr}="${esc(k)}" role="radio" aria-checked="false"><i style="background:${css}"></i><span>${esc(t)}</span></button>`;
     /* نعيد ترتيب الأزرار الموجودة (فتبقى مستمعاتها) ونضيف الناقص فقط */
-    const want=extras.map(e=>({key:e.key,css:e.css,label:e.label})).concat(FIVE.map(([k,t])=>({key:outKey(k),css:k==='grad'?GRAD_SW:HEX[k],label:t})));
+    const pal=Array.isArray(o.palette)&&o.palette.length?o.palette:null;
+    const want=pal?pal.map(p=>({key:p.key,css:p.css,label:p.label})):extras.map(e=>({key:e.key,css:e.css,label:e.label})).concat(FIVE.map(([k,t])=>({key:outKey(k),css:k==='grad'?(o.gradCss||GRAD_SW):HEX[k],label:t})));
     const pool=old.slice();
     want.forEach(w=>{
       const idx=pool.findIndex(b=>canon(keyOf(b))===canon(w.key));
@@ -8124,6 +8127,7 @@ const DEPTUI = (()=>{
     ['#logo','الشعار والسوشل ميديا'],
     ['#colors','الألوان وخلفيات التدرّج'],
     ['#font','خط جمعية الزاد'],
+    ['#logos','مكتبة الشعارات'],
     ['#icons','أيقونات الزاد'],
     ['#cert','شهادة شكر وتقدير'],
     ['#lgm','حركات الشعار'],
@@ -8135,8 +8139,7 @@ const DEPTUI = (()=>{
     ['#monthly','الزاد في شهر'],
     ['#qr','حركة الباركود QR'],
     ['#mlib','مكتبة الحركات'],
-    ['#audio','صوتيات الزاد'],
-    ['#logos','مكتبة الشعارات']
+    ['#audio','صوتيات الزاد']
   ];
   const IT = [
     ['#chat','المساعد الذكي'],
@@ -8165,12 +8168,12 @@ const DEPTUI = (()=>{
         ['#colors','colors','الألوان وخلفيات التدرّج'],
         ['#font','font','خط جمعية الزاد'],
         ['#logo','logo','الشعار والسوشل ميديا'],
+        ['#logos','logos','مكتبة الشعارات'],
         ['#icons','icons','أيقونات الزاد'],
         ['#lgm','lgm','حركات الشعار'],
         ['#motion','motion','موشن الزاد'],
         ['#mlib','mlib','مكتبة الحركات'],
-        ['#counter','counter','عدّاد الأرقام'],
-        ['#logos','logos','مكتبة الشعارات']
+        ['#counter','counter','عدّاد الأرقام']
       ]
     },
     'templates-hub': {
@@ -8276,7 +8279,7 @@ const DEPTUI = (()=>{
   return { is, render, crumbOf, ORG };
 })();
 window.DEPTUI=DEPTUI;
-const VT={'upload-tpl':['قوالب التصميم','قالب مرفوع'],audio:['أدوات قسم الإعلام','صوتيات الزاد'],logos:['أدوات الهوية والإعلام','مكتبة الشعارات'],'staff-admin':['مدير المنصة','إدارة الموظفين'],'guide-hub':['دليل الهوية','أقسام دليل الهوية البصرية'],'templates-hub':['قوالب التصميم','قوالب التصميم المعتمدة'],'depts-hub':['إدارات وأقسام الجمعية','الإدارات'],dashboard:['لوحة القيادة','لوحة القيادة والتقارير'],chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['قسم العلاقات والشراكات','تعزية'],pptx:['هوية الزاد','قوالب التصميم › قوالب عروض بوربوينت'],cert:['قسم الموارد البشرية','شهادة شكر وتقدير'],'new-staff':['قسم الموارد البشرية','ترحيب موظف ( عرضي )'],'new-staff-v':['قسم الموارد البشرية','ترحيب موظف ( طولي )'],newborn:['قسم الموارد البشرية','تهنئة مولود'],'prof-cert':['أدوات قسم الإعلام','الحصول على شهادة مهنية'],'sec-hr':['إدارة الأداء والنمو','قسم الموارد البشرية'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات قسم الإعلام','موشن الزاد'],mlib:['أدوات قسم الإعلام','مكتبة الحركات'],counter:['دليل هوية الزاد','عدّاد الأرقام'],lgm:['أدوات قسم الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات قسم الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات قسم الإعلام','كليشة الختام'],'wa-dp':['أدوات قسم الإعلام','صورة عرض واتس اب'],monthly:['أدوات قسم الإعلام','الزاد في شهر'],'welcome-back':['أدوات قسم الإعلام','عودًا حميدًا للموظف'],icons:['الأيقونات','أيقونات الزاد'],'dept-care':['إدارات وأقسام الجمعية','إدارة الرعاية والتمكين'],'sec-care':['إدارة الرعاية والتمكين','قسم الرعاية'],'sec-empower':['إدارة الرعاية والتمكين','قسم التمكين'],'dept-comm':['إدارات وأقسام الجمعية','إدارة الاتصال المؤسسي'],'sec-media':['إدارة الاتصال المؤسسي','قسم الإعلام'],'sec-pr':['إدارة الاتصال المؤسسي','قسم العلاقات والشراكات'],'sec-fundraising':['إدارة الاتصال المؤسسي','قسم تنمية الموارد المالية'],'sec-secretary':['إدارة الاتصال المؤسسي','قسم السكرتير'],'dept-solidarity':['إدارات وأقسام الجمعية','إدارة التكافل المجتمعي'],'sec-community':['إدارة التكافل المجتمعي','القسم المجتمعي'],'sec-volunteer':['إدارة التكافل المجتمعي','قسم التطوع'],'dept-performance':['إدارات وأقسام الجمعية','إدارة الأداء والنمو'],'sec-pmo':['إدارة الأداء والنمو','مكتب المشاريع'],'dept-growth':['إدارات وأقسام الجمعية','إدارة إسناد ونمو'],'dept-admin':['إدارات وأقسام الجمعية','إدارة الشؤون الإدارية'],'sec-it':['إدارة الشؤون الإدارية','القسم التقني'],'dept-finance':['إدارات وأقسام الجمعية','إدارة الشؤون المالية'],'dept-thameen':['إدارات وأقسام الجمعية','إدارة ثمين']};
+const VT={'upload-tpl':['قوالب التصميم','قالب مرفوع'],audio:['أدوات قسم الإعلام','صوتيات الزاد'],logos:['دليل الهوية','مكتبة الشعارات'],'staff-admin':['مدير المنصة','إدارة الموظفين'],'guide-hub':['دليل الهوية','أقسام دليل الهوية البصرية'],'templates-hub':['قوالب التصميم','قوالب التصميم المعتمدة'],'depts-hub':['إدارات وأقسام الجمعية','الإدارات'],dashboard:['لوحة القيادة','لوحة القيادة والتقارير'],chat:['المساعد الذكي','المساعد الذكي لجمعية الزاد'],condo:['قسم العلاقات والشراكات','تعزية'],pptx:['هوية الزاد','قوالب التصميم › قوالب عروض بوربوينت'],cert:['قسم الموارد البشرية','شهادة شكر وتقدير'],'new-staff':['قسم الموارد البشرية','ترحيب موظف ( عرضي )'],'new-staff-v':['قسم الموارد البشرية','ترحيب موظف ( طولي )'],newborn:['قسم الموارد البشرية','تهنئة مولود'],'prof-cert':['أدوات قسم الإعلام','الحصول على شهادة مهنية'],'sec-hr':['إدارة الأداء والنمو','قسم الموارد البشرية'],logo:['هوية الزاد','الشعار والسوشل ميديا'],social:['هوية الزاد','الشعار والسوشل ميديا'],prompt:['الذكاء الاصطناعي','برومبت لتهيئة وكيل ذكاء اصطناعي'],motion:['أدوات قسم الإعلام','موشن الزاد'],mlib:['أدوات قسم الإعلام','مكتبة الحركات'],counter:['دليل هوية الزاد','عدّاد الأرقام'],lgm:['أدوات قسم الإعلام','حركات الشعار'],lguide:['دليل هوية الزاد','استخدام الشعار وأماكن وضعه'],colors:['دليل هوية الزاد','الألوان وخلفيات التدرّج'],about:['دليل هوية الزاد','عن الجمعية ونبرة الكتابة'],qr:['أدوات قسم الإعلام','حركة الباركود QR'],font:['دليل هوية الزاد','خط جمعية الزاد'],endcard:['أدوات قسم الإعلام','كليشة الختام'],'wa-dp':['أدوات قسم الإعلام','صورة عرض واتس اب'],monthly:['أدوات قسم الإعلام','الزاد في شهر'],'welcome-back':['أدوات قسم الإعلام','عودًا حميدًا للموظف'],icons:['الأيقونات','أيقونات الزاد'],'dept-care':['إدارات وأقسام الجمعية','إدارة الرعاية والتمكين'],'sec-care':['إدارة الرعاية والتمكين','قسم الرعاية'],'sec-empower':['إدارة الرعاية والتمكين','قسم التمكين'],'dept-comm':['إدارات وأقسام الجمعية','إدارة الاتصال المؤسسي'],'sec-media':['إدارة الاتصال المؤسسي','قسم الإعلام'],'sec-pr':['إدارة الاتصال المؤسسي','قسم العلاقات والشراكات'],'sec-fundraising':['إدارة الاتصال المؤسسي','قسم تنمية الموارد المالية'],'sec-secretary':['إدارة الاتصال المؤسسي','قسم السكرتير'],'dept-solidarity':['إدارات وأقسام الجمعية','إدارة التكافل المجتمعي'],'sec-community':['إدارة التكافل المجتمعي','القسم المجتمعي'],'sec-volunteer':['إدارة التكافل المجتمعي','قسم التطوع'],'dept-performance':['إدارات وأقسام الجمعية','إدارة الأداء والنمو'],'sec-pmo':['إدارة الأداء والنمو','مكتب المشاريع'],'dept-growth':['إدارات وأقسام الجمعية','إدارة إسناد ونمو'],'dept-admin':['إدارات وأقسام الجمعية','إدارة الشؤون الإدارية'],'sec-it':['إدارة الشؤون الإدارية','القسم التقني'],'dept-finance':['إدارات وأقسام الجمعية','إدارة الشؤون المالية'],'dept-thameen':['إدارات وأقسام الجمعية','إدارة ثمين']};
 const views={'upload-tpl':$('#v-upload-tpl'),audio:$('#v-audio'),logos:$('#v-logos'),'staff-admin':$('#v-staff-admin'),'guide-hub':$('#v-dept'),'templates-hub':$('#v-dept'),'depts-hub':$('#v-dept'),dashboard:$('#v-dashboard'),chat:$('#v-chat'),prompt:$('#v-prompt'),motion:$('#v-motion'),icons:$('#v-icons'),counter:$('#v-counter'),lgm:$('#v-lgm'),colors:$('#v-colors'),about:$('#v-about'),lguide:$('#v-lguide'),qr:$('#v-qr'),font:$('#v-font'),endcard:$('#v-endcard'),mlib:$('#v-mlib'),logo:$('#v-social'),social:$('#v-social'),cert:$('#v-cert'),condo:$('#v-condo'),'welcome-back':$('#v-welcome-back'),'new-staff':$('#v-new-staff'),'new-staff-v':$('#v-new-staff-v'),newborn:$('#v-newborn'),'prof-cert':$('#v-prof-cert'),'wa-dp':$('#v-wa-dp'),monthly:$('#v-monthly'),pptx:$('#v-pptx'),'dept-care':$('#v-dept'),'sec-care':$('#v-dept'),'sec-empower':$('#v-dept'),'dept-growth':$('#v-dept'),'dept-comm':$('#v-dept'),'sec-media':$('#v-dept'),'sec-pr':$('#v-dept'),'sec-fundraising':$('#v-dept'),'sec-secretary':$('#v-dept'),'dept-solidarity':$('#v-dept'),'sec-community':$('#v-dept'),'sec-volunteer':$('#v-dept'),'dept-performance':$('#v-dept'),'sec-pmo':$('#v-dept'),'dept-admin':$('#v-dept'),'sec-it':$('#v-dept'),'sec-hr':$('#v-dept'),'dept-finance':$('#v-dept'),'dept-thameen':$('#v-dept')};
 document.addEventListener('click',e=>{const a=e.target.closest('.menu a[data-v="prof-cert"][data-sec]');if(a){const prev=window.ZAD_PC_SRC;window.ZAD_PC_SRC=a.dataset.sec;if(location.hash==='#prof-cert'&&prev!==a.dataset.sec)setTimeout(route,0)}},true);
 document.addEventListener('click',e=>{const a=e.target.closest('.sonav a[data-sec]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.sec);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
@@ -12865,7 +12868,7 @@ window.ZadTemplates = (() => {
   };
   const paintMenu = () => {
     const box = $('registryMenu');
-    if (box) box.innerHTML = rows.map((t) => '<a class="reg-link" href="#' + esc(t.id) + '" data-v="' + esc(t.id) + '"><span>' + esc(t.title) + '</span></a>').join('');
+    if (box) box.innerHTML = rows.map((t) => (t.id === 'icons' ? '<a class="reg-link" href="#logos" data-v="logos"><span>مكتبة الشعارات</span></a>' : '') + '<a class="reg-link" href="#' + esc(t.id) + '" data-v="' + esc(t.id) + '"><span>' + esc(t.title) + '</span></a>').join('');
     const uploads = $('uploadTplLinks'); if (uploads) uploads.innerHTML = '';
     if (!loaded) return;
     const group = box && box.parentElement;
@@ -13440,7 +13443,7 @@ const lgRenderUrl=function(id, paint, format, opt){
   const q=[]; opt=opt||{};
   if(!paint&&format==='orig') return base+'/file'+(opt.download?'?download=1':'');
   q.push('format='+encodeURIComponent(format||'png'));
-  if(paint==='gradient') q.push('gradient=1'); else if(paint) q.push('color='+encodeURIComponent(String(paint).replace('#','')));
+  if(paint==='duo') q.push('duo=1'); else if(paint==='gradient') q.push('gradient=1'); else if(paint) q.push('color='+encodeURIComponent(String(paint).replace('#','')));
   if(opt.size) q.push('size='+opt.size);
   if(opt.download) q.push('download=1');
   if(opt.v) q.push('v='+encodeURIComponent(opt.v));
@@ -13462,19 +13465,51 @@ const lgFileOk=function(f, max){
   return '';
 };
 const lgPenSvg='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5z"/></svg>';
+const LG_ORIG_SW='#fff linear-gradient(135deg,transparent 45%,#B3261E 45%,#B3261E 55%,transparent 55%)';
+const LG_GROWTH_COLORS=['#21AC9F','#4593A4','#FFFFFF'];
+const LG_GROWTH_GRADIENT=[{color:'#21AC9F',pos:0},{color:'#4593A4',pos:100}];
+const LG_THAMEEN_COLORS=['#F8981C','#5F8671','#B71F25','#1E2859','#7C87A1','#FFFFFF'];
+const LG_DUO_IDS={'lg-5243278dd825974a':'suqya-alzad','lg-6e1c7c7f6381518d':'iftar-sanawi','lg-020dc019097aea7e':'zakat-alfitr','lg-9c8cfb408e67bac9':'it3am-altaam','lg-66c066fd4047b9b9':'bayt-alarus','lg-3e58fec38f756759':'kafala-shahriya','lg-5fb4de1d3e881a31':'farhat-yateem'};
+const LG_DUO_SW='linear-gradient(135deg,#951A41 50%,#928888 50%)';
+const lgPaletteKind=function(a){
+  const cols=((a&&a.colors)||[]).map(function(c){return String(c||'').toUpperCase();});
+  if(cols.indexOf('#21AC9F')>=0&&cols.indexOf('#4593A4')>=0) return 'growth';
+  if(cols.indexOf('#F8981C')>=0&&cols.indexOf('#5F8671')>=0&&cols.indexOf('#1E2859')>=0) return 'thameen';
+  if(cols.length===1&&cols[0]==='#FFFFFF') return 'thameen';
+  return 'zad';
+};
+const lgSwatches=function(a){
+  const kind=lgPaletteKind(a);
+  const orig={key:'',css:LG_ORIG_SW,label:kind==='thameen'?'بألوانه':'الأصل'};
+  if(kind==='thameen'){
+    const names={'#F8981C':'برتقالي ثمين','#5F8671':'أخضر ثمين','#B71F25':'أحمر ثمين','#1E2859':'كحلي ثمين','#7C87A1':'رصاصي ثمين','#FFFFFF':'أبيض'};
+    return [orig].concat(LG_THAMEEN_COLORS.map(function(c){return {key:c,css:c,label:names[c]||c};}));
+  }
+  if(kind==='growth'){
+    const g=(a&&a.gradient&&a.gradient.length>=2)?a.gradient:LG_GROWTH_GRADIENT;
+    const css='linear-gradient(270deg,'+g.map(function(s){return s.color+' '+s.pos+'%';}).join(',')+')';
+    return [orig,{key:'grad',css:css,label:'متدرج'},{key:'#21AC9F',css:'#21AC9F',label:'#21ac9f'},{key:'#4593A4',css:'#4593A4',label:'#4593a4'},{key:'#FFFFFF',css:'#FFFFFF',label:'أبيض'}];
+  }
+  const FIVE=[['grad','linear-gradient(270deg,#941A41 0%,#C4693D 100%)','متدرج الزاد'],['#951A41','#951A41','عنابي الزاد'],['#E6B022','#E6B022','أصفر الزاد'],['#928888','#928888','رصاصي الزاد'],['#FFFFFF','#FFFFFF','أبيض']];
+  const list=[orig].concat(FIVE.map(function(f){return {key:f[0],css:f[1],label:f[2]};}));
+  if(a&&LG_DUO_IDS[a.id]) list.push({key:'duo',css:LG_DUO_SW,label:'عنابي ورصاصي'});
+  return list;
+};
+const lgPaintHex=function(paint){
+  if(!paint||paint==='grad'||paint==='gradient') return '';
+  return ZadColorFX.HEX[ZadColorFX.canon(paint)]||(/^#[0-9A-F]{6}$/i.test(paint)?String(paint).toUpperCase():'');
+};
 const lgCardsHtml=function(rows, canEdit, sel){
   sel=sel||{};
   return (rows||[]).filter(function(a){return !!a&&!a.archivedAt;}).map(function(a){
     const id=tplEsc(a.id), s=sel[a.id]||{};
     const paint=s.paint===undefined?'':s.paint, fmt=s.format||'png';
     const v=a.versionId||'';
-    const FIVE=[['grad','linear-gradient(270deg,#941A41 0%,#C4693D 100%)','متدرج الزاد'],['#951A41','#951A41','عنابي الزاد'],['#E6B022','#E6B022','أصفر الزاد'],['#928888','#928888','رصاصي الزاد'],['#FFFFFF','#FFFFFF','أبيض']];
     const on=k=>paint===k?'true':'false';
-    const sw='<button type="button" class="cdot sm" data-lg="'+id+'" data-paint="" role="radio" aria-checked="'+on('')+'" title="الأصل" aria-label="الأصل"><i style="background:#fff linear-gradient(135deg,transparent 45%,#B3261E 45%,#B3261E 55%,transparent 55%)"></i><span>الأصل</span></button>'+
-      FIVE.map(function(f){return '<button type="button" class="cdot sm" data-lg="'+id+'" data-paint="'+f[0]+'" role="radio" aria-checked="'+on(f[0])+'" title="'+f[2]+'" aria-label="'+f[2]+'"><i style="background:'+f[1]+'"></i><span>'+f[2]+'</span></button>';}).join('');
+    const sw=lgSwatches(a).map(function(f){const tip=f.key&&f.key.charAt(0)==='#'?f.label+' '+f.key:f.label;return '<button type="button" class="cdot sm" data-lg="'+id+'" data-paint="'+f.key+'" role="radio" aria-checked="'+on(f.key)+'" title="'+tip+'" aria-label="'+tip+'"><i style="background:'+f.css+'"></i><span>'+f.label+'</span></button>';}).join('');
     const warn=lgWarnText(a.warnings);
     return '<div class="zlb-card" data-lg="'+id+'"><b class="zlb-name" title="'+tplEsc(a.title)+'">'+tplEsc(a.title)+'</b>'+
-      '<div class="zlb-prev'+(paint&&lgLight(ZadColorFX.HEX[ZadColorFX.canon(paint)]||'')?' dark':'')+'"><canvas class="zlb-cv" data-lg="'+id+'" role="img" aria-label="'+tplEsc(a.title)+'"></canvas></div>'+
+      '<div class="zlb-prev'+(paint&&lgLight(lgPaintHex(paint))?' dark':'')+'"><canvas class="zlb-cv" data-lg="'+id+'" role="img" aria-label="'+tplEsc(a.title)+'"></canvas></div>'+
 
       (warn?'<p class="zlb-warn">'+tplEsc(warn)+'</p>':'')+
       '<div class="cpick zlb-sw"><span class="cpl">اللون</span><div class="cdots" role="radiogroup" aria-label="لون الشعار">'+sw+'</div></div>'+
@@ -13508,6 +13543,15 @@ const LgTint=(()=>{
       const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);
       return {canvas:c,W,H,svg:type.includes('svg'),an:analyze(c)};
   };
+  const loadDuo=async(id,W,H)=>{
+    const slug=LG_DUO_IDS[id];
+    if(!slug) return null;
+    const img=new Image();img.decoding='async';
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('duo_mask_failed'));img.src='/assets/logos/library/masks/'+slug+'-duo.png'});
+    const c=document.createElement('canvas');c.width=W;c.height=H;
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);
+    return x.getImageData(0,0,W,H).data;
+  };
   const load=(id,v)=>{
     const k=id+'|'+(v||'');
     if(cache.has(k))return cache.get(k);
@@ -13515,7 +13559,9 @@ const LgTint=(()=>{
       if(!r.ok)throw new Error('load_failed');
       const type=(r.headers.get('content-type')||'').toLowerCase();
       const blob=await r.blob();
-      return decode(blob,type);
+      const src=await decode(blob,type);
+      src.duo=await loadDuo(id,src.W,src.H);
+      return src;
     });
     cache.set(k,pr);pr.catch(()=>cache.delete(k));return pr;
   };
@@ -13550,17 +13596,37 @@ const LgTint=(()=>{
   }
   const hexRgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
   const lum=([r,g,b])=>(0.2126*r+0.7152*g+0.0722*b)/255;
-  /* paint: '' أصل، 'grad'، أو مفتاح/كود من الخمسة. rot: {ang,span} */
+  const linGrad=(x,W,H,ang,stops)=>{
+    const a=(ang==null?270:ang)*Math.PI/180,dx=Math.sin(a),dy=-Math.cos(a),R=(Math.abs(dx)*W+Math.abs(dy)*H)/2,cx=W/2,cy=H/2;
+    const g=x.createLinearGradient(cx-dx*R,cy-dy*R,cx+dx*R,cy+dy*R);
+    (stops||[]).forEach(s=>g.addColorStop(Math.min(1,Math.max(0,(Number(s.pos)||0)/100)),s.color));
+    return g;
+  };
+  /* paint: '' أصل، 'grad'، أو مفتاح/كود من الخمسة. rot: {ang,span,palette,gradient} */
   function render(src,paint,rot,opt){
     opt=opt||{};const {W,H}=src;
     const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
     const key=paint==='gradient'?'grad':ZadColorFX.canon(paint);
     let light=false;
     if(!paint){x.drawImage(src.canvas,0,0)}
+    else if(paint==='duo'&&src.duo){
+      const m=src.mask||(src.mask=mask(src));
+      const md=m.getContext('2d').getImageData(0,0,W,H), d=md.data, duo=src.duo;
+      for(let p=0;p<W*H;p++){
+        const i=p*4, a=d[i+3];
+        if(!a){d[i]=0;d[i+1]=0;d[i+2]=0;continue}
+        const mark=duo[i]>=192;
+        d[i]=mark?0x92:0x95; d[i+1]=mark?0x88:0x1A; d[i+2]=mark?0x88:0x41;
+      }
+      x.putImageData(md,0,0);
+    }
     else{
       x.drawImage(src.mask||(src.mask=mask(src)),0,0);
       x.globalCompositeOperation='source-in';
-      if(key==='grad'){x.fillStyle=ZadColorFX.gradient(x,0,0,W,H,rot?rot.ang:270,(rot?rot.span:58)/100)}
+      if(key==='grad'){
+        if(rot&&rot.palette==='growth'&&rot.gradient&&rot.gradient.length>=2) x.fillStyle=linGrad(x,W,H,rot.ang,rot.gradient);
+        else x.fillStyle=ZadColorFX.gradient(x,0,0,W,H,rot?rot.ang:270,(rot?rot.span:58)/100);
+      }
       else{const h=ZadColorFX.HEX[key]||(/^#[0-9A-F]{6}$/i.test(paint)?paint.toUpperCase():'#951A41');x.fillStyle=h;light=lum(hexRgb(h))>200/255}
       x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';
     }
@@ -13606,7 +13672,13 @@ window.ZadLogos = (() => {
     paintCards();
   };
   const rowOf = (id) => rows.find((r) => r.id === id) || null;
-  const selOf = (id) => { const s = sel[id] = sel[id] || {}; if (s.ang == null) s.ang = 270; if (s.span == null) s.span = 58; return s; };
+  const selOf = (id) => {
+    const s = sel[id] = sel[id] || {};
+    if (s.ang == null) s.ang = 270; if (s.span == null) s.span = 58;
+    const r = rowOf(id);
+    if (r) { s.palette = lgPaletteKind(r); s.gradient = r.gradient; }
+    return s;
+  };
   const previewPaint = async (cv) => {
     const id = cv.dataset.lg, r = rowOf(id), s = selOf(id);
     if (!r) return;
@@ -13614,14 +13686,15 @@ window.ZadLogos = (() => {
       const src = await LgTint.load(id, r.versionId);
       const out = LgTint.render(src, s.paint || '', s);
       cv.width = out.width; cv.height = out.height; cv.getContext('2d').drawImage(out, 0, 0);
-      const prev = cv.parentElement; prev.classList.toggle('dark', !!s.paint && s.paint !== 'grad' && lgLight(ZadColorFX.HEX[ZadColorFX.canon(s.paint)] || ''));
+      const prev = cv.parentElement; prev.classList.toggle('dark', !!s.paint && s.paint !== 'grad' && lgLight(lgPaintHex(s.paint)));
     } catch (e) { cv.parentElement.classList.add('zlb-fail'); }
   };
   const paintCards = () => {
     $('zlbList').querySelectorAll('.zlb-card').forEach((card) => {
-      const id = card.dataset.lg, s = selOf(id);
+      const id = card.dataset.lg, s = selOf(id), r = rowOf(id);
       const group = card.querySelector('.zlb-sw .cdots');
-      ZadColorFX.upgrade(group, { attr: 'data-paint', ang: s.ang, onChange: (st, kind) => {
+      const swatches = lgSwatches(r || {});
+      ZadColorFX.upgrade(group, { attr: 'data-paint', ang: s.ang, palette: swatches, onChange: (st, kind) => {
         if (kind === 'rot') { s.ang = st.ang; s.span = st.span; s.touched = true; previewPaint(card.querySelector('.zlb-cv')); }
       } });
       const api = ZadColorFX.get(group); api.setRot(s.ang, s.span); api.syncKey(s.paint || '');
@@ -13684,7 +13757,7 @@ window.ZadLogos = (() => {
       try {
         const src = await LgTint.load(id, r && r.versionId);
         const blob = await LgTint.file(src, s.paint, s, fmt);
-        const tag = s.paint === 'grad' ? 'gradient' : (ZadColorFX.HEX[ZadColorFX.canon(s.paint)] || '').slice(1);
+        const tag = s.paint === 'duo' ? 'duo' : (s.paint === 'grad' ? 'gradient' : (lgPaintHex(s.paint) || '').slice(1));
         saveBlob(blob, ((r && r.title) || 'logo') + '-' + tag + '.' + fmt);
       } catch (err) { $('zlbMsg').textContent = 'تعذّر تجهيز الشعار للتحميل.'; }
     });
@@ -13778,13 +13851,167 @@ const ZadLetters=(()=>{
     'visit-workshop':'<rect x="4.5" y="6" width="15" height="12" rx="2"/><path d="M8 6V4.8M16 6V4.8"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2V16"/>',
     'thanks-congrats':'<path d="M12 4.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6L12 16.2 8.8 17.9l.6-3.6L6.8 8.3l3.6-.5z"/>',
     'send-annual':'<path d="M5 7.5h9.2a2 2 0 0 1 2 2V16"/><path d="M14 11.5 19 8.2v8.6l-5-3.3M5 7.5v8.2a1.6 1.6 0 0 0 1.6 1.6h7.2"/>',
-    minutes:'<path d="M7 3.8h8.2a1.6 1.6 0 0 1 1.6 1.6v13.2a1.6 1.6 0 0 1-1.6 1.6H7a1.6 1.6 0 0 1-1.6-1.6V5.4A1.6 1.6 0 0 1 7 3.8z"/><path d="M8.2 8.2h5.6M8.2 11.5h5.6M8.2 14.8h3.4M16.2 4.2 18.4 6.4 21 3.6"/>'
+    minutes:'<path d="M7 3.8h8.2a1.6 1.6 0 0 1 1.6 1.6v13.2a1.6 1.6 0 0 1-1.6 1.6H7a1.6 1.6 0 0 1-1.6-1.6V5.4A1.6 1.6 0 0 1 7 3.8z"/><path d="M8.2 8.2h5.6M8.2 11.5h5.6M8.2 14.8h3.4M16.2 4.2 18.4 6.4 21 3.6"/>',
+    incoming:'<path d="M4.5 13.5 7 5.5h10l2.5 8"/><path d="M4.5 13.5h4.2l1.3 2.2h4l1.3-2.2h4.2v4.2a1.6 1.6 0 0 1-1.6 1.6H6.1a1.6 1.6 0 0 1-1.6-1.6z"/>'
   };
-  let catalog=null, folderId='', letterId='', values={}, assistOn=false, formula='', missText='';
-  let bodyText='', bodyReady=false, bodyEdited=false, textSeq=0, sigX=0, sigY=0, lineSpacing=100, weightStep=0, textTimer=0;
-  const textCache=new Map();
-  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; sigX=0; sigY=0; lineSpacing=100; weightStep=0;};
-  const payload=()=>{const o={values, signature:{dx:sigX, dy:sigY}, lineSpacing}; if(bodyReady) o.body=bodyText; if(WEIGHT_STEPS[weightStep].id!=='original') o.fontWeight=WEIGHT_STEPS[weightStep].id; return o;};
+  let catalog=null, folderId='', letterId='', values={}, timer=0, previewUrl='', assistOn=false, formula='', missText='';
+  let bodyText='', bodyReady=false, bodyEdited=false, bodyServerBaseline=null, bodySyncTimer=0, bodySyncInFlight=null, bodyMergeSeq=0, bodySyncDirtySeq=0, textSeq=0, sigX=0, sigY=0, lineSpacing=100, firstLineIndent=0, weightStep=0, previewSeq=0;
+  let bulkRows=[], bulkHeaders=[], bulkMap={}, bulkOutputMode='separate', bulkPoll=0, bulkJobId='', bulkBusy=false;
+  const BULK_MAX_BYTES=10*1024*1024;
+  const loadScript=(check,src)=>new Promise((ok,no)=>{if(check())return ok();const s=document.createElement('script');s.src=src;s.onload=()=>ok();s.onerror=()=>no(new Error('lib'));document.head.append(s);});
+  const loadXLSX=()=>loadScript(()=>window.XLSX,'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const normH=(s)=>String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآا]/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,'').trim();
+  const autoBulkMap=(headers,fields)=>{const by=new Map();fields.forEach((f)=>{const n=normH(f.label);if(n&&!by.has(n))by.set(n,f.id);});const m={};headers.forEach((h,i)=>{const n=normH(h);if(n&&by.has(n))m[i]=by.get(n);});return m;};
+  const rowMissing=(L,values)=>L.fields.filter((f)=>f.required&&!String(values[f.id]||'').trim()).map((f)=>f.label);
+  const valuesFromCells=(L,cells)=>{const values={};L.fields.forEach((f)=>{values[f.id]='';});Object.entries(bulkMap).forEach(([ci,fid])=>{values[fid]=String(cells[+ci]??'').trim();});return values;};
+  const ingestBulkTable=(table)=>{bulkHeaders=(table[0]||[]).map((c)=>String(c||'').trim());if(!bulkHeaders.length)return;const L=letter();if(!L)return;bulkMap=autoBulkMap(bulkHeaders,L.fields);bulkRows=[];for(let i=1;i<table.length;i++){const cells=table[i]||[];if(!cells.some((c)=>String(c||'').trim()))continue;const values=valuesFromCells(L,cells);bulkRows.push({index:i,cells,values,missing:rowMissing(L,values)});}renderBulkUi();};
+  function renderBulkUi(){
+    const sum=document.getElementById('ltrBkSum'), msg=document.getElementById('ltrBkMsg'), act=document.getElementById('ltrBkAct'), modeBox=document.getElementById('ltrBkMode');
+    const L=letter();if(!sum||!L)return;
+    const bad=bulkRows.filter((r)=>r.missing.length).length;
+    sum.textContent=bulkRows.length?`${bulkRows.length} صف · ${bulkRows.length-bad} جاهز${bad?` · ${bad} ناقص`:''}`:'';
+    act.hidden=!bulkRows.length;
+    if(modeBox)modeBox.hidden=bulkRows.length>50||!bulkRows.length;
+    const mapHost=document.getElementById('ltrBkMap');if(mapHost&&bulkHeaders.length){mapHost.innerHTML=bulkHeaders.map((h,ci)=>`<label class="ltr-bk-map"><span>${esc(h||'عمود '+(ci+1))}</span><select data-ci="${ci}" aria-label="مطابقة عمود ${esc(h||ci+1)}"><option value="">— تجاهل —</option>${L.fields.map((f)=>`<option value="${esc(f.id)}"${bulkMap[ci]===f.id?' selected':''}>${esc(f.label)}</option>`).join('')}</select></label>`).join('');mapHost.querySelectorAll('select').forEach((sel)=>sel.onchange=()=>{const ci=+sel.dataset.ci;if(sel.value)bulkMap[ci]=sel.value;else delete bulkMap[ci];rebuildBulkValues();});}
+    const body=document.getElementById('ltrBkList');if(!body)return;body.innerHTML='';
+    bulkRows.forEach((row,i)=>{const tr=document.createElement('tr');if(row.missing.length)tr.className='bad';
+      const td=(t,cls)=>{const el=document.createElement('td');el.textContent=t;if(cls)el.className=cls;tr.append(el);return el;};
+      td(String(row.index),'n');L.fields.slice(0,4).forEach((f)=>td(row.values[f.id]||'','r'));td(row.missing.length?row.missing.join('، '):'✓','g');body.append(tr);});
+  }
+  function rebuildBulkValues(){const L=letter();if(!L)return;bulkRows.forEach((row)=>{row.values=valuesFromCells(L,row.cells);row.missing=rowMissing(L,row.values);});renderBulkUi();}
+  async function readBulkFile(f){const msg=document.getElementById('ltrBkMsg');if(!msg)return;if(f.size>BULK_MAX_BYTES){msg.textContent='حجم الملف أكبر من 10 ميجابايت.';return;}msg.textContent='جارٍ قراءة الملف…';try{if(/\.csv$/i.test(f.name)){ingestBulkTable((await f.text()).split(/\r?\n/).map((l)=>l.split(/[,\t;]/)));msg.textContent='';return;}await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];ingestBulkTable(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}));msg.textContent='';}catch(e){msg.textContent='تعذّرت قراءة الملف.';}}
+  async function bulkTemplate(btn){const L=letter();if(!L)return;const t=btn.textContent;try{await loadXLSX();const row=[L.fields.map((f)=>f.label)];row.push(L.fields.map((f)=>f.prefill||''));const ws=XLSX.utils.aoa_to_sheet(row);ws['!cols']=L.fields.map(()=>({wch:28}));ws['!views']=[{RTL:true}];const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'الخطابات');const data=XLSX.write(wb,{bookType:'xlsx',type:'array'});if(window.ZadDownloadBlob)await ZadDownloadBlob(new Blob([data]),'نموذج خطابات '+L.title+'.xlsx');btn.textContent='تم ✓';}catch(e){btn.textContent='تعذّر'}finally{setTimeout(()=>{btn.textContent=t},1800);}}
+  function stopBulkPoll(){if(bulkPoll){clearInterval(bulkPoll);bulkPoll=0;}}
+  async function pollBulk(){const msg=document.getElementById('ltrBkMsg'), bar=document.getElementById('ltrBkProg');if(!bulkJobId)return;const r=await fetch('/api/letters/bulk/'+bulkJobId,{credentials:'same-origin',headers:{'x-requested-with':'zad',Accept:'application/json'}});if(!r.ok)return;const j=await r.json();if(bar)bar.textContent=`${j.done||0} / ${j.total||0}`;if(j.status==='done'){stopBulkPoll();bulkBusy=false;if(msg)msg.textContent='اكتمل التجهيز. جارٍ التحميل…';const d=await fetch('/api/letters/bulk/'+bulkJobId+'/download',{credentials:'same-origin',headers:{'x-requested-with':'zad'}});if(d.ok){const b=await d.blob();const disp=d.headers.get('Content-Disposition')||'';const m=/filename\*=UTF-8''([^;]+)/i.exec(disp);const name=m?decodeURIComponent(m[1]):'خطابات.zip';if(window.ZadDownloadBlob)await ZadDownloadBlob(b,name);if(msg)msg.textContent='تم التحميل.';}else if(msg)msg.textContent='تعذّر التحميل.';bulkJobId='';}
+    else if(j.status==='error'){stopBulkPoll();bulkBusy=false;if(msg)msg.textContent='تعذّرت المهمة.';bulkJobId='';}}
+  async function startBulk(btn){const L=letter();const msg=document.getElementById('ltrBkMsg');if(!L||!bulkRows.length||bulkBusy)return;const good=bulkRows.filter((r)=>!r.missing.length);if(!good.length){if(msg)msg.textContent='كل الصفوف ناقصة.';return;}bulkBusy=true;if(btn)btn.disabled=true;if(msg)msg.textContent='جارٍ إنشاء المهمة…';const mode=good.length>50?'separate':bulkOutputMode;await flushPendingBodySync();const {values:omit,...layout}=payload();void omit;try{const r=await fetch('/api/letters/bulk',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({letterId:L.id,outputMode:mode,rows:bulkRows.map((row)=>({index:row.index,values:row.values})),...layout})});const j=await r.json().catch(()=>({}));if(r.status===429){if(msg)msg.textContent=j.error==='user_busy'?'لديك مهمة جماعية نشطة بالفعل.':'الخادم يجهّز مهمة جماعية أخرى. حاول بعد قليل.';bulkBusy=false;return;}if(!r.ok){if(msg)msg.textContent='تعذّر بدء الإصدار.';bulkBusy=false;return;}bulkJobId=j.jobId;if(msg)msg.textContent='المهمة قيد التنفيذ…';stopBulkPoll();bulkPoll=setInterval(()=>{pollBulk().catch(()=>{});},2000);await pollBulk();}catch(e){if(msg)msg.textContent='تعذّر الاتصال بالخادم.';bulkBusy=false;}finally{if(btn)btn.disabled=false;}}
+  const resetLayout=()=>{bodyText=''; bodyReady=false; bodyEdited=false; bodyServerBaseline=null; clearTimeout(bodySyncTimer); bodySyncInFlight=null; bodyMergeSeq=0; bodySyncDirtySeq=0; sigX=0; sigY=0; lineSpacing=100; firstLineIndent=0; weightStep=0;};
+  const splitBodyLines=(s)=>String(s||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n');
+  const lineDiffSpans=(prev,next)=>{
+    let a=0;
+    while(a<prev.length&&a<next.length&&prev[a]===next[a])a++;
+    let sb=0;
+    while(sb<prev.length-a&&sb<next.length-a&&prev[prev.length-1-sb]===next[next.length-1-sb])sb++;
+    const prefix=prev.slice(0,a),suffix=prev.slice(prev.length-sb);
+    return {prefix,suffix,oldSpan:prev.slice(a,prev.length-sb),newSpan:next.slice(a,next.length-sb)};
+  };
+  const gapBeforeTail=(tail)=>{
+    const lead=(tail.match(/^(\s+)/)||['',''])[1];
+    return lead.length?lead:' ';
+  };
+  const applyLineFieldPatch=(cur,prev,next)=>{
+    if(prev===next)return cur;
+    if(cur===prev)return next;
+    const {prefix,suffix,oldSpan,newSpan}=lineDiffSpans(prev,next);
+  const sfxMark=suffix.trim()||suffix;
+    const si=sfxMark?cur.lastIndexOf(sfxMark):-1;
+    if(si<0){
+      if(oldSpan&&cur.includes(oldSpan))return cur.split(oldSpan).join(newSpan);
+      return cur;
+    }
+    const head=cur.slice(0,si),tail=cur.slice(si);
+    const prevMid=prev.slice(prefix.length,prev.length-suffix.length);
+    const nextMid=next.slice(prefix.length,next.length-suffix.length);
+    if(cur.startsWith(prefix)&&cur.endsWith(suffix)){
+      const mid=head.slice(prefix.length);
+      if(oldSpan&&mid.includes(oldSpan))return prefix+mid.split(oldSpan).join(newSpan)+tail;
+      if(prevMid===mid||!mid.trim()||/^[\s.]+$/.test(mid))return prefix+nextMid+tail;
+    }
+    if(oldSpan&&head.includes(oldSpan))return head.split(oldSpan).join(newSpan)+tail;
+    if(prevMid&&head.includes(prevMid))return head.split(prevMid).join(nextMid)+tail;
+    if((!prevMid.trim()||/^[\s.]+$/.test(prevMid))&&nextMid){
+      const stem=head.replace(/[\s.]+$/,'');
+      const value=(newSpan||nextMid).trim();
+      const sp=stem.endsWith(' ')||!value.length?'':' ';
+      return stem+sp+value+gapBeforeTail(tail)+tail.trimStart();
+    }
+    if(oldSpan&&cur.includes(oldSpan))return cur.split(oldSpan).join(newSpan);
+    return cur;
+  };
+  const linesAlignMatch=(a,b)=>{
+    if(a===b)return true;
+    if(!a||!b)return false;
+    let c=0;
+    while(c<a.length&&c<b.length&&a[c]===b[c])c++;
+    const min=Math.max(1,Math.min(a.length,b.length));
+    return c>=Math.min(12,Math.ceil(min*0.35));
+  };
+  const lcsBaseMap=(userLines,baseLines)=>{
+    const n=userLines.length,m=baseLines.length;
+    const dp=Array.from({length:n+1},()=>Array(m+1).fill(0));
+    for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=linesAlignMatch(userLines[i-1],baseLines[j-1])?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+    const map=Array(n).fill(-1);
+    let i=n,j=m;
+    while(i>0&&j>0){
+      if(linesAlignMatch(userLines[i-1],baseLines[j-1])){map[i-1]=j-1;i--;j--;}
+      else if(dp[i-1][j]>=dp[i][j-1])i--;
+      else j--;
+    }
+    return map;
+  };
+  const mergeBodyWithServerBaseline=(userBody,baseText,newServerText)=>{
+    const userLines=splitBodyLines(userBody), baseLines=splitBodyLines(baseText), newLines=splitBodyLines(newServerText);
+    const map=lcsBaseMap(userLines,baseLines);
+    const out=userLines.slice();
+    for(let u=0;u<userLines.length;u++){
+      let b=map[u];
+      if(b<0){
+        let best=-1,score=-1;
+        const curLn=userLines[u];
+        for(let j=0;j<baseLines.length;j++){
+          if(baseLines[j]===newLines[j])continue;
+          let c=0;
+          while(c<curLn.length&&c<baseLines[j].length&&curLn[c]===baseLines[j][c])c++;
+          if(c>=8&&c>score){score=c;best=j;}
+        }
+        if(best<0&&curLn.includes('السادة/')){
+          for(let j=0;j<baseLines.length;j++){
+            if(baseLines[j].includes('السادة/')&&baseLines[j]!==newLines[j]){best=j;break;}
+          }
+        }
+        if(best>=0)b=best;
+      }
+      if(b<0)continue;
+      const prev=baseLines[b]??'', next=newLines[b]??'';
+      if(prev===next)continue;
+      out[u]=applyLineFieldPatch(userLines[u],prev,next);
+    }
+    return out.join('\n');
+  };
+  async function syncBodyFromServer(){
+    if(bodySyncInFlight)return bodySyncInFlight;
+    bodySyncInFlight=(async()=>{
+      try{
+        const L=letter();
+        if(!L||!bodyEdited||!bodyReady||bodyServerBaseline==null)return;
+        const seq=++bodyMergeSeq;
+        const r=await fetch('/api/letters/'+L.id+'/text',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({values})});
+        if(!r.ok||seq!==bodyMergeSeq||!bodyEdited)return;
+        const j=await r.json();
+        const fresh=typeof j.text==='string'?j.text:'';
+        bodyText=mergeBodyWithServerBaseline(bodyText,bodyServerBaseline,fresh);
+        bodyServerBaseline=fresh;
+        const el=document.getElementById('ltrBody');
+        if(el)el.value=bodyText;
+      }finally{bodySyncInFlight=null;}
+    })();
+    return bodySyncInFlight;
+  }
+  async function flushPendingBodySync(){
+    if(!bodyEdited||!bodyReady||bodyServerBaseline==null)return;
+    let guard=0;
+    while(true){
+      clearTimeout(bodySyncTimer);
+      bodySyncTimer=0;
+      const target=bodySyncDirtySeq;
+      if(bodySyncInFlight)await bodySyncInFlight;
+      else await syncBodyFromServer();
+      if(bodySyncDirtySeq<=target)break;
+      if(++guard>8)break;
+    }
+  }
+  const queueBodyServerSync=()=>{bodySyncDirtySeq+=1;clearTimeout(bodySyncTimer);bodySyncTimer=setTimeout(()=>{syncBodyFromServer().then(()=>schedule()).catch(()=>schedule());},320);};
+  const payload=()=>{const o={values, signature:{dx:sigX, dy:sigY}, lineSpacing}; if(firstLineIndent>0) o.firstLineIndent=firstLineIndent; if(bodyReady) o.body=bodyText; if(WEIGHT_STEPS[weightStep].id!=='original') o.fontWeight=WEIGHT_STEPS[weightStep].id; return o;};
   const norm=(s)=>String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآا]/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,'');
   const allLetters=()=>catalog?catalog.folders.flatMap((f)=>f.letters.map((l)=>({...l, folderId:f.id}))):[];
   const matchLetters=(q)=>{
@@ -13806,14 +14033,16 @@ const ZadLetters=(()=>{
     box.querySelector('p').innerHTML=names.length?`تعذّر إصدار الخطاب. الحقول المطلوبة الناقصة: <strong>${strong}</strong>`:'اختر الخطاب أولًا.';
   }
   function hold(){
-    const blocked=!letter()||missing().length>0;
+    const blocked=!letter();
     ['ltrPdf','ltrDocx'].forEach((id)=>{const b=document.getElementById(id);if(!b)return;b.classList.toggle('ltr-hold',blocked);b.setAttribute('aria-disabled',blocked?'true':'false');});
   }
+  function warnFromHdr(r){
+    const raw=r.headers.get('X-Zad-Missing-Fields'); if(!raw) return '';
+    try{const j=JSON.parse(decodeURIComponent(raw)); return typeof j.message==='string'?j.message:'';}catch(e){return '';}
+  }
   const iconOf=(id)=>LETTER_ICONS[id]||DOC;
-  const valuesKey=(id,vals)=>id+'|'+JSON.stringify(vals);
   const weightAttr=()=>{const id=WEIGHT_STEPS[weightStep].id;return id==='original'?'original':String(id);};
   function renderLines(text){
-    /* مسافة لا فاصلة U+00A0 في خط المهند مرسومها مثل حرف A. العرض فقط يستبدلها بمسافة، وملف الخطاب لا يتغير. */
     const lines=String(text||'').replace(/\u00A0/g,' ').split('\n');
     const mark=new Set();
     lines.forEach((line,i)=>{
@@ -13823,37 +14052,26 @@ const ZadLetters=(()=>{
     });
     return lines.map((line,i)=>{
       const t=esc(line);
-      return mark.has(i)?`<span class="ltr-sig">${t}</span>`:t;
-    }).join('\n');
-  }
-  function noteFor(L){
-    if(!L) return 'اختر خطابًا لمعاينته على الورق الرسمي.';
-    return '';
+      const inner=mark.has(i)?`<span class="ltr-sig">${t}</span>`:t;
+      return `<span class="ltr-line">${inner||' '}</span>`;
+    }).join('');
   }
   function drawSheet(){
     const L=letter();
     const sheet=document.getElementById('ltrSheet');
     const body=document.getElementById('ltrSheetBody');
     const note=document.getElementById('ltrPrevNote');
-    if(note) note.textContent=noteFor(L);
+    if(note) note.textContent=L?'':'اختر خطابًا لمعاينته على الورق الرسمي.';
     if(!sheet||!body||!L) return;
     sheet.dataset.weight=weightAttr();
     sheet.style.setProperty('--sig-dx', (sigX/11906*100).toFixed(3));
     sheet.style.setProperty('--sig-dy', (sigY/16838*100).toFixed(3));
     sheet.style.setProperty('--ltr-gap', (lineSpacing/100).toFixed(3));
+    sheet.style.setProperty('--ltr-indent', (firstLineIndent/11906*100).toFixed(3));
     body.innerHTML=renderLines(bodyText);
   }
-  function rememberText(L, text){
-    bodyText=text; bodyReady=true;
-    textCache.set(valuesKey(L.id, values), text);
-    const el=document.getElementById('ltrBody');
-    if(el && document.activeElement!==el) el.value=bodyText;
-    drawSheet();
-  }
-  function scheduleText(){
-    clearTimeout(textTimer);
-    textTimer=setTimeout(()=>{ refreshText().catch(()=>{ const n=document.getElementById('ltrPrevNote'); if(n && letter() && !n.textContent) n.textContent='تعذّر إظهار نص الخطاب.'; }); }, 160);
-  }
+  async function preview(){ drawSheet(); }
+  function schedule(){hold(); drawSheet();}
   async function download(kind){
     const L=letter();
     if(!L){alertBox([]);return;}
@@ -13862,18 +14080,23 @@ const ZadLetters=(()=>{
       if(!hits.some((h)=>h.id===L.id)){missText=hits.length?'صيغة الخطاب لا تطابق الخطاب المفتوح.':'هذه الصيغة ليست في المكتبة، ولا يُنشأ لها خطاب جديد.'; paint(); return;}
     }
     const miss=missing();
-    if(miss.length){alertBox(miss);return;}
-    const box=document.getElementById('ltrAlert');if(box)box.hidden=true;
+    const box=document.getElementById('ltrAlert');
+    await flushPendingBodySync();
     const r=await fetch('/api/letters/'+L.id+'/'+kind,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify(payload())});
     if(!r.ok){let j={};try{j=await r.json();}catch(e){}alertBox(j.missing&&j.missing.length?j.missing:['تعذّر إصدار الخطاب']);return;}
+    const warn=warnFromHdr(r);
+    if(box){
+      if(warn){box.hidden=false;box.querySelector('p').textContent=warn;}
+      else if(!miss.length)box.hidden=true;
+      else{box.hidden=false;box.querySelector('p').innerHTML=`تنبيه: الحقول التالية فارغة: <strong>${miss.map(esc).join('، ')}</strong>`;}
+    }
     const blob=await r.blob();
     const name=L.title+(kind==='pdf'?'.pdf':'.docx');
     if(window.ZadDownloadBlob)await ZadDownloadBlob(blob,name);
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();}
   }
   function chooseFolder(id){
-    clearTimeout(textTimer);
-    folderId=id;letterId='';values={};resetLayout();
+    folderId=id;letterId='';values={};resetLayout();bulkRows=[];bulkHeaders=[];bulkMap={};stopBulkPoll();bulkJobId='';bulkBusy=false;
     const f=folder();
     if(f&&f.letters.length===1)chooseLetter(f.letters[0].id);
     else paint();
@@ -13890,15 +14113,10 @@ const ZadLetters=(()=>{
     return out;
   }
   function chooseLetter(id, fromAssist){
-    clearTimeout(textTimer);
-    letterId=id; assistOn=!!fromAssist; values={}; resetLayout();
+    letterId=id; assistOn=!!fromAssist; values={}; resetLayout(); bulkRows=[]; bulkHeaders=[]; bulkMap={}; stopBulkPoll(); bulkJobId=''; bulkBusy=false;
     const L=letter();
     formula=L?L.title:'';
     if(L)L.fields.forEach((f)=>{values[f.id]=f.prefill||'';});
-    if(L){
-      const hit=textCache.get(valuesKey(L.id, values));
-      if(typeof hit==='string'){ bodyText=hit; bodyReady=true; }
-    }
     paint();
   }
   function runAsk(){
@@ -13920,48 +14138,56 @@ const ZadLetters=(()=>{
     const ownFields=L?L.fields.slice():[];
     const shown=assistOn&&L?viewFields(L):ownFields;
     const pen=svg(PEN).replace('<svg ','<svg class="ltr-pen" ');
-    const fields=L?`<div class="ltr-fields">${head(FIELD,assistOn?'حقول الصيغة':'حقول الخطاب')}${shown.map((field)=>`<label class="ltr-field"><span class="ltr-field-h">${svg(field.kind==='formula'?DOC:FIELD)}<span>${esc(field.label)}</span>${pen}</span>${field.kind==='unplaced'?`<p class="ltr-unplaced">لا موضع لهذا الحقل في نص الخطاب، ولن يُضاف إلى الصياغة.</p>`:''}<input dir="rtl" lang="ar" ${field.kind==='formula'?'data-formula="1"':field.kind==='unplaced'?'data-unplaced="1"':`data-field="${esc(field.id)}"`} value="${esc(field.kind==='formula'?formula:(values[field.id]||''))}" aria-label="${esc(field.label)}"></label>`).join('')}<label class="ltr-field"><span class="ltr-field-h">${svg(DOC)}<span>نص الخطاب</span>${pen}</span><textarea id="ltrBody" dir="rtl" lang="ar" aria-label="نص الخطاب">${esc(bodyText)}</textarea></label><div class="ltr-field"><span class="ltr-field-h">${svg(SIG)}<span>توقيع المدير التنفيذي</span></span><div class="ltr-arrows" role="group" aria-label="موضع توقيع المدير التنفيذي"><button type="button" class="ltr-arrow" data-sig="up" aria-label="تحريك التوقيع لأعلى">${svg(UP)}</button><button type="button" class="ltr-arrow" data-sig="down" aria-label="تحريك التوقيع لأسفل">${svg(DOWN)}</button><button type="button" class="ltr-arrow" data-sig="right" aria-label="تحريك التوقيع لليمين">${svg(RIGHT)}</button><button type="button" class="ltr-arrow" data-sig="left" aria-label="تحريك التوقيع لليسار">${svg(LEFT)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(GAP)}<span>التباعد بين الأسطر</span></span><div class="ltr-step" role="group" aria-label="التباعد بين الأسطر"><button type="button" class="ltr-step-btn" id="ltrGapMinus" aria-label="تقليل تباعد الأسطر">${svg(MINUS)}</button><b id="ltrGapVal" dir="ltr">${lineSpacing}%</b><button type="button" class="ltr-step-btn" id="ltrGapPlus" aria-label="زيادة تباعد الأسطر">${svg(PLUS)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(WT)}<span>سماكة الخط</span></span><div class="ltr-step" role="group" aria-label="سماكة الخط"><button type="button" class="ltr-step-btn" id="ltrWtMinus" aria-label="تخفيف سماكة الخط">${svg(MINUS)}</button><b id="ltrWtVal">${esc(WEIGHT_STEPS[weightStep].label)}</b><button type="button" class="ltr-step-btn" id="ltrWtPlus" aria-label="زيادة سماكة الخط">${svg(PLUS)}</button></div></div></div>`:'';
+    const fields=L?`<div class="ltr-fields">${head(FIELD,assistOn?'حقول الصيغة':'حقول الخطاب')}${shown.map((field)=>`<label class="ltr-field"><span class="ltr-field-h">${svg(field.kind==='formula'?DOC:FIELD)}<span>${esc(field.label)}</span>${pen}</span>${field.kind==='unplaced'?`<p class="ltr-unplaced">لا موضع لهذا الحقل في نص الخطاب، ولن يُضاف إلى الصياغة.</p>`:''}<input dir="rtl" lang="ar" ${field.kind==='formula'?'data-formula="1"':field.kind==='unplaced'?'data-unplaced="1"':`data-field="${esc(field.id)}"`} value="${esc(field.kind==='formula'?formula:(values[field.id]||''))}" aria-label="${esc(field.label)}"></label>`).join('')}<label class="ltr-field"><span class="ltr-field-h">${svg(DOC)}<span>نص الخطاب</span>${pen}</span><div class="ltr-body-row"><button type="button" class="btn" id="ltrRefreshPreview">تحديث المعاينة</button></div><textarea id="ltrBody" dir="rtl" lang="ar" aria-label="نص الخطاب">${esc(bodyText)}</textarea></label><div class="ltr-field"><span class="ltr-field-h">${svg(SIG)}<span>توقيع المدير التنفيذي</span></span><div class="ltr-arrows" role="group" aria-label="موضع توقيع المدير التنفيذي"><button type="button" class="ltr-arrow" data-sig="up" aria-label="تحريك التوقيع لأعلى">${svg(UP)}</button><button type="button" class="ltr-arrow" data-sig="down" aria-label="تحريك التوقيع لأسفل">${svg(DOWN)}</button><button type="button" class="ltr-arrow" data-sig="right" aria-label="تحريك التوقيع لليمين">${svg(RIGHT)}</button><button type="button" class="ltr-arrow" data-sig="left" aria-label="تحريك التوقيع لليسار">${svg(LEFT)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(GAP)}<span>التباعد بين الأسطر</span></span><div class="ltr-step" role="group" aria-label="التباعد بين الأسطر"><button type="button" class="ltr-step-btn" id="ltrGapMinus" aria-label="تقليل تباعد الأسطر">${svg(MINUS)}</button><b id="ltrGapVal" dir="ltr">${lineSpacing}%</b><button type="button" class="ltr-step-btn" id="ltrGapPlus" aria-label="زيادة تباعد الأسطر">${svg(PLUS)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(FIELD)}<span>المسافة البادئة للفقرة</span></span><div class="ltr-step" role="group" aria-label="المسافة البادئة لأول سطر في كل فقرة"><button type="button" class="ltr-step-btn" id="ltrIndMinus" aria-label="تقليل المسافة البادئة">${svg(MINUS)}</button><b id="ltrIndVal" dir="ltr">${firstLineIndent}</b><button type="button" class="ltr-step-btn" id="ltrIndPlus" aria-label="زيادة المسافة البادئة">${svg(PLUS)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(WT)}<span>سماكة الخط</span></span><div class="ltr-step" role="group" aria-label="سماكة الخط"><button type="button" class="ltr-step-btn" id="ltrWtMinus" aria-label="تخفيف سماكة الخط">${svg(MINUS)}</button><b id="ltrWtVal">${esc(WEIGHT_STEPS[weightStep].label)}</b><button type="button" class="ltr-step-btn" id="ltrWtPlus" aria-label="زيادة سماكة الخط">${svg(PLUS)}</button></div></div></div>`:'';
     const askValue=(document.getElementById('ltrAsk')||{}).value||'';
     const ask=`<div class="ltr-ask">${head(SEARCH,'مساعد صيغ الخطابات')}<div class="ltr-go"><input id="ltrAsk" dir="rtl" lang="ar" placeholder="اكتب اسم الخطاب، مثل سلفة أو تعميد" aria-label="اسم الخطاب" value="${esc(askValue)}"><button type="button" class="btn" id="ltrAskBtn">${svg(SEARCH)}<span>اعرض الصيغة</span></button></div><p class="ltr-miss" id="ltrMiss"${missText?'':' hidden'}>${esc(missText)}</p></div>`;
-    const sheet=L?`<div class="ltr-sheet" id="ltrSheet" data-weight="${esc(weightAttr())}" style="--sig-dx:${(sigX/11906*100).toFixed(3)};--sig-dy:${(sigY/16838*100).toFixed(3)};--ltr-gap:${(lineSpacing/100).toFixed(3)}"><div class="ltr-sheet-bg" role="img" aria-label="الورق الرسمي لجمعية الزاد"></div><div class="ltr-sheet-body" id="ltrSheetBody">${renderLines(bodyText)}</div></div>`:'';
-    host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2>${ask}<div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote">${esc(noteFor(L))}</p>${sheet}</div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(iconOf(item.id))}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div></div></div>`;
+    const bulk=L?`<section class="bulk ltr-bulk" aria-labelledby="ltrBkT"><div class="sthead"><h3 id="ltrBkT">إصدار جماعي للخطابات</h3><p>ارفع ملف إكسل بصف لكل خطاب. تُطبَّق إعدادات التنسيق أعلاه (التباعد، السماكة، التوقيع، نص الخطاب) على الدفعة كلها.</p></div><div class="bkgrid"><div class="bkside" style="grid-column:1/-1"><label class="stup zad-bk-up"><input type="file" id="ltrBkFile" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"><span class="btn zad-bulk-btn" aria-label="ارفع ملف إكسل"><svg class="zbi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17.5v-6"/><path d="M9.5 14l2.5-2.5 2.5 2.5"/></svg><span>ارفـع ملـف إكسـل</span></span></label><button type="button" class="btn zad-bulk-btn" id="ltrBkTpl" aria-label="تحميل نموذج إكسل"><svg class="zbi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11.5v6"/><path d="M9.5 15l2.5 2.5 2.5-2.5"/></svg><span>تحميـل نموذج إكسـل</span></button><button type="button" class="btn zad-bulk-btn" id="ltrBkClear" aria-label="مسح القائمة"><svg class="zbi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20.5h13"/><path d="M4.6 15.2l8.1-8.1a2 2 0 0 1 2.8 0l3.4 3.4a2 2 0 0 1 0 2.8l-6.2 6.2H8.4l-3.8-3.8z"/><path d="M9.3 10.6l5.6 5.6"/></svg><span>مسـح القائمـة</span></button></div></div><div class="ltr-bk-map" id="ltrBkMap"></div><p class="dlnote" id="ltrBkMsg" role="status"></p><p class="bksum" id="ltrBkSum"></p><p class="dlnote" id="ltrBkProg" role="status"></p><div class="bktbl"><table><thead><tr><th>#</th>${L.fields.slice(0,4).map((f)=>'<th>'+esc(f.label)+'</th>').join('')}<th>الحالة</th></tr></thead><tbody id="ltrBkList"></tbody></table></div><div id="ltrBkMode" class="ltr-bk-mode" hidden><label><input type="radio" name="ltrBkOut" value="combined"${bulkOutputMode==='combined'?' checked':''}> ملف PDF واحد مدمج</label><label><input type="radio" name="ltrBkOut" value="separate"${bulkOutputMode!=='combined'?' checked':''}> ملفات منفصلة داخل ZIP</label></div><div class="icacts" id="ltrBkAct" hidden><button type="button" class="btn pri" id="ltrBkStart">ابدأ الإصدار الجماعي</button></div><p class="dlnote">لا يوجد حد لعدد الصفوف. للدفعات الكبيرة (أكثر من 50 خطابًا) يُنشأ ZIP تلقائيًا مع تقرير بالصفوف الناقصة إن وُجدت.</p></section>`:'';
+    host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2>${ask}<div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote">${L?'':'اختر خطابًا لمعاينته على الورق الرسمي.'}</p>${L?`<div class="ltr-sheet" id="ltrSheet" data-weight="${esc(weightAttr())}" style="--sig-dx:${(sigX/11906*100).toFixed(3)};--sig-dy:${(sigY/16838*100).toFixed(3)};--ltr-gap:${(lineSpacing/100).toFixed(3)};--ltr-indent:${(firstLineIndent/11906*100).toFixed(3)}"><div class="ltr-sheet-bg" role="img" aria-label="الورق الرسمي لجمعية الزاد"></div><div class="ltr-sheet-body" id="ltrSheetBody">${renderLines(bodyText)}</div></div>`:''}</div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(iconOf(item.id))}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div>${bulk}</div></div>`;
     host.querySelectorAll('[data-folder]').forEach((b)=>b.addEventListener('click',()=>chooseFolder(b.dataset.folder)));
     host.querySelectorAll('[data-letter]').forEach((b)=>b.addEventListener('click',()=>chooseLetter(b.dataset.letter)));
-    host.querySelectorAll('[data-field]').forEach((input)=>{input.addEventListener('input',()=>{values[input.dataset.field]=input.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;hold();if(!bodyEdited)scheduleText();});});
+    host.querySelectorAll('[data-field]').forEach((input)=>{input.addEventListener('input',()=>{values[input.dataset.field]=input.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;if(bodyEdited)queueBodyServerSync();else refreshText(true);});});
     const bodyEl=document.getElementById('ltrBody');
-    if(bodyEl)bodyEl.addEventListener('input',()=>{bodyEdited=true;bodyReady=true;bodyText=bodyEl.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;drawSheet();});
-    host.querySelectorAll('[data-sig]').forEach((b)=>b.addEventListener('click',()=>{const step=200;if(b.dataset.sig==='up')sigY-=step;if(b.dataset.sig==='down')sigY+=step;if(b.dataset.sig==='right')sigX+=step;if(b.dataset.sig==='left')sigX-=step;sigX=Math.max(-4000,Math.min(4000,sigX));sigY=Math.max(-4000,Math.min(4000,sigY));drawSheet();}));
+    if(bodyEl)bodyEl.addEventListener('input',()=>{if(!bodyEdited&&bodyServerBaseline==null)bodyServerBaseline=bodyText;bodyEdited=true;bodyReady=true;bodyText=bodyEl.value;const box=document.getElementById('ltrAlert');if(box)box.hidden=true;schedule();});
+    const refreshBtn=document.getElementById('ltrRefreshPreview');
+    if(refreshBtn)refreshBtn.addEventListener('click',()=>{flushPendingBodySync().then(()=>drawSheet()).catch(()=>{});});
+    host.querySelectorAll('[data-sig]').forEach((b)=>b.addEventListener('click',()=>{const step=200;if(b.dataset.sig==='up')sigY-=step;if(b.dataset.sig==='down')sigY+=step;if(b.dataset.sig==='right')sigX+=step;if(b.dataset.sig==='left')sigX-=step;sigX=Math.max(-4000,Math.min(4000,sigX));sigY=Math.max(-4000,Math.min(4000,sigY));schedule();}));
     const gapPlus=document.getElementById('ltrGapPlus'), gapMinus=document.getElementById('ltrGapMinus');
-    if(gapPlus)gapPlus.addEventListener('click',()=>{lineSpacing=Math.min(200,lineSpacing+10);const v=document.getElementById('ltrGapVal');if(v)v.textContent=lineSpacing+'%';drawSheet();});
-    if(gapMinus)gapMinus.addEventListener('click',()=>{lineSpacing=Math.max(60,lineSpacing-10);const v=document.getElementById('ltrGapVal');if(v)v.textContent=lineSpacing+'%';drawSheet();});
+    if(gapPlus)gapPlus.addEventListener('click',()=>{lineSpacing=Math.min(200,lineSpacing+10);const v=document.getElementById('ltrGapVal');if(v)v.textContent=lineSpacing+'%';schedule();});
+    if(gapMinus)gapMinus.addEventListener('click',()=>{lineSpacing=Math.max(60,lineSpacing-10);const v=document.getElementById('ltrGapVal');if(v)v.textContent=lineSpacing+'%';schedule();});
     const wtPlus=document.getElementById('ltrWtPlus'), wtMinus=document.getElementById('ltrWtMinus');
-    if(wtPlus)wtPlus.addEventListener('click',()=>{weightStep=Math.min(WEIGHT_STEPS.length-1,weightStep+1);const v=document.getElementById('ltrWtVal');if(v)v.textContent=WEIGHT_STEPS[weightStep].label;drawSheet();});
-    if(wtMinus)wtMinus.addEventListener('click',()=>{weightStep=Math.max(0,weightStep-1);const v=document.getElementById('ltrWtVal');if(v)v.textContent=WEIGHT_STEPS[weightStep].label;drawSheet();});
+    if(wtPlus)wtPlus.addEventListener('click',()=>{weightStep=Math.min(WEIGHT_STEPS.length-1,weightStep+1);const v=document.getElementById('ltrWtVal');if(v)v.textContent=WEIGHT_STEPS[weightStep].label;schedule();});
+    if(wtMinus)wtMinus.addEventListener('click',()=>{weightStep=Math.max(0,weightStep-1);const v=document.getElementById('ltrWtVal');if(v)v.textContent=WEIGHT_STEPS[weightStep].label;schedule();});
+    const indPlus=document.getElementById('ltrIndPlus'), indMinus=document.getElementById('ltrIndMinus');
+    if(indPlus)indPlus.addEventListener('click',()=>{firstLineIndent=Math.min(720,firstLineIndent+60);const v=document.getElementById('ltrIndVal');if(v)v.textContent=String(firstLineIndent);schedule();});
+    if(indMinus)indMinus.addEventListener('click',()=>{firstLineIndent=Math.max(0,firstLineIndent-60);const v=document.getElementById('ltrIndVal');if(v)v.textContent=String(firstLineIndent);schedule();});
     document.getElementById('ltrAskBtn').addEventListener('click', runAsk);
     document.getElementById('ltrAsk').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); runAsk(); } });
     host.querySelectorAll('[data-formula]').forEach((input)=>input.addEventListener('input', ()=>{ formula=input.value; }));
     document.getElementById('ltrPdf').addEventListener('click',()=>download('pdf'));
     document.getElementById('ltrDocx').addEventListener('click',()=>download('docx'));
+    const ltrBkFile=document.getElementById('ltrBkFile');if(ltrBkFile)ltrBkFile.onchange=(e)=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)readBulkFile(f);};
+    const ltrBkTpl=document.getElementById('ltrBkTpl');if(ltrBkTpl)ltrBkTpl.onclick=(e)=>bulkTemplate(e.currentTarget);
+    const ltrBkClear=document.getElementById('ltrBkClear');if(ltrBkClear)ltrBkClear.onclick=()=>{bulkRows=[];bulkHeaders=[];bulkMap={};const m=document.getElementById('ltrBkMsg');if(m)m.textContent='';renderBulkUi();};
+  host.querySelectorAll('input[name="ltrBkOut"]').forEach((inp)=>inp.addEventListener('change',()=>{if(inp.checked)bulkOutputMode=inp.value;}));
+    const ltrBkStart=document.getElementById('ltrBkStart');if(ltrBkStart)ltrBkStart.onclick=(e)=>startBulk(e.currentTarget);
+    if(L)renderBulkUi();
     if(window.ZadStickyPreview)ZadStickyPreview.apply(host);
     if(window.ZadBtnIcons)ZadBtnIcons.decorate(host);
     hold();
-    if(L){
-      const stage=host.querySelector('.ltr-stage');
-      if(stage) stage.scrollIntoView({block:'start'});
-      if(!bodyReady) refreshText().catch(()=>{});
-    }
+    if(L){drawSheet(); const stage=host.querySelector('.ltr-stage'); if(stage) stage.scrollIntoView({block:'start'}); if(!bodyReady)refreshText(false).catch(()=>{});}
   }
-  async function refreshText(){
+  async function refreshText(andPreview){
     const L=letter(); if(!L||bodyEdited) return;
-    const key=valuesKey(L.id, values);
-    const hit=textCache.get(key);
-    if(typeof hit==='string'){ rememberText(L, hit); return; }
     const seq=++textSeq;
     const r=await fetch('/api/letters/'+L.id+'/text',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({values})});
-    if(!r.ok||seq!==textSeq||bodyEdited||!letter()||letter().id!==L.id) return;
+    if(!r.ok||seq!==textSeq||bodyEdited) return;
     const j=await r.json();
-    if(seq!==textSeq||bodyEdited) return;
-    rememberText(L, typeof j.text==='string'?j.text:'');
+    bodyText=typeof j.text==='string'?j.text:'';
+    bodyReady=true;
+    bodyServerBaseline=bodyText;
+    const el=document.getElementById('ltrBody');
+    if(el && document.activeElement!==el) el.value=bodyText;
+    drawSheet();
   }
   async function show(){
     const host=document.getElementById('secLetters');
@@ -13974,36 +14200,12 @@ const ZadLetters=(()=>{
         if(!r.ok)throw new Error('load');
         catalog=await r.json();
         const warm=new Image(); warm.src='/letter-assets/letterhead.jpg';
-        warmTexts();
       }catch(e){
         host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2><p class="ltr-msg">تعذّر تحميل المكتبة من خادم المنصة.</p>`;
         return;
       }
     }
     paint();
-  }
-  async function warmTexts(){
-    const list=allLetters();
-    let i=0;
-    const one=async()=>{
-      while(i<list.length){
-        const L=list[i++];
-        const vals={};
-        L.fields.forEach((f)=>{vals[f.id]=f.prefill||'';});
-        const key=valuesKey(L.id, vals);
-        if(textCache.has(key)) continue;
-        try{
-          const r=await fetch('/api/letters/'+L.id+'/text',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-requested-with':'zad'},body:JSON.stringify({values:vals})});
-          if(!r.ok) continue;
-          const j=await r.json();
-          const text=typeof j.text==='string'?j.text:'';
-          textCache.set(key, text);
-          const cur=letter();
-          if(cur&&cur.id===L.id&&!bodyEdited&&!bodyReady&&valuesKey(cur.id, values)===key) rememberText(cur, text);
-        }catch(e){}
-      }
-    };
-    await Promise.all([one(), one()]);
   }
   return {show};
 })();
@@ -14022,7 +14224,7 @@ const ZadStickyPreview=(()=>{
   const SCOPES='.cewrap,.ecwrap,.lmo-b,.cnwrap,.mlpanel';
   const PREVIEWS='.cestage,.ecstage,.lmo-stage,.cnstage,.mlstage';
   const SIDES='.cectl,.ecform,.lmo-f,.cnform,.mlctl';
-  const EXTRAS='.bulk,.ecdl,.lmo-dl,pre.cnpre,.mlcmd,.mlallh,#mlAll,.mlbulk,p.dlnote';
+  const EXTRAS='.bulk,.ltr-bulk,.ecdl,.lmo-dl,pre.cnpre,.mlcmd,.mlallh,#mlAll,.mlbulk,p.dlnote';
   const STACK={cewrap:719,cnwrap:760};
   const markStack=()=>{
     document.querySelectorAll('.zad-stick-scope').forEach(sc=>{

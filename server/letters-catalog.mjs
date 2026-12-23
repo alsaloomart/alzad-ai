@@ -380,7 +380,7 @@ export const LETTERS = {
     nameField: 'org',
     letterhead: 'official',
     fields: [
-      plain('org', 'اسم الجهة', 'مدير جمعية التمية الأسرية (أسرة)'),
+      plain('org', 'اسم الجهة', 'مدير جمعية التنمية الأسرية (أسرة)'),
       wrapped('count', 'عدد المستفيدات', '(10)', '10', (v) => `(${v})`),
       plain('course', 'اسم الدورة', 'الخياطة والكروشيه')
     ]

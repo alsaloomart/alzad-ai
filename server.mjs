@@ -11,6 +11,7 @@ import { ping } from './server/db.mjs';
 import { readDbRetryEnv, connectWithStartupRetry, tryConnectDatabase } from './server/db-startup.mjs';
 import { loadContent, fullKbFrom } from './server/kb.mjs';
 import { createApp, createLogger } from './server/app.mjs';
+import { seedLibraryLogos } from './server/logo-seed.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const cfg = loadConfig(process.env);
@@ -35,12 +36,14 @@ function markAuthDbReady() {
   if (cfg.entra && cfg.entraState === 'db_unavailable') cfg.entraState = 'on';
 }
 
-function attachDatabase({ pool, store }) {
+async function attachDatabase({ pool, store }) {
   live.pool = pool;
   live.store = store;
   live.fullKb = fullKbFrom(store);
   markAuthDbReady();
   log.info('db_ready');
+  try { await seedLibraryLogos(store, root, log); }
+  catch (e) { log.warn('logo_library_seed_failed', { code: e && e.code, message: e && e.message }); }
   if (!cleanup) {
     cleanup = setInterval(() => live.store?.cleanup(Date.now()).catch(() => {}), 10 * 60_000);
     cleanup.unref();
@@ -54,7 +57,7 @@ function startBackgroundDbRetry() {
     backgroundBusy = true;
     try {
       const conn = await tryConnectDatabase(cfg, log);
-      attachDatabase(conn);
+      await attachDatabase(conn);
       log.info('db_reconnected');
     } catch (e) {
       log.warn('db_background_retry_failed', { code: e && e.code });
@@ -67,7 +70,7 @@ function startBackgroundDbRetry() {
 
 if (cfg.databaseUrl) {
   try {
-    attachDatabase(await connectWithStartupRetry(cfg, log, { startupMs: retryEnv.startupMs }));
+    await attachDatabase(await connectWithStartupRetry(cfg, log, { startupMs: retryEnv.startupMs }));
   } catch (e) {
     log.error('db_unavailable_visitor_mode', { code: e && e.code });
     live.store = null;

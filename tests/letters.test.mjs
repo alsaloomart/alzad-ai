@@ -120,7 +120,8 @@ test('التعبئة تبقي نص الخطاب وتستبدل موضعه فقط
   const asm = LETTERS.assembly;
   const asmText = docxText((await renderLetter(root, asm, readValues(asm, { link: asm.fields[0].prefill }), ['docx'])).docx);
   assert.match(asmText, /ىالجمعية العمومية/);
-  assert.match(asmText, /\[الصفحة الثانية: قيمة الانضمام\]/);
+  assert.doesNotMatch(asmText, /الصفحة الثانية:/);
+  assert.doesNotMatch(asmText, /الصفحة الثالثة:/);
   assert.match(asmText, /رابط نموذج طلب العضوية الإلكتروني/);
   const annual = docxText((await renderLetter(root, LETTERS.annual, readValues(LETTERS.annual, { year: '2025' }), ['docx'])).docx);
   assert.match(annual, /لعام 2025/);
@@ -145,6 +146,8 @@ test('الواجهة فيها الاختيار والتنبيه وزرّا ال�
   assert.match(html, /تحميل PDF/);
   assert.match(html, /تحميل ملف وورد/);
   assert.match(html, /تعذّر إصدار الخطاب\. الحقول المطلوبة الناقصة/);
+  assert.match(html, /تحديث المعاينة/);
+  assert.match(html, /المسافة البادئة للفقرة/);
   assert.match(html, /id="secLetters"/);
   assert.match(html, /cestage ltr-stage/);
   assert.match(html, /ZadStickyPreview\.apply/);
@@ -196,9 +199,11 @@ test('الخادم يمنع الزائر ويمنح السكرتير الكتا�
       method: 'POST', headers: { 'x-requested-with': 'zad', cookie, 'content-type': 'application/json' },
       body: JSON.stringify({ values: {} })
     });
-    assert.equal(bad.status, 400);
-    const miss = await bad.json();
-    assert.deepEqual(miss.missing, ['اسم الجهة أو المخاطب']);
+    assert.equal(bad.status, 200);
+    const warnRaw = bad.headers.get('X-Zad-Missing-Fields');
+    assert.ok(warnRaw);
+    const warn = JSON.parse(decodeURIComponent(warnRaw));
+    assert.deepEqual(warn.missing, ['اسم الجهة أو المخاطب']);
   } finally {
     srv.close();
   }

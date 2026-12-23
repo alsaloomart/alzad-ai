@@ -12,10 +12,10 @@ COPY index.html knowledge-base.json ./
 COPY assets ./assets
 COPY vendor ./vendor
 COPY letters ./letters
-RUN apk add --no-cache libreoffice-writer font-noto-arabic fontconfig poppler-utils \
- && mkdir -p /usr/share/fonts/truetype/mohanad \
- && cp /app/letters/fonts/*.ttf /usr/share/fonts/truetype/mohanad/ \
- && fc-cache -f
+RUN apk add --no-cache libreoffice-writer font-noto-arabic poppler-utils fontconfig \
+  && mkdir -p /usr/share/fonts/truetype/mohanad \
+  && cp /app/letters/fonts/*.ttf /usr/share/fonts/truetype/mohanad/ \
+  && fc-cache -f
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
