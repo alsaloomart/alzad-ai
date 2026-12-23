@@ -288,6 +288,11 @@ test('المعاينة تظهر على الورق الرسمي فور الاخت
   assert.match(html, /drawSheet\(\)/);
   assert.equal(html.includes("replace(/\\u00A0/g,' ')"), true);
   assert.match(html, /unicode-range:U\+0000-009F,U\+00A1-10FFFF/);
+  assert.match(html, /letterhead\.jpg/);
+  assert.equal(html.includes("is-plain"), false);
+  assert.equal(html.includes('بلا ورق رسمي'), false);
+  assert.match(html, /zad-stick-stack \.ltr-sheet\{height:34vh;width:auto;max-width:100%;max-height:34vh/);
+  assert.match(html, /ZadStickyPreview\.apply\(host\)/);
   const iconKey = (id) => (/^[A-Za-z_][\w]*$/.test(id) ? id + ":'<" : "'" + id + "':'<");
   const pub = publicCatalog();
   for (const folder of pub.folders) {
@@ -346,6 +351,22 @@ test('ورق الخطاب وخط المهند يُقدَّمان دون جلسة
   } finally {
     srv.close();
   }
+});
+
+test('ملف وورد الصادر يحمل صورة الورق الرسمي ولا يبقي مسافة لا فاصلة', async () => {
+  const visit = LETTERS.visit;
+  const values = readValues(visit, { addressee: 'بلدية بريدة' });
+  const { docx } = await renderLetter(root, visit, values, ['docx']);
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'zad-lh-')), 'a.docx');
+  writeFileSync(file, docx);
+  const official = execFileSync('unzip', ['-p', path.join(root, 'letters/letterhead.docx'), 'word/media/image1.jpg']);
+  const embedded = execFileSync('unzip', ['-p', file, 'word/media/image1.jpg']);
+  assert.equal(createHash('sha256').update(embedded).digest('hex'), createHash('sha256').update(official).digest('hex'));
+  const xml = execFileSync('unzip', ['-p', file, 'word/document.xml']).toString('utf8');
+  assert.equal(xml.includes('\u00A0'), false);
+  assert.match(xml, /بلدية بريدة/);
+  const source = execFileSync('unzip', ['-p', path.join(root, 'letters/library', visit.file), 'word/document.xml']).toString('utf8');
+  assert.equal(source.includes('\u00A0'), true);
 });
 
 test('أزواج الاستبدال لا تفرغ الحقل المكتوب', () => {

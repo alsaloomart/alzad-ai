@@ -2021,6 +2021,7 @@ body.home .hglass>*{animation:none}
 @media (max-width:719px){
   .cestage{position:sticky;top:var(--hdr-h);z-index:4;background:var(--zad-white);padding:8px 0 10px;border-bottom:1px solid var(--zad-gray-l)}
   .cestage canvas,#ceCv,#v-condo #coCv,#v-welcome-back #wbCv,#v-new-staff #nsCv,#v-new-staff-v #nvCv,#v-newborn #nbCv,#v-prof-cert #pcCv,#v-wa-dp #wdCv{max-height:36vh;width:auto;max-width:100%;height:auto;margin-inline:auto;display:block}
+  .cestage .ltr-sheet{height:34vh;width:auto;max-width:100%;max-height:34vh;margin-inline:auto}
 }
 @media (min-width:821px){#qrStage,#lmoStage,#lgmStage{top:calc(var(--hdr-h) + 8px)}}
 @media (max-width:820px){#qrStage,#lmoStage,#lgmStage{top:var(--hdr-h)}}
@@ -2393,16 +2394,16 @@ body.home .hglass>*{animation:none}
 .ltr-dl{display:grid;gap:10px;margin-top:14px;padding:12px}
 .ltr-dl .btn{width:100%;justify-content:center}
 .ltr-dl .btn.ltr-hold{background:#E5E5E5;color:#6D6B6C}
-#v-dept .ltr-stage{background:#fff;border:1px solid #E5E5E5;border-radius:16px;padding:8px;max-height:calc(100dvh - var(--hdr-h) - 24px);overflow:auto}
-#v-dept .ltr-stage img{width:100%;height:auto;display:block;background:#fff}
+#v-dept .ltr-stage{background:#fff;border:0;padding:0;overflow:visible}
+#v-dept .ltr-stage .ltr-sub{margin-bottom:8px}
 .ltr-note{margin:0;color:#6D6B6C;font-size:13px;line-height:1.6}
 @font-face{font-family:"ZadMohanad";font-style:normal;font-weight:400;font-display:swap;src:url("/letter-assets/AL-Mohanad.ttf") format("truetype");unicode-range:U+0000-009F,U+00A1-10FFFF}
 @font-face{font-family:"ZadMohanadBold";font-style:normal;font-weight:700;font-display:swap;src:url("/letter-assets/AL-Mohanad-Bold.ttf") format("truetype");unicode-range:U+0000-009F,U+00A1-10FFFF}
 @font-face{font-family:"ZadMohanadExtra";font-style:normal;font-weight:800;font-display:swap;src:url("/letter-assets/AL-Mohanad-ExtraBold.ttf") format("truetype");unicode-range:U+0000-009F,U+00A1-10FFFF}
 @font-face{font-family:"ZadMohanadDigits";font-style:normal;font-weight:700;font-display:swap;src:url("/letter-assets/AL-Mohanad-Bold.ttf") format("truetype");unicode-range:U+0030-0039,U+0660-0669,U+06F0-06F9}
-.ltr-sheet{position:relative;width:100%;aspect-ratio:210/297;container-type:size;background:#fff;overflow:hidden;border-radius:2px}
+.ltr-sheet{position:relative;width:min(100%,calc((100dvh - var(--hdr-h) - 150px) * 210 / 297));max-height:calc(100dvh - var(--hdr-h) - 150px);aspect-ratio:210/297;margin-inline:auto;container-type:size;background:#fff;overflow:hidden;border-radius:2px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
 .ltr-sheet-bg{position:absolute;inset:0;background:#fff url("/letter-assets/letterhead.jpg") center/cover no-repeat}
-.ltr-sheet.is-plain .ltr-sheet-bg{background-image:none}
+.zad-stick-stack .ltr-sheet{height:34vh;width:auto;max-width:100%;max-height:34vh}
 .ltr-sheet-body{position:absolute;inset:14% 7.5% 16% 7.5%;overflow:hidden;color:#2E302D;text-align:right;direction:rtl;white-space:pre-wrap;font-size:2.65cqw;line-height:calc(1.65 * var(--ltr-gap, 1));font-family:"ZadMohanadDigits","ZadMohanadBold",sans-serif}
 .ltr-sheet[data-weight="400"] .ltr-sheet-body{font-family:"ZadMohanadDigits","ZadMohanad",sans-serif}
 .ltr-sheet[data-weight="800"] .ltr-sheet-body{font-family:"ZadMohanadDigits","ZadMohanadExtra",sans-serif}
@@ -13827,7 +13828,6 @@ const ZadLetters=(()=>{
   }
   function noteFor(L){
     if(!L) return 'اختر خطابًا لمعاينته على الورق الرسمي.';
-    if(L.letterhead==='plain') return 'هذا الخطاب يبقى بلا ورق رسمي كما في مصدره، لأن الخلفية تزاحم متنه.';
     return '';
   }
   function drawSheet(){
@@ -13837,7 +13837,6 @@ const ZadLetters=(()=>{
     const note=document.getElementById('ltrPrevNote');
     if(note) note.textContent=noteFor(L);
     if(!sheet||!body||!L) return;
-    sheet.classList.toggle('is-plain', L.letterhead==='plain');
     sheet.dataset.weight=weightAttr();
     sheet.style.setProperty('--sig-dx', (sigX/11906*100).toFixed(3));
     sheet.style.setProperty('--sig-dy', (sigY/16838*100).toFixed(3));
@@ -13924,7 +13923,7 @@ const ZadLetters=(()=>{
     const fields=L?`<div class="ltr-fields">${head(FIELD,assistOn?'حقول الصيغة':'حقول الخطاب')}${shown.map((field)=>`<label class="ltr-field"><span class="ltr-field-h">${svg(field.kind==='formula'?DOC:FIELD)}<span>${esc(field.label)}</span>${pen}</span>${field.kind==='unplaced'?`<p class="ltr-unplaced">لا موضع لهذا الحقل في نص الخطاب، ولن يُضاف إلى الصياغة.</p>`:''}<input dir="rtl" lang="ar" ${field.kind==='formula'?'data-formula="1"':field.kind==='unplaced'?'data-unplaced="1"':`data-field="${esc(field.id)}"`} value="${esc(field.kind==='formula'?formula:(values[field.id]||''))}" aria-label="${esc(field.label)}"></label>`).join('')}<label class="ltr-field"><span class="ltr-field-h">${svg(DOC)}<span>نص الخطاب</span>${pen}</span><textarea id="ltrBody" dir="rtl" lang="ar" aria-label="نص الخطاب">${esc(bodyText)}</textarea></label><div class="ltr-field"><span class="ltr-field-h">${svg(SIG)}<span>توقيع المدير التنفيذي</span></span><div class="ltr-arrows" role="group" aria-label="موضع توقيع المدير التنفيذي"><button type="button" class="ltr-arrow" data-sig="up" aria-label="تحريك التوقيع لأعلى">${svg(UP)}</button><button type="button" class="ltr-arrow" data-sig="down" aria-label="تحريك التوقيع لأسفل">${svg(DOWN)}</button><button type="button" class="ltr-arrow" data-sig="right" aria-label="تحريك التوقيع لليمين">${svg(RIGHT)}</button><button type="button" class="ltr-arrow" data-sig="left" aria-label="تحريك التوقيع لليسار">${svg(LEFT)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(GAP)}<span>التباعد بين الأسطر</span></span><div class="ltr-step" role="group" aria-label="التباعد بين الأسطر"><button type="button" class="ltr-step-btn" id="ltrGapMinus" aria-label="تقليل تباعد الأسطر">${svg(MINUS)}</button><b id="ltrGapVal" dir="ltr">${lineSpacing}%</b><button type="button" class="ltr-step-btn" id="ltrGapPlus" aria-label="زيادة تباعد الأسطر">${svg(PLUS)}</button></div></div><div class="ltr-field"><span class="ltr-field-h">${svg(WT)}<span>سماكة الخط</span></span><div class="ltr-step" role="group" aria-label="سماكة الخط"><button type="button" class="ltr-step-btn" id="ltrWtMinus" aria-label="تخفيف سماكة الخط">${svg(MINUS)}</button><b id="ltrWtVal">${esc(WEIGHT_STEPS[weightStep].label)}</b><button type="button" class="ltr-step-btn" id="ltrWtPlus" aria-label="زيادة سماكة الخط">${svg(PLUS)}</button></div></div></div>`:'';
     const askValue=(document.getElementById('ltrAsk')||{}).value||'';
     const ask=`<div class="ltr-ask">${head(SEARCH,'مساعد صيغ الخطابات')}<div class="ltr-go"><input id="ltrAsk" dir="rtl" lang="ar" placeholder="اكتب اسم الخطاب، مثل سلفة أو تعميد" aria-label="اسم الخطاب" value="${esc(askValue)}"><button type="button" class="btn" id="ltrAskBtn">${svg(SEARCH)}<span>اعرض الصيغة</span></button></div><p class="ltr-miss" id="ltrMiss"${missText?'':' hidden'}>${esc(missText)}</p></div>`;
-    const sheet=L?`<div class="ltr-sheet${L.letterhead==='plain'?' is-plain':''}" id="ltrSheet" data-weight="${esc(weightAttr())}" style="--sig-dx:${(sigX/11906*100).toFixed(3)};--sig-dy:${(sigY/16838*100).toFixed(3)};--ltr-gap:${(lineSpacing/100).toFixed(3)}"><div class="ltr-sheet-bg" role="img" aria-label="الورق الرسمي لجمعية الزاد"></div><div class="ltr-sheet-body" id="ltrSheetBody">${renderLines(bodyText)}</div></div>`:'';
+    const sheet=L?`<div class="ltr-sheet" id="ltrSheet" data-weight="${esc(weightAttr())}" style="--sig-dx:${(sigX/11906*100).toFixed(3)};--sig-dy:${(sigY/16838*100).toFixed(3)};--ltr-gap:${(lineSpacing/100).toFixed(3)}"><div class="ltr-sheet-bg" role="img" aria-label="الورق الرسمي لجمعية الزاد"></div><div class="ltr-sheet-body" id="ltrSheetBody">${renderLines(bodyText)}</div></div>`:'';
     host.innerHTML=`<h2 class="ltr-title">${svg(LIB)}مكتبة الخطابات الجاهزة</h2>${ask}<div class="cewrap" id="ltrWrap"><div class="cestage ltr-stage">${head(DOC,'معاينة الخطاب')}<p class="ltr-note" id="ltrPrevNote">${esc(noteFor(L))}</p>${sheet}</div><div class="cectl">${head(LIB,'نوع الخطاب')}<div class="ltr-grid">${catalog.folders.map((item)=>`<button type="button" class="ltr-pick" data-folder="${esc(item.id)}" aria-pressed="${item.id===folderId}">${svg(iconOf(item.id))}<span>${esc(item.name)}</span></button>`).join('')}</div>${second}${fields}<div class="ltr-alert" id="ltrAlert" role="alert" hidden>${svg(ALERT)}<p></p></div><div class="ltr-dl">${head(DOC,'تنزيل الخطاب')}<button type="button" class="btn pri" id="ltrPdf">تحميل PDF</button><button type="button" class="btn pri" id="ltrDocx">تحميل ملف وورد</button></div></div></div>`;
     host.querySelectorAll('[data-folder]').forEach((b)=>b.addEventListener('click',()=>chooseFolder(b.dataset.folder)));
     host.querySelectorAll('[data-letter]').forEach((b)=>b.addEventListener('click',()=>chooseLetter(b.dataset.letter)));
@@ -13946,7 +13945,11 @@ const ZadLetters=(()=>{
     if(window.ZadStickyPreview)ZadStickyPreview.apply(host);
     if(window.ZadBtnIcons)ZadBtnIcons.decorate(host);
     hold();
-    if(L && !bodyReady) refreshText().catch(()=>{});
+    if(L){
+      const stage=host.querySelector('.ltr-stage');
+      if(stage) stage.scrollIntoView({block:'start'});
+      if(!bodyReady) refreshText().catch(()=>{});
+    }
   }
   async function refreshText(){
     const L=letter(); if(!L||bodyEdited) return;

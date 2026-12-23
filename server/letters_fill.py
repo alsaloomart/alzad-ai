@@ -566,6 +566,8 @@ def main():
     else:
         xml = normalize_official_fonts(xml, "AL-Mohanad Bold")
         face = "AL-Mohanad Bold"
+    # مسافة لا فاصلة في خط المهند مرسومها كحرف A. المخرج فقط يستبدلها بمسافة، وملف المكتبة لا يتغير.
+    xml = xml.replace("\u00A0", " ").replace("&#160;", " ").replace("&#xA0;", " ").replace("&#xa0;", " ")
     files["word/document.xml"] = xml.encode("utf-8")
     stamp_style_font(files, face)
     image_doc = (root / job["letterheadDoc"]).resolve()
