@@ -1,0 +1,184 @@
+/** قالب إعلان وظيفي: البنود، التنسيق، التجاوز، البرومبت، التصدير المنطقي، والصلاحيات. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { BUILTINS, templateVisible } from '../server/templates.mjs';
+import { VIS_TOOLS } from '../server/admin.mjs';
+import { canAccessThameenJob, handleThameenJob } from '../server/thameen-job.mjs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+vm.runInThisContext(readFileSync(new URL('../assets/thameen-job/thameen-job-core.js', import.meta.url), 'utf8'));
+vm.runInThisContext(readFileSync(new URL('../assets/thameen-job/qrcode-generator.js', import.meta.url), 'utf8'));
+const C = globalThis.ZadThameenJobCore;
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const editor = readFileSync(new URL('../assets/thameen-job/thameen-job-editor.js', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../assets/thameen-job/thameen-job-editor.css', import.meta.url), 'utf8');
+
+const hr = { role: 'staff', isActive: true, departments: ['sec-hr'] };
+const thameen = { role: 'staff', isActive: true, departments: ['dept-thameen'] };
+  const finance = { role: 'staff', isActive: true, departments: ['dept-finance'] };
+const pmo = { role: 'staff', isActive: true, departments: ['sec-pmo'] };
+const performance = { role: 'staff', isActive: true, departments: ['dept-performance'] };
+const media = { role: 'media', isActive: true, departments: ['sec-media'] };
+const admin = { role: 'admin', isActive: true, departments: '*' };
+
+test('القالب مسجل لإدارة ثمين والتبويبات التسعة بترتيب فهد', () => {
+  const b = BUILTINS.find((t) => t.id === 'thameen-job');
+  assert.equal(b.title, 'قالب إعلان وظيفي');
+  assert.deepEqual(b.visibility, ['sec-hr', 'dept-thameen']);
+  assert.ok(VIS_TOOLS.includes('thameen-job'));
+  assert.deepEqual(C.TABS.map((t) => t.label), ['المحتوى', 'الشروط', 'المميزات', 'التايبوغرافي', 'الألوان', 'التباعد والهوامش', 'الأبعاد والمواضع', 'البريد الإلكتروني والباركود', 'الإظهار والإخفاء']);
+  assert.match(html, /id="v-thameen-job"/);
+  assert.match(html, /الإعلانات الوظيفية/);
+  assert.match(html, /'dept-thameen':\s+\{ type:'dept', name:'إدارة ثمين', kit:'thameen' \}/);
+  assert.equal(C.W, 1440);
+  assert.equal(C.H, 2560);
+  const d = C.defaultState();
+  assert.equal(d.jobTitle, 'سائق');
+  assert.equal(d.email, 'HR.ALZAAD@ORG.SA');
+  assert.deepEqual(d.conditions.map((x) => x.text), ['سعودي الجنسية', 'يحمل رخصة سارية', 'متفرغ', 'لديه القدرة على تحمل السفر']);
+  assert.deepEqual(d.benefits.map((x) => x.text), ['راتب شهري 3000 ريال', 'التسجيل في التأمينات الاجتماعية', 'توفير سكن داخل مقر العمل للعزاب']);
+  assert.equal(d.styles.job.font, 'Itf Huwiya Arabic');
+});
+
+test('إضافة عدد كبير من الشروط والمميزات والإخفاء والحذف والتكرار وإعادة الترتيب', () => {
+  const s = C.defaultState();
+  for (let i = 0; i < 12; i++) C.addItem(s, 'conditions', 'شرط إضافي ' + (i + 1));
+  for (let i = 0; i < 10; i++) C.addItem(s, 'benefits', 'ميزة إضافية ' + (i + 1));
+  assert.equal(s.conditions.length, 16);
+  assert.equal(s.benefits.length, 13);
+  const first = s.conditions[0];
+  C.toggleItem(s, first.id);
+  assert.equal(first.hidden, true);
+  assert.equal(first.text, 'سعودي الجنسية');
+  assert.ok(!C.visibleItems(s.conditions).some((x) => x.id === first.id));
+  const copy = C.duplicateItem(s, s.benefits[0].id);
+  assert.equal(copy.text, s.benefits[0].text);
+  assert.notEqual(copy.id, s.benefits[0].id);
+  assert.equal(s.benefits.length, 14);
+  const removed = C.removeItem(s, s.conditions[2].id);
+  assert.equal(removed.item.text, 'متفرغ');
+  assert.equal(s.conditions.length, 15);
+  assert.equal(C.moveItem(s, 'conditions', 0, 3), true);
+  assert.equal(s.conditions[3].id, first.id);
+  s.showConditions = false;
+  const boxes = C.layoutBoxes(s);
+  assert.ok(boxes.benefits.w > 620, 'إخفاء الشروط يوسّع صندوق المميزات');
+});
+
+test('التنسيق مستقل لكل بند، والتطبيق على كل بنود القسم لا يغيّر القسم الآخر', () => {
+  const s = C.defaultState();
+  const a = s.conditions[0], b = s.conditions[1], c = s.benefits[0];
+  C.applyStyle(s, a.id, { size: 28, color: '#951A41', tracking: 0 }, false);
+  assert.equal(a.style.size, 28);
+  assert.equal(b.style.size, 36);
+  C.applyStyle(s, a.id, { weight: 500, align: 'center' }, true);
+  assert.equal(b.style.weight, 500);
+  assert.equal(c.style.weight, 700);
+  assert.equal(C.emailOk('HR.ALZAAD@ORG.SA'), true);
+  assert.equal(C.emailOk('not-an-email'), false);
+});
+
+test('تنبيه التجاوز لا يحذف النص، والبرومبت يتضمن الظاهر فقط والعناصر الثابتة', () => {
+  const s = C.defaultState();
+  s.conditions[1].hidden = true;
+  s.jobTitle = 'مدير معرض ثمين للعمليات الميدانية الطويلة';
+  const notes = C.overflow(s);
+  assert.ok(notes.includes('المسمى الوظيفي'));
+  assert.equal(s.conditions[1].text, 'يحمل رخصة سارية');
+  const p = C.buildPrompt(s);
+  assert.match(p, /مدير معرض ثمين/);
+  assert.match(p, /سعودي الجنسية/);
+  assert.doesNotMatch(p, /يحمل رخصة سارية/);
+  assert.match(p, /راتب شهري 3000 ريال/);
+  assert.match(p, /HR.ALZAAD@ORG.SA/);
+  assert.match(p, /شعار ثمين/);
+  assert.match(p, /لا تضف أي عناصر/);
+  assert.match(p, /التصميم المرجعي/);
+  s.showEmail = false;
+  assert.match(C.buildPrompt(s), /البريد الإلكتروني: مخفي/);
+});
+
+test('الصلاحيات: الموارد البشرية وثمين والمدير مسموحون، وغيرهم والإعلام والزائر ممنوعون', async () => {
+  assert.equal(canAccessThameenJob(hr), true);
+  assert.equal(canAccessThameenJob(thameen), true);
+  assert.equal(canAccessThameenJob(admin), true);
+  assert.equal(canAccessThameenJob(finance), false);
+  assert.equal(canAccessThameenJob(pmo), false);
+  assert.equal(canAccessThameenJob(performance), false);
+  assert.equal(canAccessThameenJob(media), false);
+  assert.equal(canAccessThameenJob(null), false);
+  const tpl = { id: 'thameen-job', visibility: ['sec-hr', 'dept-thameen'], status: 'published' };
+  assert.equal(templateVisible(tpl, hr), true);
+  assert.equal(templateVisible(tpl, finance), false);
+  assert.equal(templateVisible(tpl, media), false);
+  assert.equal(templateVisible(tpl, null), false);
+
+  const call = async (staff, p = '/api/thameen-job') => {
+    let out;
+    await handleThameenJob(p, 'GET', {
+      staff, root,
+      json: (status, obj) => { out = { status, obj }; },
+      send: (status, body) => { out = { status, body }; }
+    });
+    return out;
+  };
+  assert.equal((await call(null)).status, 401);
+  assert.equal((await call(finance)).status, 403);
+  assert.equal((await call(pmo)).status, 403);
+  assert.equal((await call(performance)).status, 403);
+  assert.equal((await call(media)).status, 403);
+  assert.equal((await call(hr)).status, 200);
+  assert.equal((await call(thameen)).status, 200);
+  assert.equal((await call(admin)).status, 200);
+  const art = await call(hr, '/api/thameen-job/artwork');
+  assert.equal(art.status, 200);
+  assert.equal(art.body.readUInt32BE(16), 1440);
+  assert.equal(art.body.readUInt32BE(20), 2560);
+  assert.equal((await call(finance, '/api/thameen-job/artwork')).status, 403);
+
+  assert.match(html, /if \(v === 'thameen-job'\)/);
+  assert.match(html, /d.includes\('sec-hr'\) \|\| d.includes\('dept-thameen'\)/);
+  const gate = html.slice(html.indexOf("if (v === 'thameen-job')"), html.indexOf("if (v === 'thameen-job')") + 420);
+  assert.equal(gate.includes('dept-performance'), false);
+  assert.match(editor, /هذا القالب متاح للموارد البشرية ومدير ثمين ومدير النظام فقط/);
+});
+
+test('الباركود المولّد يُفك إلى الرابط المدخل، والتصدير بلا أدوات المحرر', async () => {
+  const qrcode = globalThis.qrcode;
+  assert.equal(typeof qrcode, 'function');
+  const link = 'https://alzaad.org.sa/jobs/driver';
+  const q = qrcode(0, 'M');
+  q.addData(link);
+  q.make();
+  const n = q.getModuleCount();
+  const scale = 8, quiet = 4;
+  assert.match(readFileSync(new URL('../assets/thameen-job/thameen-job-render.js', import.meta.url), 'utf8'), /const quiet = 4/);
+  const size = (n + quiet * 2) * scale;
+  const pixels = new Uint8ClampedArray(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const mx = Math.floor(x / scale) - quiet, my = Math.floor(y / scale) - quiet;
+    const dark = mx >= 0 && my >= 0 && mx < n && my < n && q.isDark(my, mx);
+    const i = (y * size + x) * 4;
+    const v = dark ? 0 : 255;
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = v;
+    pixels[i + 3] = 255;
+  }
+  const sandbox = { module: { exports: {} }, exports: {} };
+  sandbox.exports = sandbox.module.exports;
+  vm.runInNewContext(readFileSync(new URL('./vendor/jsQR.js', import.meta.url), 'utf8'), sandbox);
+  const jsQR = sandbox.module.exports;
+  const decoded = jsQR(pixels, size, size);
+  assert.ok(decoded, 'تعذّر فك الباركود');
+  assert.equal(decoded.data, link);
+  assert.match(editor, /format: \[1440, 2560\]/);
+  assert.match(editor, /width = C.W/);
+  assert.ok(!/A\+|A−/.test(editor));
+  assert.ok(!/border-(right|left|inline-start):\s*\d+px solid #951A41/.test(css));
+  const base = readFileSync(new URL('../assets/thameen-job/base.png', import.meta.url));
+  assert.equal(base.readUInt32BE(16), 1440);
+  assert.equal(base.readUInt32BE(20), 2560);
+});

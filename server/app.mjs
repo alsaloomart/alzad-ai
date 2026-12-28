@@ -13,6 +13,7 @@ import * as L from './local-admin.mjs';
 import { compressAll } from './kb.mjs';
 import { handleAdmin, readVisibility } from './admin.mjs';
 import { handleTemplates, canManageArtwork } from './templates.mjs';
+import { handleThameenJob, canAccessThameenJob, isThameenJobAsset } from './thameen-job.mjs';
 import { handleAudio } from './audio.mjs';
 import { handleLogos } from './logos.mjs';
 import { hasMediaGrant } from './authz.mjs';
@@ -306,7 +307,15 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
       return sendCompressed(req, res, variants, 'application/json; charset=utf-8', 'private, no-store', 'Cookie');
     }
 
-    if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) return serveAsset(req, res, p);
+    if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) {
+      let rel = '';
+      try { rel = decodeURIComponent(p.slice('/assets/'.length)); } catch { rel = ''; }
+      if (isThameenJobAsset(rel)) {
+        const staff = await currentStaff(req, { fresh: true });
+        if (!canAccessThameenJob(staff)) return json(res, staff ? 403 : 401, { error: staff ? 'forbidden' : 'unauthenticated' });
+      }
+      return serveAsset(req, res, p);
+    }
     if (p.startsWith('/muwahid-button/') && (method === 'GET' || method === 'HEAD')) {
       const m = /^\/muwahid-button\/([a-f0-9]{64})\.css$/.exec(p);
       const muwahid = ensureMuwahidUi();
@@ -332,6 +341,16 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
     /* صلاحيات ظهور القوالب والأدوات: عامة للقراءة (لا أسرار فيها)، والتعديل لمدير المنصة فقط */
     if (p === '/api/visibility' && method === 'GET') {
       return json(res, 200, { visibility: await readVisibility(getStore()) });
+    }
+
+    if (p === '/api/thameen-job' || p.startsWith('/api/thameen-job/')) {
+      const staff = await currentStaff(req, { fresh: true });
+      await handleThameenJob(p, method, {
+        staff, root,
+        json: (status, obj) => json(res, status, obj),
+        send: (status, body, type, extra) => send(res, status, body, type, extra)
+      });
+      return;
     }
 
     if (p === '/api/templates' || p.startsWith('/api/templates/')) {

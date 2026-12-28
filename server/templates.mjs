@@ -6,6 +6,7 @@
 import { randomBytes } from 'node:crypto';
 import { ORG, contentScopes, staffSeesAll } from './departments.mjs';
 import { hasMediaGrant } from './authz.mjs';
+import { canAccessThameenJob } from './thameen-job.mjs';
 import { sniffImage, prepareImage, MAX_IMAGE } from './images.mjs';
 
 export { sniffImage, prepareImage, MAX_IMAGE, MAX_EDGE, imageSize } from './images.mjs';
@@ -23,6 +24,7 @@ export const BUILTINS = [
   { id: 'qr', title: 'حركة الباركود', visibility: ['sec-media'] },
   { id: 'wa-dp', title: 'صورة عرض واتس اب', visibility: ['sec-media'] },
   { id: 'monthly', title: 'الزاد في شهر', visibility: ['sec-media'] },
+  { id: 'thameen-job', title: 'قالب إعلان وظيفي', visibility: ['sec-hr', 'dept-thameen'] },
   { id: 'about', title: 'عن الجمعية ونبرة الكتابة', visibility: '*' },
   { id: 'lguide', title: 'استخدام الشعار', visibility: '*' },
   { id: 'colors', title: 'الألوان', visibility: '*' },
@@ -112,6 +114,7 @@ export function cleanTitle(v) {
 /** هل يرى هذا الموظف القالب. المدير ودور media يريان المسودة وغير المؤرشف. O(d). */
 export function templateVisible(tpl, staff) {
   if (!tpl || tpl.archivedAt) return false;
+  if (tpl.id === 'thameen-job') return canAccessThameenJob(staff);
   if (tpl.status === 'draft' && !hasMediaGrant(staff)) return false;
   if (hasMediaGrant(staff)) return true;
   const v = tpl.visibility;
