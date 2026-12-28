@@ -44,7 +44,7 @@ test('القالب مسجل لإدارة ثمين والتبويبات التس�
   assert.equal(d.styles.job.font, 'Alexandria');
   assert.ok(C.FONTS.length >= 4);
   assert.equal(d.sections.conditions.itemGap, d.sections.benefits.itemGap);
-  assert.equal(d.styles.job.weight, 600);
+  assert.equal(d.styles.job.weight, 500);
   assert.equal(d.conditions[0].style.weight, 600);
   assert.equal(d.conditions[0].style.size, 31);
   assert.equal(d.styles.condHead.size, 45);

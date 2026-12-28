@@ -59,7 +59,7 @@
   #v-thameen-job{padding-bottom:168px}
   #v-thameen-job .tj-panel{max-height:none}
   #v-thameen-job .tj-tabs{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px;scroll-snap-type:x proximity;scroll-padding-inline:12px;position:sticky;top:calc(var(--hdr-h,64px) + var(--tj-stage-h, 46vh));z-index:3;background:#fff}
-  #v-thameen-job .tj-tab{min-width:42vw;flex:0 0 auto;scroll-snap-align:start}
+  #v-thameen-job .tj-tab{min-width:36vw;flex:0 0 auto;scroll-snap-align:start}
   #v-thameen-job .tj-body{padding-bottom:140px}
   #v-thameen-job .tj-foot{position:sticky;bottom:0;padding-bottom:8px;padding-inline-end:8px;z-index:4}
   body.tj-job-open #zchatFab{display:none!important}

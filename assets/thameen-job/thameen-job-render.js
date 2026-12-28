@@ -108,9 +108,35 @@
     ctx.restore();
   }
 
+  const QR_SLOT = { x: 118, y: 2202, w: 266, h: 252 };
+  const FOOTER_GREEN = '#5F8671';
+
+  function qrAtDefault(box) {
+    const d = C.defaultState().boxes.qr;
+    return Math.abs(box.x - d.x) < 1.5 && Math.abs(box.y - d.y) < 1.5 && Math.abs(box.w - d.w) < 1.5 && Math.abs(box.h - d.h) < 1.5;
+  }
+
+  function coverQrSlot(ctx) {
+    ctx.save();
+    ctx.fillStyle = FOOTER_GREEN;
+    ctx.fillRect(QR_SLOT.x, QR_SLOT.y, QR_SLOT.w, QR_SLOT.h);
+    ctx.restore();
+  }
+
+  function drawQrFrame(ctx, box) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(245, 250, 244, 0.96)';
+    ctx.lineWidth = 2.4;
+    roundRect(ctx, box.x + 1.2, box.y + 1.2, box.w - 2.4, box.h - 2.4, Math.max(8, (box.radius || 36) - 1));
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawQr(ctx, box, qrImg, matrix) {
-    const pad = box.padT || 10;
-    const x = box.x + pad, y = box.y + pad, s = Math.min(box.w, box.h) - pad * 2;
+    const pad = Math.max(10, box.padT || 14);
+    const s = Math.min(box.w, box.h) - pad * 2;
+    const x = box.x + (box.w - s) / 2;
+    const y = box.y + (box.h - s) / 2;
     ctx.save();
     ctx.fillStyle = '#FFFFFF';
     roundRect(ctx, x, y, s, s, 8);
@@ -290,16 +316,10 @@
       const drawn = drawText(ctx, state.email, b.x, b.y, b.w, b.h, state.styles.email);
       if (drawn.overflow) overflow = overflow.concat(['البريد الإلكتروني']);
     }
+    if (!state.showQr || !qrAtDefault(boxes.qr)) coverQrSlot(ctx);
     if (state.showQr) {
+      if (!qrAtDefault(boxes.qr)) drawQrFrame(ctx, boxes.qr);
       if (state.qr.image || state.qr.link) drawQr(ctx, boxes.qr, assets && assets.qrImage, assets && assets.matrix);
-      else {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,.95)';
-        ctx.lineWidth = 4;
-        roundRect(ctx, boxes.qr.x, boxes.qr.y, boxes.qr.w, boxes.qr.h, boxes.qr.radius);
-        ctx.stroke();
-        ctx.restore();
-      }
     }
     if (assets && assets.selected) {
       const box = selectedBox(state, boxes, assets.selected, ctx);

@@ -116,9 +116,9 @@
         item('توفير سكن داخل مقر العمل للعزاب', { style: textStyle({ size: 31, weight: 600 }) })
       ],
       styles: {
-        job: textStyle({ size: 50, weight: 600, color: COLORS.white, align: 'center' }),
-        condHead: textStyle({ size: 45, weight: 700, color: COLORS.white, align: 'center' }),
-        benHead: textStyle({ size: 45, weight: 700, color: COLORS.white, align: 'center' }),
+        job: textStyle({ size: 50, weight: 500, color: COLORS.white, align: 'center' }),
+        condHead: textStyle({ size: 45, weight: 600, color: COLORS.white, align: 'center' }),
+        benHead: textStyle({ size: 45, weight: 600, color: COLORS.white, align: 'center' }),
         email: textStyle({ size: 50, weight: 400, color: COLORS.white, align: 'right', dir: 'ltr' })
       },
       boxes: {
@@ -128,7 +128,7 @@
         condHead: boxStyle({ x: 886, y: 1428, w: 332, h: 82, radius: 22, fill: COLORS.navy, padT: 8, padR: 12, padB: 8, padL: 12, auto: false }),
         benHead: boxStyle({ x: 232, y: 1428, w: 332, h: 82, radius: 22, fill: COLORS.navy, padT: 8, padR: 12, padB: 8, padL: 12, auto: false }),
         email: boxStyle({ x: 690, y: 2334, w: 590, h: 78, radius: 0, fill: 'transparent', padT: 0, padR: 0, padB: 0, padL: 0, auto: false }),
-        qr: boxStyle({ x: 128, y: 2214, w: 246, h: 246, radius: 36, fill: 'transparent', padT: 10, padR: 10, padB: 10, padL: 10, auto: false })
+        qr: boxStyle({ x: 128, y: 2210, w: 247, h: 236, radius: 36, fill: 'transparent', padT: 14, padR: 14, padB: 14, padL: 14, auto: false })
       },
       sections: {
         conditions: sectionStyle(),
