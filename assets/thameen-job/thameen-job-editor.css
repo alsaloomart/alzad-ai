@@ -12,7 +12,7 @@
 #v-thameen-job .tj-tools,#v-thameen-job .tj-zoom{display:flex;align-items:center;gap:6px}
 #v-thameen-job .tj-warn{background:#F2F2F2;color:#383838;border-radius:12px;padding:8px 12px;margin:0 0 8px;font-size:14px}
 #v-thameen-job .tj-vp{overflow:auto;flex:1;min-height:0;background:#F4F4F4;border-radius:12px;display:flex;justify-content:center;align-items:flex-start;touch-action:pan-x pan-y}
-#v-thameen-job .tj-cv{display:block;width:auto;height:auto;background:#fff}
+#v-thameen-job .tj-cv,#tjCv{display:block;width:auto;height:auto;background:#fff;touch-action:none}
 #v-thameen-job .tj-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
 #v-thameen-job .tj-tab{min-height:44px;border:1px solid var(--tj-line);border-radius:12px;background:#fff;color:#951A41;font:inherit;font-size:13px;line-height:1.25;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #v-thameen-job .tj-tab[aria-selected="true"]{background:#951A41;color:#fff;border-color:#951A41}
@@ -24,6 +24,7 @@
 #v-thameen-job .tj-field{display:grid;gap:6px;margin:0 0 14px}
 #v-thameen-job .tj-field > span,#v-thameen-job .tj-lab,#v-thameen-job .cpl{font-size:14px;font-weight:700;color:#333;display:flex;align-items:center;gap:6px}
 #v-thameen-job input[type="text"],#v-thameen-job input[type="url"],#v-thameen-job input[type="email"],#v-thameen-job select,#v-thameen-job textarea{width:100%;box-sizing:border-box;border:1px solid var(--tj-line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;color:#444;background:#fff}
+#v-thameen-job #tjJob{resize:none;overflow:hidden;min-height:44px;field-sizing:content}
 #v-thameen-job .tj-err{color:#951A41;font-size:13px;margin:0 0 10px}
 #v-thameen-job .tj-row{display:flex;align-items:center;gap:8px;min-height:52px;background:#F7F7F7;border-radius:12px;padding:4px 6px;margin:0 0 8px;position:relative}
 #v-thameen-job .tj-row.is-off{opacity:.55}
@@ -42,9 +43,9 @@ body.tj-job-open #zchatFab{display:none!important}
 #v-thameen-job .tj-step input{width:72px;text-align:center;font-weight:700;color:#951A41}
 #v-thameen-job .tj-menu{position:relative}
 #v-thameen-job .tj-pop{position:absolute;inset-inline-end:0;bottom:46px;top:auto;z-index:5;background:#fff;border:1px solid var(--tj-line);border-radius:12px;min-width:160px;padding:6px;display:grid;gap:4px}
-.tj-pop-float{position:fixed;z-index:40;background:#fff;border:1px solid #E5E5E5;border-radius:12px;min-width:160px;padding:6px;display:grid;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.tj-pop-float{position:fixed;z-index:40;background:#fff;border:1px solid #E5E5E5;border-radius:12px;min-width:160px;padding:6px;display:grid;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.12);direction:rtl;font-family:var(--zad-font)}
 .tj-pop-float button{min-height:44px;border:0;background:#F2F2F2;border-radius:10px;font:inherit;cursor:pointer;color:#383838;display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;padding:0 10px}
-.tj-pop-float button svg{width:18px;height:18px}
+.tj-pop-float button svg{width:18px;height:18px;color:#951A41}
 #v-thameen-job .tj-pop button{min-height:44px;border:0;background:#F2F2F2;border-radius:10px;font:inherit;cursor:pointer;color:#383838;justify-content:flex-start;padding:0 10px}
 #v-thameen-job .tj-seg{display:flex;gap:6px;flex-wrap:wrap}
 #v-thameen-job .tj-seg button{min-height:44px;border:1px solid var(--tj-line);border-radius:12px;background:#F2F2F2;padding:0 12px;font:inherit;cursor:pointer;color:#383838}
@@ -58,22 +59,29 @@ body.tj-job-open #zchatFab{display:none!important}
   #v-thameen-job .tj-wrap{grid-template-columns:minmax(0,1fr) 360px}
 }
 @media (max-width:900px){
-  #v-thameen-job{height:calc(100dvh - var(--hdr-h,64px) - 34px);display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
-  #v-thameen-job h2{margin:0 0 4px;font-size:20px}
+  #v-thameen-job{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;min-height:0}
+  #v-thameen-job h2{margin:0 0 4px;font-size:20px;flex:none}
+  #tjRoot{flex:1;min-height:0;display:flex;flex-direction:column}
   #v-thameen-job .tj-app,#v-thameen-job .tj-wrap{width:100%;max-width:100%;min-width:0;flex:1;min-height:0}
   #v-thameen-job .tj-app{display:flex;flex-direction:column}
   #v-thameen-job .tj-wrap{display:flex;flex-direction:column;align-items:stretch;gap:8px}
-  #v-thameen-job .tj-stage{position:relative;top:auto;z-index:3;height:36dvh;max-height:36dvh;width:100%;max-width:100%;flex:none}
-  #v-thameen-job .tj-vp{max-height:none;overflow:auto;width:100%;flex:1}
-  #v-thameen-job .tj-panel{width:100%;max-width:100%;min-width:0;height:auto;max-height:none;position:relative;top:auto;padding:8px;overflow:visible;flex:1;min-height:0}
+  #v-thameen-job .tj-stage{position:relative;top:auto;z-index:3;height:44%;max-height:46%;width:100%;max-width:100%;flex:0 0 44%;min-height:0}
+  body.tj-job-open main{padding-bottom:0}
+  #v-thameen-job .tj-vp{max-height:none;overflow:auto;width:100%;flex:1;min-height:0;align-items:center}
+  #v-thameen-job .tj-panel{width:100%;max-width:100%;min-width:0;height:auto;max-height:none;position:relative;top:auto;padding:8px;overflow:hidden;flex:1;min-height:0;display:flex;flex-direction:column}
   #v-thameen-job .tj-body{padding-bottom:8px;max-width:100%;overflow:auto;flex:1;min-height:0}
   #v-thameen-job .tj-tabs{display:flex;overflow-x:auto;max-width:100%;gap:6px;padding-bottom:4px;scroll-snap-type:x proximity;scroll-padding-inline:8px;position:relative;top:auto;z-index:3;background:#fff;flex:none}
   #v-thameen-job .lead{display:none}
-  #v-thameen-job .tj-tab{min-width:34vw;flex:0 0 auto;scroll-snap-align:start;font-size:12px;padding:4px}
-  #v-thameen-job .tj-foot{position:relative;bottom:auto;padding-bottom:4px;z-index:4;flex:none}
+  #v-thameen-job .tj-tab{flex:0 0 auto;scroll-snap-align:start;font-size:12px;padding:4px}
+  #v-thameen-job .tj-foot{position:relative;bottom:auto;padding-bottom:4px;z-index:4;flex:none;margin-top:auto}
+}
+@media (min-width:641px) and (max-width:900px){
+  #v-thameen-job .tj-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+  #v-thameen-job .tj-tab{min-width:0;width:auto;flex:none}
 }
 @media (max-width:640px){
-  #v-thameen-job .tj-stage{position:sticky;top:var(--hdr-h,64px)}
+  #v-thameen-job .tj-stage{position:relative;top:auto}
+  #v-thameen-job .tj-tab{min-width:96px;width:96px}
   #v-thameen-job .tj-foot .tj-more{display:inline-flex}
   #v-thameen-job .tj-foot .tj-desk{display:none}
 }

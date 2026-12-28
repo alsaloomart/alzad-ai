@@ -4,15 +4,19 @@
   const C = root.ZadThameenJobCore;
   if (!C) return;
 
-  function roundRect(ctx, x, y, w, h, r) {
+  function roundRectPath(ctx, x, y, w, h, r) {
     const rr = Math.max(0, Math.min(r, w / 2, h / 2));
-    ctx.beginPath();
     ctx.moveTo(x + rr, y);
     ctx.arcTo(x + w, y, x + w, y + h, rr);
     ctx.arcTo(x + w, y + h, x, y + h, rr);
     ctx.arcTo(x, y + h, x, y, rr);
     ctx.arcTo(x, y, x + w, y, rr);
     ctx.closePath();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    roundRectPath(ctx, x, y, w, h, r);
   }
 
   function fillFor(ctx, fill, grad, x, y, w, h) {
@@ -215,7 +219,7 @@
     return { lines, leading, block, rowH, maxW, textLeft, textRight, st: Object.assign({}, st, { linePx: leading }) };
   }
 
-  function itemBand(ctx, state, key, boxes) {
+  function itemBand(ctx, state, key, boxes, opts) {
     const items = C.visibleItems(state[key]);
     const box = boxes[key];
     const section = state.sections[key];
@@ -223,7 +227,8 @@
     const bottom = box.y + box.h - box.padB;
     const rows = items.map((it) => measureItem(ctx, it, box, section));
     const rowsH = rows.reduce((sum, row) => sum + row.rowH, 0);
-    const gap = C.fitGap(section.itemGap, rowsH, rows.length, Math.max(0, bottom - top));
+    const requested = section.itemGap;
+    const gap = (opts && opts.fullGap) ? requested : C.fitGap(requested, rowsH, rows.length, Math.max(0, bottom - top));
     let y = top;
     const placed = rows.map((row, i) => {
       const slot = { row, y, h: row.rowH };
@@ -242,7 +247,7 @@
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, C.W, C.H);
-    roundRect(ctx, box.x, box.y, box.w, box.h, box.radius);
+    roundRectPath(ctx, box.x, box.y, box.w, box.h, box.radius);
     ctx.clip('evenodd');
     ctx.shadowColor = 'rgba(30, 40, 70, 0.28)';
     ctx.shadowBlur = 28;
@@ -275,8 +280,6 @@
 
     const band = itemBand(ctx, state, key, boxes);
     ctx.save();
-    roundRect(ctx, box.x, box.y, box.w, box.h, box.radius);
-    ctx.clip();
     band.placed.forEach((slot, i) => {
       const it = band.items[i];
       const dx = it.dx || 0;
@@ -299,7 +302,7 @@
       if (!(key === 'conditions' ? state.showConditions : state.showBenefits)) return;
       const box = boxes[key];
       if (!box.auto) return;
-      const band = itemBand(ctx, state, key, boxes);
+      const band = itemBand(ctx, state, key, boxes, { fullGap: true });
       const last = band.placed[band.placed.length - 1];
       const contentBottom = last ? last.y + last.h : band.top;
       const need = Math.ceil(contentBottom - box.y + box.padB);
@@ -326,8 +329,6 @@
       const band = itemBand(ctx, state, key, boxes);
       if (band.overflow) notes.push(label);
     });
-    if (state.showJob && String(state.jobTitle || '').split('\n').some((line) => line.length > 22)) notes.push('المسمى الوظيفي');
-    if (state.showEmail && String(state.email || '').length > 28) notes.push('البريد الإلكتروني');
     return notes;
   }
 

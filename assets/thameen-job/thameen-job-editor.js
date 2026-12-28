@@ -254,14 +254,20 @@
   function fitShell() {
     const panel = $('#tjPanel');
     const stage = document.querySelector('.tj-stage');
+    const view = document.getElementById('v-thameen-job');
     if (!panel || !stage) return;
     if (window.innerWidth <= 900) {
       panel.style.height = '';
       panel.style.maxHeight = '';
       stage.style.height = '';
       stage.style.maxHeight = '';
+      if (view) {
+        const top = Math.max(0, view.getBoundingClientRect().top);
+        view.style.height = Math.max(320, Math.round(window.innerHeight - top)) + 'px';
+      }
       return;
     }
+    if (view) view.style.height = '';
     const rawTop = Math.min(panel.getBoundingClientRect().top, stage.getBoundingClientRect().top);
     const top = Math.max(72, rawTop);
     const h = Math.max(280, Math.min(window.innerHeight - 16, Math.round(window.innerHeight - top - 12)));
@@ -277,17 +283,11 @@
     const vp = cv.parentElement;
     const stage = vp.closest('.tj-stage') || vp;
     const phone = window.innerWidth <= 900;
+    vp.style.height = '';
     const availW = Math.max(120, (vp.clientWidth || stage.clientWidth) - 8);
-    let availH;
-    if (phone) {
-      availH = Math.max(150, Math.round(window.innerHeight * 0.36) - 48);
-    } else {
-      const top = stage.getBoundingClientRect().top;
-      const chrome = Math.max(0, stage.offsetHeight - vp.offsetHeight);
-      availH = Math.max(220, window.innerHeight - top - chrome - 18);
-    }
+    const availH = Math.max(120, (vp.clientHeight || stage.clientHeight) - 8);
     const scale = Math.min(availW / C.W, availH / C.H);
-    fitZoom = Math.max(10, Math.floor(scale * 100));
+    fitZoom = Math.max(4, Math.floor(scale * 100));
     if (!userZoom) zoom = fitZoom;
     const shownW = Math.round(C.W * (zoom / 100));
     const shownH = Math.round(C.H * (zoom / 100));
@@ -295,8 +295,12 @@
     cv.style.height = shownH + 'px';
     cv.style.maxWidth = 'none';
     cv.style.maxHeight = 'none';
-    if (!phone) vp.style.height = Math.min(availH, shownH + 8) + 'px';
-    else vp.style.height = Math.min(availH, shownH + 8) + 'px';
+    if (!userZoom && (cv.getBoundingClientRect().height > vp.clientHeight + 1 || cv.getBoundingClientRect().width > vp.clientWidth + 1)) {
+      const fit = Math.min((vp.clientWidth - 8) / C.W, (vp.clientHeight - 8) / C.H);
+      zoom = Math.max(4, Math.floor(fit * 100));
+      cv.style.width = Math.round(C.W * (zoom / 100)) + 'px';
+      cv.style.height = Math.round(C.H * (zoom / 100)) + 'px';
+    }
     if (phone) document.documentElement.style.setProperty('--tj-stage-bottom', Math.round(stage.getBoundingClientRect().bottom) + 'px');
     const zv = $('#tjZv');
     if (zv) zv.textContent = String(zoom);
@@ -471,7 +475,7 @@
   function boxPanel() {
     const hit = C.findItem(state, state.selected);
     const stored = activeBox();
-    const box = stored.auto ? shownBox() : stored;
+    const box = shownBox() || stored;
     const canAuto = !hit;
     return '<div class="tj-field"><span>' + I(IC.box) + 'العنصر المحدد</span><select id="tjSel">' + elementOptions() + '</select></div>' +
       '<button type="button" class="btn" id="tjResetEl">' + I(IC.reset) + '<span>إعادة ضبط العنصر</span></button>' +
@@ -486,7 +490,7 @@
 
   function bodyHtml() {
     if (tab === 'content') {
-      return '<label class="tj-field"><span>' + I(IC.content) + 'المسمى الوظيفي</span><textarea id="tjJob" rows="2">' + esc(state.jobTitle) + '</textarea></label>' +
+      return '<label class="tj-field"><span>' + I(IC.content) + 'المسمى الوظيفي</span><textarea id="tjJob" rows="1">' + esc(state.jobTitle) + '</textarea></label>' +
         toggle('إظهار المسمى الوظيفي', state.showJob, 'id="tjShowJob"', IC.job) +
         '<button type="button" class="btn" id="tjRestore">' + I(IC.reset) + '<span>استعادة الإعدادات الافتراضية</span></button>';
     }
@@ -535,7 +539,10 @@
     const reset = $('#tjResetEl');
     if (reset) reset.onclick = () => { snapshot(); C.resetElement(state, state.selected); renderPanel(); paint(); queueSave(); };
     const job = $('#tjJob');
-    if (job) job.oninput = () => { beginType('job'); state.jobTitle = job.value; paint(); queueSave(); };
+    if (job) {
+      growJob(job);
+      job.oninput = () => { beginType('job'); state.jobTitle = job.value; growJob(job); paint(); queueSave(); };
+    }
     const sj = $('#tjShowJob');
     if (sj) sj.onchange = () => { snapshot(); state.showJob = sj.checked; paint(); queueSave(); };
     const restore = $('#tjRestore');
@@ -547,10 +554,13 @@
     body.querySelectorAll('[data-more]').forEach((el) => {
       el.onclick = (ev) => {
         ev.stopPropagation();
-        const pop = openPop(el, '<button type="button" data-fmt">' + I(IC.format) + '<span>تنسيق</span></button><button type="button" data-dup">' + I(IC.dup) + '<span>تكرار</span></button><button type="button" data-del">' + I(IC.trash) + '<span>حذف</span></button>');
-        pop.querySelector('[data-fmt]').onclick = () => { closePops(); state.selected = el.dataset.more; tab = 'type'; renderPanel(); paint(); };
-        pop.querySelector('[data-dup]').onclick = () => { closePops(); snapshot(); C.duplicateItem(state, el.dataset.more); renderPanel(); paint(); queueSave(); };
-        pop.querySelector('[data-del]').onclick = () => { closePops(); snapshot(); C.removeItem(state, el.dataset.more); renderPanel(); paint(); queueSave(); };
+        const pop = openPop(el, '<button type="button" data-fmt="1">' + I(IC.format) + '<span>تنسيق</span></button><button type="button" data-dup="1">' + I(IC.dup) + '<span>تكرار</span></button><button type="button" data-del="1">' + I(IC.trash) + '<span>حذف</span></button>');
+        const fmt = pop.querySelector('[data-fmt]');
+        const dup = pop.querySelector('[data-dup]');
+        const del = pop.querySelector('[data-del]');
+        if (fmt) fmt.onclick = () => { closePops(); state.selected = el.dataset.more; tab = 'type'; renderPanel(); paint(); };
+        if (dup) dup.onclick = () => { closePops(); snapshot(); C.duplicateItem(state, el.dataset.more); renderPanel(); paint(); queueSave(); };
+        if (del) del.onclick = () => { closePops(); snapshot(); C.removeItem(state, el.dataset.more); renderPanel(); paint(); queueSave(); };
       };
     });
     bindDrag(body);
@@ -659,10 +669,10 @@
       if (label === 'المسافة بين البنود' && sectionKey) Object.assign(map[inp.id], { min: 4, max: 160, set: (n) => { state.sections[sectionKey].itemGap = n; } });
       if (label === 'المسافة بين النقطة والنص' && sectionKey) Object.assign(map[inp.id], { min: 4, max: 40, set: (n) => { state.sections[sectionKey].bullets.gap = n; } });
       if (label === 'حجم النقاط' && sectionKey) Object.assign(map[inp.id], { min: 8, max: 40, set: (n) => { state.sections[sectionKey].bullets.size = n; } });
-      if (label === 'الموضع أفقيًا') Object.assign(map[inp.id], { min: 0, max: 1440, set: (n) => { const target = editableBox(box); moveBox(target, n - ((target.marL || 0) - (target.marR || 0)), target.y); } });
-      if (label === 'الموضع عموديًا') Object.assign(map[inp.id], { min: 0, max: 2560, set: (n) => { const target = editableBox(box); moveBox(target, target.x, n - ((target.marT || 0) - (target.marB || 0))); } });
-      if (label === 'العرض') Object.assign(map[inp.id], { min: 40, max: 1440, set: (n) => { const target = editableBox(box); resizeBox(target, n, target.h, 'w'); } });
-      if (label === 'الارتفاع') Object.assign(map[inp.id], { min: 40, max: 1600, set: (n) => { const target = editableBox(box); resizeBox(target, target.w, n, 'h'); } });
+      if (label === 'الموضع أفقيًا') Object.assign(map[inp.id], { min: 0, max: 1440, set: (n) => { const target = activeBox(); moveBox(target, n - ((target.marL || 0) - (target.marR || 0)), target.y); } });
+      if (label === 'الموضع عموديًا') Object.assign(map[inp.id], { min: 0, max: 2560, set: (n) => { const target = activeBox(); moveBox(target, target.x, n - ((target.marT || 0) - (target.marB || 0))); } });
+      if (label === 'العرض') Object.assign(map[inp.id], { min: 40, max: 1440, set: (n) => { const target = editableBox(box); const laid = shownBox() || target; resizeBox(target, n, laid.h, 'w'); } });
+      if (label === 'الارتفاع') Object.assign(map[inp.id], { min: 40, max: 1600, set: (n) => { const target = editableBox(box); const laid = shownBox() || target; resizeBox(target, laid.w, n, 'h'); } });
     });
     bindSteps(body, map);
 
@@ -718,6 +728,12 @@
     box.x = Math.round(laid.x - ((box.marL || 0) - (box.marR || 0)));
     box.y = Math.round(laid.y - ((box.marT || 0) - (box.marB || 0)));
     return box;
+  }
+
+  function growJob(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.max(44, el.scrollHeight) + 'px';
   }
 
   function editableBox(box) {
@@ -820,6 +836,7 @@
     bindBody();
     if (window.ZadBtnIcons) ZadBtnIcons.decorate($('#tjBody'));
     if ($('#tjBody')) $('#tjBody').scrollTop = panelScroll;
+    growJob($('#tjJob'));
     drawQrThumb();
   }
 
@@ -854,10 +871,7 @@
       snapped = false;
       canvasDirty = false;
       if (corner && current) {
-        adoptLaidOut(state.selected);
-        current.auto = false;
-        mode = 'resize'; start = p; orig = { x: current.x, y: current.y, w: current.w, h: current.h, id: state.selected };
-        cv.style.touchAction = 'none';
+        mode = 'resize'; start = p; orig = { x: current.x, y: current.y, w: current.w, h: current.h, id: state.selected, auto: !!current.auto };
         cv.setPointerCapture(ev.pointerId);
         ev.preventDefault();
         return;
@@ -867,10 +881,8 @@
       state.selected = id;
       const item = C.findItem(state, id);
       const box = state.boxes[id] || (item && state.boxes[item.key]);
-      if (!item && box && box.auto) { adoptLaidOut(id); box.auto = false; }
       mode = item ? 'item' : 'move'; start = p;
-      orig = item ? { dx: item.item.dx || 0, dy: item.item.dy || 0, id: item.item.id } : (box ? { x: box.x, y: box.y, w: box.w, h: box.h, id, hx: box.x, hy: box.y } : null);
-      cv.style.touchAction = 'none';
+      orig = item ? { dx: item.item.dx || 0, dy: item.item.dy || 0, id: item.item.id } : (box ? { x: box.x, y: box.y, w: box.w, h: box.h, id, hx: box.x, hy: box.y, auto: !!box.auto } : null);
       if (orig && (orig.id === 'conditions' || orig.id === 'benefits')) {
         const head = state.boxes[orig.id === 'conditions' ? 'condHead' : 'benHead'];
         orig.hx = head.x; orig.hy = head.y;
@@ -883,10 +895,18 @@
     const move = (ev) => {
       if (!mode || !orig) return;
       const p = canvasPoint(ev);
-      if (Math.hypot(p.x - start.x, p.y - start.y) < 2) return;
+      if (Math.hypot(p.x - start.x, p.y - start.y) < 3) return;
       if (!snapped) { snapshot(); snapped = true; }
       moved = true;
       canvasDirty = true;
+      if (mode === 'resize' && orig.auto) {
+        const adopted = adoptLaidOut(orig.id);
+        if (adopted) {
+          adopted.auto = false;
+          orig.x = adopted.x; orig.y = adopted.y; orig.w = adopted.w; orig.h = adopted.h;
+          orig.auto = false;
+        }
+      }
       if (mode === 'item') {
         const item = C.findItem(state, orig.id);
         if (!item) return;
@@ -927,8 +947,10 @@
         }
       }
       C.clampStateBoxes(state);
-      if (orig.id === 'conditions' || orig.id === 'benefits') {
+      if (mode === 'resize' && (orig.id === 'conditions' || orig.id === 'benefits')) {
         box.auto = false;
+      }
+      if (orig.id === 'conditions' || orig.id === 'benefits') {
         state.gaps.boxes = Math.max(8, Math.round(state.boxes.conditions.x - (state.boxes.benefits.x + state.boxes.benefits.w)));
       }
       paint();
@@ -940,12 +962,12 @@
       }
       mode = null;
       canvasDirty = false;
-      cv.style.touchAction = '';
     };
     cv.addEventListener('pointerdown', down);
     cv.addEventListener('pointermove', move);
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', up);
+    cv.addEventListener('touchmove', (ev) => { if (mode) ev.preventDefault(); }, { passive: false });
   }
 
   function loadPdf() {
@@ -1006,14 +1028,22 @@
     closePops();
     const pop = document.createElement('div');
     pop.className = 'tj-pop tj-pop-float';
+    pop.setAttribute('dir', 'rtl');
     pop.innerHTML = html;
     document.body.appendChild(pop);
     const r = anchor.getBoundingClientRect();
     const pw = pop.offsetWidth;
     const ph = pop.offsetHeight;
-    let left = Math.min(window.innerWidth - pw - 8, Math.max(8, r.right - pw));
-    let top = r.top - ph - 8;
-    if (top < 8) top = Math.min(window.innerHeight - ph - 8, r.bottom + 8);
+    const panel = document.getElementById('tjPanel');
+    const bounds = panel ? panel.getBoundingClientRect() : { left: 8, right: window.innerWidth - 8, top: 8, bottom: window.innerHeight - 8 };
+    const minL = Math.max(8, bounds.left + 8);
+    const maxL = Math.min(window.innerWidth - pw - 8, bounds.right - pw - 8);
+    let left = Math.min(maxL, Math.max(minL, r.right - pw));
+    const roomBelow = bounds.bottom - r.bottom - 8;
+    let top = roomBelow >= ph ? r.bottom + 8 : r.top - ph - 8;
+    const minT = Math.max(8, bounds.top + 8);
+    const maxT = Math.min(window.innerHeight - ph - 8, bounds.bottom - ph - 8);
+    top = Math.min(maxT, Math.max(minT, top));
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
     return pop;
@@ -1037,7 +1067,7 @@
     cv = $('#tjCv'); ctx = cv.getContext('2d');
     $('#tjUndo').onclick = () => { endType(); state = C.normalizeFonts(hist.undo(state)); refreshQr().then(() => { renderPanel(); paint(); queueSave(); }); };
     $('#tjRedo').onclick = () => { endType(); state = C.normalizeFonts(hist.redo(state)); refreshQr().then(() => { renderPanel(); paint(); queueSave(); }); };
-    $('#tjZm').onclick = () => { userZoom = true; zoom = Math.max(10, zoom - 10); paint(); };
+    $('#tjZm').onclick = () => { userZoom = true; zoom = Math.max(4, zoom - 10); paint(); };
     $('#tjZp').onclick = () => { userZoom = true; zoom = Math.min(180, zoom + 10); paint(); };
     $('#tjSave').onclick = async () => { clearTimeout(saveTimer); const ok = await saveDraft(true); const span = $('#tjSave span'); if (span) { span.textContent = ok ? 'حُفظت المسودة' : 'تعذّر الحفظ'; setTimeout(() => { if (span) span.textContent = 'حفظ المسودة'; }, 1400); } };
     const copyPrompt = async (btn) => {

@@ -326,7 +326,8 @@
     if (!gaps) return gap;
     if (rowsH + gap * gaps <= room) return gap;
     const fitted = Math.floor((room - rowsH) / gaps);
-    return Math.max(0, Math.min(gap, fitted));
+    const floor = Math.min(Math.max(0, gap), 8);
+    return Math.max(floor, Math.min(gap, fitted));
   }
 
   function sectionNeed(state, key, box) {
@@ -411,8 +412,6 @@
       const used = rowsH + gap * Math.max(0, items.length - 1);
       if (used > room + 2 || box.y + box.h > FOOTER_TOP - 8) notes.push(label);
     });
-    if (state.showJob && String(state.jobTitle || '').length > 22) notes.push('المسمى الوظيفي');
-    if (state.showEmail && String(state.email || '').length > 28) notes.push('البريد الإلكتروني');
     return [...new Set(notes)];
   }
 

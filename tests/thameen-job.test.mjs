@@ -109,8 +109,9 @@ test('تنبيه التجاوز لا يحذف النص، والبرومبت يت
   const s = C.defaultState();
   s.conditions[1].hidden = true;
   s.jobTitle = 'مدير معرض ثمين للعمليات الميدانية الطويلة';
-  const notes = C.overflow(s);
-  assert.ok(notes.includes('المسمى الوظيفي'));
+  assert.equal(C.fitGap(4, 100, 3, 10), 4);
+  assert.ok(C.fitGap(53, 400, 4, 200) >= 8);
+  assert.ok(C.fitGap(53, 400, 4, 200) <= 53);
   for (let i = 0; i < 16; i++) C.addItem(s, 'conditions', 'شرط إضافي طويل يحتاج إلى سطرين عند العرض داخل الصندوق رقم ' + (i + 1));
   const grown = C.layoutBoxes(s);
   assert.ok(grown.conditions.y + grown.conditions.h <= C.FOOTER_TOP - 8);
@@ -154,6 +155,13 @@ test('تنبيه التجاوز لا يحذف النص، والبرومبت يت
   assert.equal(isThameenJobAsset('thameen-job/foo/../base.png'), true);
   assert.equal(isThameenJobAsset('monthly/base.png'), false);
   assert.match(editor, /pointerdown/);
+  assert.match(css, /#tjCv\{[^}]*touch-action:none/);
+  assert.match(css, /#tjRoot\{flex:1;min-height:0;display:flex;flex-direction:column\}/);
+  assert.match(css, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.tj-tab\{min-width:96px;width:96px\}/);
+  assert.match(editor, /rows="1"/);
+  assert.match(css, /#tjJob\{resize:none/);
+  assert.match(editor, /setAttribute\('dir', 'rtl'\)/);
   assert.doesNotMatch(editor, /window\.addEventListener\('mouseup'/);
   assert.match(editor, /queueSave/);
   assert.doesNotMatch(css, /tj-drawer/);
@@ -166,7 +174,7 @@ test('تنبيه التجاوز لا يحذف النص، والبرومبت يت
     fillStyle: '#000',
     measureText(text) { return { width: String(text || '').length * 16 }; },
     save() {}, restore() {}, beginPath() {}, closePath() {}, clip() {}, fill() {}, stroke() {},
-    fillRect() {}, drawImage() {}, clearRect() {}, arc() {}, moveTo() {}, lineTo() {}, arcTo() {},
+    fillRect() {}, drawImage() {}, clearRect() {}, arc() {}, moveTo() {}, lineTo() {}, arcTo() {}, rect() {},
     fillText() {}
   };
   const state = C.defaultState();
@@ -175,6 +183,13 @@ test('تنبيه التجاوز لا يحذف النص، والبرومبت يت
   assert.ok(hit === 'conditions' || C.findItem(state, hit));
   const hitB = R.hitTest(state, boxes.benefits.x + 40, boxes.benefits.y + 80, canvas);
   assert.ok(hitB === 'benefits' || C.findItem(state, hitB));
+  const grownState = C.defaultState();
+  const before = R.laidOut(grownState, canvas).conditions.h;
+  C.addItem(grownState, 'conditions', 'شرط إضافي أول');
+  C.addItem(grownState, 'conditions', 'شرط إضافي ثان');
+  const after = R.laidOut(grownState, canvas).conditions.h;
+  assert.ok(after > before, 'الصندوق التلقائي يكبر مع بندين إضافيين');
+  assert.equal(grownState.boxes.conditions.auto, true);
 });
 
 test('الصلاحيات: الموارد البشرية وثمين والمدير مسموحون، وغيرهم والإعلام والزائر ممنوعون', async () => {
