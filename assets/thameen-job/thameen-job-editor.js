@@ -210,8 +210,19 @@
       link.onload = () => resolve();
       link.onerror = () => resolve();
       document.head.appendChild(link);
-    }).then(() => ensureFont(C.FONT));
+    }).then(() => loadUsedFonts());
     return fontsReady;
+  }
+
+  function usedFonts() {
+    const ids = new Set([C.FONT]);
+    Object.keys(state.styles || {}).forEach((key) => ids.add(C.canonFont(state.styles[key].font)));
+    ['conditions', 'benefits'].forEach((key) => (state[key] || []).forEach((it) => ids.add(C.canonFont(it.style && it.style.font))));
+    return [...ids];
+  }
+
+  function loadUsedFonts() {
+    return Promise.all(usedFonts().map((id) => ensureFont(id)));
   }
 
   function loadImage(src) {
@@ -251,8 +262,9 @@
       stage.style.maxHeight = '';
       return;
     }
-    const top = Math.min(panel.getBoundingClientRect().top, stage.getBoundingClientRect().top);
-    const h = Math.max(360, Math.round(window.innerHeight - top - 12));
+    const rawTop = Math.min(panel.getBoundingClientRect().top, stage.getBoundingClientRect().top);
+    const top = Math.max(72, rawTop);
+    const h = Math.max(280, Math.min(window.innerHeight - 16, Math.round(window.innerHeight - top - 12)));
     panel.style.height = h + 'px';
     panel.style.maxHeight = h + 'px';
     stage.style.height = h + 'px';
@@ -268,7 +280,7 @@
     const availW = Math.max(120, (vp.clientWidth || stage.clientWidth) - 8);
     let availH;
     if (phone) {
-      availH = Math.max(140, Math.min(window.innerHeight * 0.32, 280));
+      availH = Math.max(150, Math.round(window.innerHeight * 0.36) - 48);
     } else {
       const top = stage.getBoundingClientRect().top;
       const chrome = Math.max(0, stage.offsetHeight - vp.offsetHeight);
@@ -396,7 +408,7 @@
       step('شفافية النص', st.opacity, IC.vis) +
       step('تباعد الحروف', st.tracking, IC.space) +
       step('تباعد الأسطر', Math.round(st.leading * 100), IC.space) +
-      step('تباعد الفقرات والبنود', st.para, IC.space) +
+      (state.selected === 'condHead' || state.selected === 'benHead' || state.selected === 'email' ? '' : step('تباعد الفقرات والبنود', st.para, IC.space)) +
       '<div class="tj-field"><span>' + I(IC.right) + 'محاذاة النص</span>' + seg('tjAlign', [['right', 'يمين', IC.right], ['center', 'وسط', IC.center], ['left', 'يسار', IC.left]], st.align) + '</div>' +
       '<div class="tj-field"><span>' + I(IC.middle) + 'المحاذاة العمودية</span>' + seg('tjValign', [['top', 'أعلى', IC.top], ['middle', 'وسط', IC.middle], ['bottom', 'أسفل', IC.bottom]], st.valign) + '</div>' +
       '<div class="tj-field"><span>' + I(IC.rtl) + 'اتجاه الكتابة</span>' + seg('tjDir', [['rtl', 'يمين إلى يسار', IC.rtl], ['ltr', 'يسار إلى يمين', IC.ltr]], st.dir) + '</div>';
@@ -474,7 +486,7 @@
 
   function bodyHtml() {
     if (tab === 'content') {
-      return '<label class="tj-field"><span>' + I(IC.content) + 'المسمى الوظيفي</span><input id="tjJob" type="text" value="' + esc(state.jobTitle) + '"></label>' +
+      return '<label class="tj-field"><span>' + I(IC.content) + 'المسمى الوظيفي</span><textarea id="tjJob" rows="2">' + esc(state.jobTitle) + '</textarea></label>' +
         toggle('إظهار المسمى الوظيفي', state.showJob, 'id="tjShowJob"', IC.job) +
         '<button type="button" class="btn" id="tjRestore">' + I(IC.reset) + '<span>استعادة الإعدادات الافتراضية</span></button>';
     }
@@ -535,14 +547,10 @@
     body.querySelectorAll('[data-more]').forEach((el) => {
       el.onclick = (ev) => {
         ev.stopPropagation();
-        body.querySelectorAll('.tj-pop').forEach((p) => p.remove());
-        const pop = document.createElement('div');
-        pop.className = 'tj-pop';
-        pop.innerHTML = '<button type="button" data-fmt">' + I(IC.format) + '<span>تنسيق</span></button><button type="button" data-dup">' + I(IC.dup) + '<span>تكرار</span></button><button type="button" data-del">' + I(IC.trash) + '<span>حذف</span></button>';
-        el.parentElement.appendChild(pop);
-        pop.querySelector('[data-fmt]').onclick = () => { state.selected = el.dataset.more; tab = 'type'; renderPanel(); paint(); };
-        pop.querySelector('[data-dup]').onclick = () => { snapshot(); C.duplicateItem(state, el.dataset.more); renderPanel(); paint(); queueSave(); };
-        pop.querySelector('[data-del]').onclick = () => { snapshot(); C.removeItem(state, el.dataset.more); renderPanel(); paint(); queueSave(); };
+        const pop = openPop(el, '<button type="button" data-fmt">' + I(IC.format) + '<span>تنسيق</span></button><button type="button" data-dup">' + I(IC.dup) + '<span>تكرار</span></button><button type="button" data-del">' + I(IC.trash) + '<span>حذف</span></button>');
+        pop.querySelector('[data-fmt]').onclick = () => { closePops(); state.selected = el.dataset.more; tab = 'type'; renderPanel(); paint(); };
+        pop.querySelector('[data-dup]').onclick = () => { closePops(); snapshot(); C.duplicateItem(state, el.dataset.more); renderPanel(); paint(); queueSave(); };
+        pop.querySelector('[data-del]').onclick = () => { closePops(); snapshot(); C.removeItem(state, el.dataset.more); renderPanel(); paint(); queueSave(); };
       };
     });
     bindDrag(body);
@@ -610,7 +618,14 @@
     const shape = $('#tjShape');
     if (shape) shape.querySelectorAll('button').forEach((b) => { b.onclick = () => { const key = activeSection(); if (!key) return; snapshot(); state.sections[key].bullets.shape = b.dataset.a; renderPanel(); paint(); queueSave(); }; });
     const auto = $('#tjAuto');
-    if (auto) auto.querySelectorAll('button').forEach((b) => { b.onclick = () => { const box = state.boxes[state.selected] || activeBox(); snapshot(); box.auto = b.dataset.a === '1'; renderPanel(); paint(); queueSave(); }; });
+    if (auto) auto.querySelectorAll('button').forEach((b) => { b.onclick = () => {
+      const id = state.boxes[state.selected] ? state.selected : null;
+      if (!id) return;
+      snapshot();
+      if (b.dataset.a !== '1') adoptLaidOut(id);
+      state.boxes[id].auto = b.dataset.a === '1';
+      renderPanel(); paint(); queueSave();
+    }; });
 
     const st = C.styleTarget(state, state.selected);
     const hitItem = C.findItem(state, state.selected);
@@ -644,10 +659,10 @@
       if (label === 'المسافة بين البنود' && sectionKey) Object.assign(map[inp.id], { min: 4, max: 160, set: (n) => { state.sections[sectionKey].itemGap = n; } });
       if (label === 'المسافة بين النقطة والنص' && sectionKey) Object.assign(map[inp.id], { min: 4, max: 40, set: (n) => { state.sections[sectionKey].bullets.gap = n; } });
       if (label === 'حجم النقاط' && sectionKey) Object.assign(map[inp.id], { min: 8, max: 40, set: (n) => { state.sections[sectionKey].bullets.size = n; } });
-      if (label === 'الموضع أفقيًا') Object.assign(map[inp.id], { min: 0, max: 1440, set: (n) => { moveBox(box, n, box.y); } });
-      if (label === 'الموضع عموديًا') Object.assign(map[inp.id], { min: 0, max: 2560, set: (n) => { moveBox(box, box.x, n); } });
-      if (label === 'العرض') Object.assign(map[inp.id], { min: 40, max: 1440, set: (n) => { resizeBox(box, n, box.h, 'w'); } });
-      if (label === 'الارتفاع') Object.assign(map[inp.id], { min: 40, max: 1600, set: (n) => { resizeBox(box, box.w, n, 'h'); } });
+      if (label === 'الموضع أفقيًا') Object.assign(map[inp.id], { min: 0, max: 1440, set: (n) => { const target = editableBox(box); moveBox(target, n - ((target.marL || 0) - (target.marR || 0)), target.y); } });
+      if (label === 'الموضع عموديًا') Object.assign(map[inp.id], { min: 0, max: 2560, set: (n) => { const target = editableBox(box); moveBox(target, target.x, n - ((target.marT || 0) - (target.marB || 0))); } });
+      if (label === 'العرض') Object.assign(map[inp.id], { min: 40, max: 1440, set: (n) => { const target = editableBox(box); resizeBox(target, n, target.h, 'w'); } });
+      if (label === 'الارتفاع') Object.assign(map[inp.id], { min: 40, max: 1600, set: (n) => { const target = editableBox(box); resizeBox(target, target.w, n, 'h'); } });
     });
     bindSteps(body, map);
 
@@ -691,6 +706,27 @@
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       return c.toDataURL('image/png');
     });
+  }
+
+  function adoptLaidOut(id) {
+    const box = state.boxes[id];
+    if (!box || !ctx) return box;
+    const laid = R.laidOut(state, ctx)[id];
+    if (!laid) return box;
+    box.w = laid.w;
+    box.h = laid.h;
+    box.x = Math.round(laid.x - ((box.marL || 0) - (box.marR || 0)));
+    box.y = Math.round(laid.y - ((box.marT || 0) - (box.marB || 0)));
+    return box;
+  }
+
+  function editableBox(box) {
+    const id = Object.keys(state.boxes).find((key) => state.boxes[key] === box);
+    if (id && box.auto) {
+      adoptLaidOut(id);
+      box.auto = false;
+    }
+    return box;
   }
 
   function moveBox(box, x, y) {
@@ -774,11 +810,12 @@
     });
   }
 
-  function renderPanel() {
+  function renderPanel(resetScroll) {
     const body = $('#tjBody');
-    if (body) panelScroll = body.scrollTop;
+    if (resetScroll) panelScroll = 0;
+    else if (body) panelScroll = body.scrollTop;
     $('#tjTabs').innerHTML = C.TABS.map((t) => '<button type="button" class="tj-tab" role="tab" data-tab="' + t.id + '" aria-selected="' + (tab === t.id) + '">' + I(IC[t.id]) + '<span>' + t.label + '</span></button>').join('');
-    $('#tjTabs').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; panelScroll = 0; renderPanel(); const on = $('#tjTabs [aria-selected="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }; });
+    $('#tjTabs').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; renderPanel(true); const on = $('#tjTabs [aria-selected="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }; });
     $('#tjBody').innerHTML = bodyHtml();
     bindBody();
     if (window.ZadBtnIcons) ZadBtnIcons.decorate($('#tjBody'));
@@ -796,22 +833,31 @@
     const nearCorner = (box, p) => {
       const rect = cv.getBoundingClientRect();
       const scale = rect.width / C.W;
-      const hitR = 22 / Math.max(0.08, scale);
+      const hitR = Math.min(22 / Math.max(0.08, scale), Math.min(box.w, box.h) / 4);
       const pts = [['nw', box.x, box.y], ['ne', box.x + box.w, box.y], ['sw', box.x, box.y + box.h], ['se', box.x + box.w, box.y + box.h]];
-      const hit = pts.find(([, x, y]) => Math.hypot(p.x - x, p.y - y) < hitR);
-      return hit ? hit[0] : '';
+      let best = '';
+      let bestD = hitR;
+      pts.forEach(([name, x, y]) => {
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d <= bestD) { bestD = d; best = name; }
+      });
+      return best;
     };
     const down = (ev) => {
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       const p = canvasPoint(ev);
       const laid = R.laidOut(state, ctx);
       const current = state.boxes[state.selected];
-      corner = current ? nearCorner(laid[state.selected] || current, p) : '';
+      const laidBox = current ? (laid[state.selected] || current) : null;
+      corner = laidBox ? nearCorner(laidBox, p) : '';
       moved = false;
       snapped = false;
       canvasDirty = false;
       if (corner && current) {
+        adoptLaidOut(state.selected);
+        current.auto = false;
         mode = 'resize'; start = p; orig = { x: current.x, y: current.y, w: current.w, h: current.h, id: state.selected };
+        cv.style.touchAction = 'none';
         cv.setPointerCapture(ev.pointerId);
         ev.preventDefault();
         return;
@@ -821,8 +867,10 @@
       state.selected = id;
       const item = C.findItem(state, id);
       const box = state.boxes[id] || (item && state.boxes[item.key]);
+      if (!item && box && box.auto) { adoptLaidOut(id); box.auto = false; }
       mode = item ? 'item' : 'move'; start = p;
       orig = item ? { dx: item.item.dx || 0, dy: item.item.dy || 0, id: item.item.id } : (box ? { x: box.x, y: box.y, w: box.w, h: box.h, id, hx: box.x, hy: box.y } : null);
+      cv.style.touchAction = 'none';
       if (orig && (orig.id === 'conditions' || orig.id === 'benefits')) {
         const head = state.boxes[orig.id === 'conditions' ? 'condHead' : 'benHead'];
         orig.hx = head.x; orig.hy = head.y;
@@ -892,6 +940,7 @@
       }
       mode = null;
       canvasDirty = false;
+      cv.style.touchAction = '';
     };
     cv.addEventListener('pointerdown', down);
     cv.addEventListener('pointermove', move);
@@ -923,6 +972,7 @@
 
   async function exportFile(kind) {
     await ensureFonts();
+    await loadUsedFonts();
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     await refreshQr();
     const out = document.createElement('canvas');
@@ -978,7 +1028,7 @@
       '<p class="tj-warn" id="tjWarn" hidden></p>' +
       '<p class="tj-warn" id="tjDraftNote" hidden></p>' +
       '<div class="tj-vp"><canvas class="tj-cv" id="tjCv" width="1440" height="2560" aria-label="معاينة إعلان وظيفي"></canvas></div></div>' +
-      '<div class="tj-panel" id="tjPanel"><div class="tj-tabs" id="tjTabs" role="tablist"></div><button type="button" class="tj-drawer" id="tjDrawer">' + I(IC.box) + '<span>لوحة التحكم</span></button><div class="tj-body" id="tjBody"></div>' +
+      '<div class="tj-panel" id="tjPanel"><div class="tj-tabs" id="tjTabs" role="tablist"></div><div class="tj-body" id="tjBody"></div>' +
       '<div class="tj-foot"><button type="button" class="btn pri" id="tjExport">' + I(IC.export) + '<span>تصدير</span></button>' +
       '<button type="button" class="btn tj-desk" id="tjSave">' + I(IC.save) + '<span>حفظ المسودة</span></button>' +
       '<button type="button" class="btn tj-desk" id="tjCopy">' + I(IC.copy) + '<span>نسخ البرومبت</span></button>' +
@@ -1007,12 +1057,11 @@
       ev.stopPropagation();
       const pop = openPop($('#tjMore'), '<button type="button" id="tjSaveM">' + I(IC.save) + '<span>حفظ المسودة</span></button><button type="button" id="tjCopyM">' + I(IC.copy) + '<span>نسخ البرومبت</span></button>');
       pop.querySelector('#tjSaveM').onclick = () => { closePops(); $('#tjSave').click(); };
-      pop.querySelector('#tjCopyM').onclick = () => { const b = pop.querySelector('#tjCopyM'); copyPrompt(b); };
+      pop.querySelector('#tjCopyM').onclick = async () => { closePops(); await copyPrompt(null); note('تم نسخ البرومبت.'); };
     };
     document.addEventListener('pointerdown', (ev) => {
       if (!ev.target.closest('.tj-pop') && !ev.target.closest('#tjExport') && !ev.target.closest('#tjMore') && !ev.target.closest('[data-more]')) closePops();
     });
-    $('#tjDrawer').onclick = () => { $('#tjPanel').classList.toggle('is-collapsed'); fitPreview(); };
     bindCanvas();
     renderPanel();
     window.addEventListener('resize', () => { userZoom = false; paint(); });
@@ -1044,6 +1093,7 @@
     }
     await loadBase();
     await ensureFonts();
+    await loadUsedFonts();
     await refreshQr();
     userZoom = false;
     zoom = 100;

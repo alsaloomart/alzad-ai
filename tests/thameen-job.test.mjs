@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 vm.runInThisContext(readFileSync(new URL('../assets/thameen-job/thameen-job-core.js', import.meta.url), 'utf8'));
 vm.runInThisContext(readFileSync(new URL('../assets/thameen-job/qrcode-generator.js', import.meta.url), 'utf8'));
+vm.runInThisContext(readFileSync(new URL('../assets/thameen-job/thameen-job-render.js', import.meta.url), 'utf8'));
+const R = globalThis.ZadThameenJobRender;
 const C = globalThis.ZadThameenJobCore;
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const editor = readFileSync(new URL('../assets/thameen-job/thameen-job-editor.js', import.meta.url), 'utf8');
@@ -47,6 +49,10 @@ test('القالب مسجل لإدارة ثمين والتبويبات التس�
   assert.equal(d.styles.job.weight, 500);
   assert.equal(d.conditions[0].style.weight, 600);
   assert.equal(d.conditions[0].style.size, 31);
+  assert.equal(d.conditions[0].style.leading, 1.48);
+  assert.equal(d.sections.conditions.itemGap, 53);
+  assert.ok(C.fitGap(4, 100, 3, 40) <= 4);
+  assert.ok(C.fitGap(70, 400, 4, 200) <= 70);
   assert.equal(d.styles.condHead.size, 46);
   assert.equal(d.sections.conditions.bullets.size, 22);
   assert.equal(d.styles.email.weight, 400);
@@ -87,7 +93,7 @@ test('التنسيق مستقل لكل بند، والتطبيق على كل ب�
   assert.equal(b.style.weight, 500);
   assert.equal(c.style.weight, 600);
   s.sections.conditions.itemGap = 12;
-  assert.equal(s.sections.benefits.itemGap, 70);
+  assert.equal(s.sections.benefits.itemGap, 53);
   s.boxes.conditions.auto = false;
   s.boxes.conditions.h = 520;
   s.boxes.benefits.auto = true;
@@ -120,6 +126,10 @@ test('تنبيه التجاوز لا يحذف النص، والبرومبت يت
   assert.match(p, /لا تضف أي عناصر/);
   assert.match(p, /التصميم المرجعي/);
   assert.match(p, /المحاذاة العمودية/);
+  assert.match(p, /الخط Alexandria/);
+  assert.doesNotMatch(p, /TJ Alexandria/);
+  assert.match(p, /لون النقاط/);
+  assert.match(p, /المسمى الوظيفي: الموضع/);
   assert.match(p, /تباعد الشروط/);
   s.showEmail = false;
   s.showConditions = false;
@@ -146,7 +156,25 @@ test('تنبيه التجاوز لا يحذف النص، والبرومبت يت
   assert.match(editor, /pointerdown/);
   assert.doesNotMatch(editor, /window\.addEventListener\('mouseup'/);
   assert.match(editor, /queueSave/);
-  assert.match(css, /tj-drawer/);
+  assert.doesNotMatch(css, /tj-drawer/);
+  const canvas = {
+    font: '',
+    direction: 'rtl',
+    textAlign: 'right',
+    textBaseline: 'middle',
+    globalAlpha: 1,
+    fillStyle: '#000',
+    measureText(text) { return { width: String(text || '').length * 16 }; },
+    save() {}, restore() {}, beginPath() {}, closePath() {}, clip() {}, fill() {}, stroke() {},
+    fillRect() {}, drawImage() {}, clearRect() {}, arc() {}, moveTo() {}, lineTo() {}, arcTo() {},
+    fillText() {}
+  };
+  const state = C.defaultState();
+  const boxes = R.laidOut(state, canvas);
+  const hit = R.hitTest(state, boxes.conditions.x + 40, boxes.conditions.y + 80, canvas);
+  assert.ok(hit === 'conditions' || C.findItem(state, hit));
+  const hitB = R.hitTest(state, boxes.benefits.x + 40, boxes.benefits.y + 80, canvas);
+  assert.ok(hitB === 'benefits' || C.findItem(state, hitB));
 });
 
 test('الصلاحيات: الموارد البشرية وثمين والمدير مسموحون، وغيرهم والإعلام والزائر ممنوعون', async () => {

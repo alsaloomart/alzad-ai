@@ -82,7 +82,7 @@
     applyFont(ctx, st);
     if (st.colorGrad && root.ZadColorFX) ctx.fillStyle = root.ZadColorFX.gradient(ctx, x, y, w, h || st.size, st.colorGrad.ang || 0, (st.colorGrad.span == null ? 58 : st.colorGrad.span) / 100);
     const lines = wrapLines(ctx, value, Math.max(20, w));
-    const leading = (st.leading || 1.25) * (st.size || 36);
+    const leading = st.linePx || ((st.leading || 1.25) * (st.size || 36));
     const paras = Math.max(0, paragraphCount(value) - 1);
     const block = lines.length * leading + paras * (st.para || 0);
     let top = y;
@@ -209,9 +209,10 @@
     const textLeft = box.x + box.padL;
     const maxW = Math.max(20, textRight - textLeft);
     const lines = wrapLines(ctx, it.text, maxW);
-    const leading = C.wrapLeading(st, Math.max(1, lines.length));
+    const leading = (st.leading || 1.25) * (st.size || 32);
     const block = Math.max(leading, lines.length * leading);
-    return { lines, leading, block, rowH: Math.ceil(block + (st.para || 0)), maxW, textLeft, textRight, st };
+    const rowH = Math.ceil(Math.max(block, (section.bullets.size || 18) + 8) + 10 + (st.para || 0));
+    return { lines, leading, block, rowH, maxW, textLeft, textRight, st: Object.assign({}, st, { linePx: leading }) };
   }
 
   function itemBand(ctx, state, key, boxes) {
@@ -239,10 +240,14 @@
     const head = boxes[key === 'conditions' ? 'condHead' : 'benHead'];
     const headStyle = state.styles[key === 'conditions' ? 'condHead' : 'benHead'];
     ctx.save();
-    ctx.shadowColor = 'rgba(30, 40, 70, 0.22)';
-    ctx.shadowBlur = 26;
-    ctx.shadowOffsetY = 10;
-    ctx.fillStyle = 'rgba(255,255,255,0.58)';
+    ctx.beginPath();
+    ctx.rect(0, 0, C.W, C.H);
+    roundRect(ctx, box.x, box.y, box.w, box.h, box.radius);
+    ctx.clip('evenodd');
+    ctx.shadowColor = 'rgba(30, 40, 70, 0.28)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 12;
+    ctx.fillStyle = '#E7EBF0';
     roundRect(ctx, box.x, box.y, box.w, box.h, box.radius);
     ctx.fill();
     ctx.restore();
@@ -273,7 +278,6 @@
     roundRect(ctx, box.x, box.y, box.w, box.h, box.radius);
     ctx.clip();
     band.placed.forEach((slot, i) => {
-      if (slot.y + slot.h > box.y + box.h - box.padB + 1) return;
       const it = band.items[i];
       const dx = it.dx || 0;
       const dy = it.dy || 0;
@@ -281,19 +285,50 @@
       let textTop = slot.y + dy;
       if (st.valign === 'bottom') textTop = slot.y + dy + Math.max(0, slot.h - slot.row.block);
       else if (st.valign !== 'top') textTop = slot.y + dy + Math.max(0, (slot.h - slot.row.block) / 2);
-      const cy = textTop + slot.row.block / 2;
+      const cy = slot.y + dy + slot.h / 2;
       const bulletX = box.x + box.w - box.padR - (band.section.bullets.size / 2) + dx;
       drawBullet(ctx, bulletX, cy, band.section.bullets);
-      drawText(ctx, it.text, slot.row.textLeft + dx, textTop, slot.row.maxW, slot.row.block, Object.assign({}, st, { valign: 'top' }));
+      drawText(ctx, it.text, slot.row.textLeft + dx, textTop, slot.row.maxW, slot.row.block, Object.assign({}, st, { valign: 'top', linePx: slot.row.leading }));
     });
     ctx.restore();
     return band.overflow;
   }
 
+  function fitAutoSections(ctx, state, boxes) {
+    ['conditions', 'benefits'].forEach((key) => {
+      if (!(key === 'conditions' ? state.showConditions : state.showBenefits)) return;
+      const box = boxes[key];
+      if (!box.auto) return;
+      const band = itemBand(ctx, state, key, boxes);
+      const last = band.placed[band.placed.length - 1];
+      const contentBottom = last ? last.y + last.h : band.top;
+      const need = Math.ceil(contentBottom - box.y + box.padB);
+      const maxH = Math.max(120, C.FOOTER_TOP - 18 - box.y);
+      box.h = Math.min(maxH, Math.max(598, need));
+      C.clampBox(box);
+    });
+  }
+
   function laidOut(state, ctx) {
     const boxes = C.layoutBoxes(state);
-    if (ctx) fitAutoText(ctx, state, boxes);
+    if (ctx) {
+      fitAutoText(ctx, state, boxes);
+      fitAutoSections(ctx, state, boxes);
+    }
     return boxes;
+  }
+
+  function measuredOverflow(state, ctx) {
+    const boxes = laidOut(state, ctx);
+    const notes = [];
+    [['conditions', 'الشروط'], ['benefits', 'المميزات']].forEach(([key, label]) => {
+      if (!(key === 'conditions' ? state.showConditions : state.showBenefits)) return;
+      const band = itemBand(ctx, state, key, boxes);
+      if (band.overflow) notes.push(label);
+    });
+    if (state.showJob && String(state.jobTitle || '').split('\n').some((line) => line.length > 22)) notes.push('المسمى الوظيفي');
+    if (state.showEmail && String(state.email || '').length > 28) notes.push('البريد الإلكتروني');
+    return notes;
   }
 
   function hitTest(state, x, y, ctx) {
@@ -311,9 +346,10 @@
       const band = itemBand(ctx, state, key, boxes);
       for (let i = 0; i < band.placed.length; i++) {
         const slot = band.placed[i];
+        const sectionBox = boxes[key];
         const y0 = slot.y + (band.items[i].dy || 0);
-        const x0 = box.x + (band.items[i].dx || 0);
-        if (y >= y0 && y <= y0 + slot.h && x >= x0 && x <= x0 + box.w) return band.items[i].id;
+        const x0 = sectionBox.x + (band.items[i].dx || 0);
+        if (y >= y0 && y <= y0 + slot.h && x >= x0 && x <= x0 + sectionBox.w) return band.items[i].id;
       }
       return key;
     }
@@ -343,7 +379,7 @@
       ctx.fillStyle = '#F4F4F4';
       ctx.fillRect(0, 0, C.W, C.H);
     }
-    let overflow = C.overflow(state);
+    let overflow = measuredOverflow(state, ctx);
     if (state.showJob) {
       const b = boxes.job;
       ctx.save();
@@ -423,5 +459,5 @@
     }
   }
 
-  root.ZadThameenJobRender = { render, hitTest, makeMatrix, roundRect, selectedBox, itemBand, fitAutoText, laidOut };
+  root.ZadThameenJobRender = { render, hitTest, makeMatrix, roundRect, selectedBox, itemBand, fitAutoText, laidOut, measuredOverflow };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -83,7 +83,7 @@
   function sectionStyle(over) {
     return Object.assign({
       headToItems: 108,
-      itemGap: 70,
+      itemGap: 53,
       bullets: { size: 22, color: COLORS.orange, shape: 'square', gap: 16 }
     }, over || {});
   }
@@ -110,15 +110,15 @@
       email: 'HR.ALZAAD@ORG.SA',
       qr: { mode: '', link: '', image: '', name: '' },
       conditions: [
-        item('سعودي الجنسية', { style: textStyle({ size: 31, weight: 600 }) }),
-        item('يحمل رخصة سارية', { style: textStyle({ size: 31, weight: 600 }) }),
-        item('متفرغ', { style: textStyle({ size: 31, weight: 600 }) }),
-        item('لديه القدرة على تحمل السفر', { style: textStyle({ size: 31, weight: 600 }) })
+        item('سعودي الجنسية', { style: textStyle({ size: 31, weight: 600, leading: 1.48 }) }),
+        item('يحمل رخصة سارية', { style: textStyle({ size: 31, weight: 600, leading: 1.48 }) }),
+        item('متفرغ', { style: textStyle({ size: 31, weight: 600, leading: 1.48 }) }),
+        item('لديه القدرة على تحمل السفر', { style: textStyle({ size: 31, weight: 600, leading: 1.48 }) })
       ],
       benefits: [
-        item('راتب شهري 3000 ريال', { style: textStyle({ size: 31, weight: 600 }) }),
-        item('التسجيل في التأمينات الاجتماعية', { style: textStyle({ size: 31, weight: 600 }) }),
-        item('توفير سكن داخل مقر العمل للعزاب', { style: textStyle({ size: 31, weight: 600 }) })
+        item('راتب شهري 3000 ريال', { style: textStyle({ size: 31, weight: 600, leading: 1.48 }) }),
+        item('التسجيل في التأمينات الاجتماعية', { style: textStyle({ size: 31, weight: 600, leading: 1.48 }) }),
+        item('توفير سكن داخل مقر العمل للعزاب', { style: textStyle({ size: 31, weight: 600, leading: 1.48 }) })
       ],
       styles: {
         job: textStyle({ size: 50, weight: 500, color: COLORS.white, align: 'center' }),
@@ -173,7 +173,7 @@
 
   function addItem(state, key, text) {
     const sample = state[key][0];
-    const it = item(text || (key === 'conditions' ? 'شرط جديد' : 'ميزة جديدة'));
+    const it = item(text || (key === 'conditions' ? 'شرط جديد' : 'ميزة جديدة'), { style: textStyle({ size: 31, weight: 600, leading: 1.48 }) });
     if (sample && sample.style) it.style = clone(sample.style);
     state[key].push(it);
     return it;
@@ -264,7 +264,7 @@
     if (state.boxes[id]) state.boxes[id] = clone(d.boxes[id]);
     const hit = findItem(state, id);
     if (hit) {
-      hit.item.style = textStyle({ size: 31, weight: 600 });
+      hit.item.style = textStyle({ size: 31, weight: 600, leading: 1.48 });
       hit.item.dx = 0;
       hit.item.dy = 0;
     }
@@ -309,27 +309,24 @@
     return lines;
   }
 
-  function wrapLeading(st, lineCount) {
-    const size = st.size || 32;
-    const leading = st.leading || 1.25;
-    if (lineCount > 1) return Math.max(leading, 1.48) * size;
-    return leading * size;
+  function itemLeading(st) {
+    return (st.leading || 1.25) * (st.size || 32);
   }
 
   function itemRowHeight(it, box, section, lineCount) {
     const st = it.style || textStyle();
     const inner = Math.max(40, box.w - box.padL - box.padR - (section.bullets.size || 18) - (section.bullets.gap || 16));
     const lines = lineCount || estimateLines(it.text, st.size || 32, inner);
-    return Math.ceil(lines * wrapLeading(st, lines) + (st.para || 0));
+    const block = lines * itemLeading(st);
+    return Math.ceil(Math.max(block, (section.bullets.size || 18) + 8) + 10 + (st.para || 0));
   }
 
   function fitGap(gap, rowsH, count, room) {
     const gaps = Math.max(0, count - 1);
     if (!gaps) return gap;
     if (rowsH + gap * gaps <= room) return gap;
-    const floor = Math.max(22, Math.round(gap * 0.55));
     const fitted = Math.floor((room - rowsH) / gaps);
-    return Math.max(floor, Math.min(gap, fitted));
+    return Math.max(0, Math.min(gap, fitted));
   }
 
   function sectionNeed(state, key, box) {
@@ -421,13 +418,21 @@
 
   function buildPrompt(state) {
     const boxes = layoutBoxes(state);
-    const styleLine = (name, st) => name + ': الخط ' + st.font + '، الحجم ' + st.size + '، السماكة ' + st.weight + '، اللون ' + st.color + '، الشفافية ' + st.opacity + '٪، تباعد الحروف ' + st.tracking + '، تباعد الأسطر ' + st.leading + '، تباعد الفقرة ' + (st.para || 0) + '، المحاذاة ' + st.align + '، المحاذاة العمودية ' + (st.valign || 'middle') + '، الاتجاه ' + st.dir;
+    const fontName = (id) => {
+      const hit = FONTS.find((f) => f.id === canonFont(id));
+      return hit ? hit.label : id;
+    };
+    const colorText = (st) => st.colorGrad ? ('تدرج بزاوية ' + (st.colorGrad.ang || 0) + ' وامتداد ' + (st.colorGrad.span == null ? 58 : st.colorGrad.span) + '٪') : st.color;
+    const styleLine = (name, st) => name + ': الخط ' + fontName(st.font) + '، الحجم ' + st.size + '، السماكة ' + st.weight + '، اللون ' + colorText(st) + '، الشفافية ' + st.opacity + '٪، تباعد الحروف ' + st.tracking + '، تباعد الأسطر ' + st.leading + '، تباعد الفقرة ' + (st.para || 0) + '، المحاذاة ' + st.align + '، المحاذاة العمودية ' + (st.valign || 'middle') + '، الاتجاه ' + st.dir;
     const boxLine = (name, box) => name + ': الموضع ' + box.x + '×' + box.y + '، العرض ' + box.w + '، الارتفاع ' + box.h + '، الهوامش الداخلية ' + box.padT + '/' + box.padR + '/' + box.padB + '/' + box.padL + '، الهوامش الخارجية ' + box.marT + '/' + box.marR + '/' + box.marB + '/' + box.marL;
     const lines = [
       'صمّم إعلانًا وظيفيًا لمشروع ثمين وفق التصميم المرجعي المرفق، مع المحافظة الكاملة على الهوية البصرية.',
       'المقاس: 1440×2560 بنسبة 9:16.'
     ];
-    if (state.showJob) lines.push('المسمى الوظيفي: ' + state.jobTitle);
+    if (state.showJob) {
+      lines.push('المسمى الوظيفي: ' + state.jobTitle);
+      lines.push(boxLine('المسمى الوظيفي', boxes.job));
+    }
     if (state.showConditions) {
       lines.push('الشروط الظاهرة فقط:');
       lines.push(visibleItems(state.conditions).map((it) => '- ' + it.text).join('\n') || '- لا يوجد');
@@ -448,13 +453,13 @@
     if (state.showConditions) {
       lines.push(styleLine('عنوان الشروط', state.styles.condHead));
       visibleItems(state.conditions).forEach((it, i) => lines.push(styleLine('شرط ' + (i + 1), it.style)));
-      lines.push('تباعد الشروط: بين العنوان والبنود ' + state.sections.conditions.headToItems + '، بين البنود ' + state.sections.conditions.itemGap + '، حجم النقاط ' + state.sections.conditions.bullets.size);
+      lines.push('تباعد الشروط: بين العنوان والبنود ' + state.sections.conditions.headToItems + '، بين البنود ' + state.sections.conditions.itemGap + '، حجم النقاط ' + state.sections.conditions.bullets.size + '، لون النقاط ' + (state.sections.conditions.bullets.colorGrad ? 'متدرج' : state.sections.conditions.bullets.color) + '، شكل النقاط ' + state.sections.conditions.bullets.shape + '، المسافة بين النقطة والنص ' + state.sections.conditions.bullets.gap);
       lines.push(boxLine('صندوق الشروط', boxes.conditions));
     }
     if (state.showBenefits) {
       lines.push(styleLine('عنوان المميزات', state.styles.benHead));
       visibleItems(state.benefits).forEach((it, i) => lines.push(styleLine('ميزة ' + (i + 1), it.style)));
-      lines.push('تباعد المميزات: بين العنوان والبنود ' + state.sections.benefits.headToItems + '، بين البنود ' + state.sections.benefits.itemGap + '، حجم النقاط ' + state.sections.benefits.bullets.size);
+      lines.push('تباعد المميزات: بين العنوان والبنود ' + state.sections.benefits.headToItems + '، بين البنود ' + state.sections.benefits.itemGap + '، حجم النقاط ' + state.sections.benefits.bullets.size + '، لون النقاط ' + (state.sections.benefits.bullets.colorGrad ? 'متدرج' : state.sections.benefits.bullets.color) + '، شكل النقاط ' + state.sections.benefits.bullets.shape + '، المسافة بين النقطة والنص ' + state.sections.benefits.bullets.gap);
       lines.push(boxLine('صندوق المميزات', boxes.benefits));
     }
     if (state.showEmail) {
@@ -510,7 +515,7 @@
     styleTarget, applyStyle, resetElement, layoutBoxes, overflow,
     buildPrompt, History, textStyle, item, uid, draftKey, weightsFor,
     itemRowHeight, estimateLines, canonFont, nearestWeight, normalizeFonts,
-    clampBox, clampStateBoxes, fitTextBox, fitGap, wrapLeading
+    clampBox, clampStateBoxes, fitTextBox, fitGap, itemLeading
   };
   root.ZadThameenJobCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
