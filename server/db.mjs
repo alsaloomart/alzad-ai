@@ -392,6 +392,16 @@ export function createStore(pool) {
         `INSERT INTO art_settings (key, data) VALUES ($1, $2::jsonb)
          ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`, [key, JSON.stringify(data)]);
     },
+    async getThameenJobDraft(email) {
+      const r = await pool.query('SELECT data FROM art_thameen_job_drafts WHERE email = $1', [email]);
+      return r.rowCount ? r.rows[0].data : null;
+    },
+    async setThameenJobDraft(email, data) {
+      await pool.query(
+        `INSERT INTO art_thameen_job_drafts (email, data) VALUES ($1, $2::jsonb)
+         ON CONFLICT (email) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+        [email, JSON.stringify(data)]);
+    },
     async ensureBuiltinTemplates(rows) {
       for (const t of rows) {
         await pool.query(
