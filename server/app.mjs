@@ -312,7 +312,9 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
       try { rel = decodeURIComponent(p.slice('/assets/'.length)); } catch { rel = ''; }
       if (isThameenJobAsset(rel)) {
         const staff = await currentStaff(req, { fresh: true });
-        if (!canAccessThameenJob(staff)) return json(res, staff ? 403 : 401, { error: staff ? 'forbidden' : 'unauthenticated' });
+        const vis = await readVisibility(getStore());
+        const visibility = Object.prototype.hasOwnProperty.call(vis, 'thameen-job') ? vis['thameen-job'] : undefined;
+        if (!canAccessThameenJob(staff, visibility)) return json(res, staff ? 403 : 401, { error: staff ? 'forbidden' : 'unauthenticated' });
       }
       return serveAsset(req, res, p);
     }

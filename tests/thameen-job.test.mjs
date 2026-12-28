@@ -46,6 +46,9 @@ test('القالب مسجل لإدارة ثمين والتبويبات التس�
   assert.equal(d.sections.conditions.itemGap, d.sections.benefits.itemGap);
   assert.equal(d.styles.job.weight, 600);
   assert.equal(d.conditions[0].style.weight, 600);
+  assert.equal(d.conditions[0].style.size, 31);
+  assert.equal(d.styles.condHead.size, 45);
+  assert.equal(d.styles.email.weight, 400);
 });
 
 test('إضافة عدد كبير من الشروط والمميزات والإخفاء والحذف والتكرار وإعادة الترتيب', () => {
@@ -78,7 +81,7 @@ test('التنسيق مستقل لكل بند، والتطبيق على كل ب�
   const a = s.conditions[0], b = s.conditions[1], c = s.benefits[0];
   C.applyStyle(s, a.id, { size: 28, color: '#951A41', tracking: 0 }, false);
   assert.equal(a.style.size, 28);
-  assert.equal(b.style.size, 30);
+  assert.equal(b.style.size, 31);
   C.applyStyle(s, a.id, { weight: 500, align: 'center' }, true);
   assert.equal(b.style.weight, 500);
   assert.equal(c.style.weight, 600);

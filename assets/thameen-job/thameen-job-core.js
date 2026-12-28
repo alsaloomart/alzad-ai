@@ -88,7 +88,7 @@
       id: uid('it'),
       text: text || '',
       hidden: false,
-      style: textStyle({ size: 30, weight: 600 }),
+      style: textStyle({ size: 31, weight: 600 }),
       dx: 0,
       dy: 0
     }, over || {});
@@ -105,21 +105,21 @@
       email: 'HR.ALZAAD@ORG.SA',
       qr: { mode: '', link: '', image: '', name: '' },
       conditions: [
-        item('سعودي الجنسية', { style: textStyle({ size: 30, weight: 600 }) }),
-        item('يحمل رخصة سارية', { style: textStyle({ size: 30, weight: 600 }) }),
-        item('متفرغ', { style: textStyle({ size: 30, weight: 600 }) }),
-        item('لديه القدرة على تحمل السفر', { style: textStyle({ size: 30, weight: 600 }) })
+        item('سعودي الجنسية', { style: textStyle({ size: 31, weight: 600 }) }),
+        item('يحمل رخصة سارية', { style: textStyle({ size: 31, weight: 600 }) }),
+        item('متفرغ', { style: textStyle({ size: 31, weight: 600 }) }),
+        item('لديه القدرة على تحمل السفر', { style: textStyle({ size: 31, weight: 600 }) })
       ],
       benefits: [
-        item('راتب شهري 3000 ريال', { style: textStyle({ size: 30, weight: 600 }) }),
-        item('التسجيل في التأمينات الاجتماعية', { style: textStyle({ size: 30, weight: 600 }) }),
-        item('توفير سكن داخل مقر العمل للعزاب', { style: textStyle({ size: 30, weight: 600 }) })
+        item('راتب شهري 3000 ريال', { style: textStyle({ size: 31, weight: 600 }) }),
+        item('التسجيل في التأمينات الاجتماعية', { style: textStyle({ size: 31, weight: 600 }) }),
+        item('توفير سكن داخل مقر العمل للعزاب', { style: textStyle({ size: 31, weight: 600 }) })
       ],
       styles: {
         job: textStyle({ size: 50, weight: 600, color: COLORS.white, align: 'center' }),
-        condHead: textStyle({ size: 42, weight: 700, color: COLORS.white, align: 'center' }),
-        benHead: textStyle({ size: 42, weight: 700, color: COLORS.white, align: 'center' }),
-        email: textStyle({ size: 50, weight: 500, color: COLORS.white, align: 'right', dir: 'ltr' })
+        condHead: textStyle({ size: 45, weight: 700, color: COLORS.white, align: 'center' }),
+        benHead: textStyle({ size: 45, weight: 700, color: COLORS.white, align: 'center' }),
+        email: textStyle({ size: 50, weight: 400, color: COLORS.white, align: 'right', dir: 'ltr' })
       },
       boxes: {
         job: boxStyle({ x: 719, y: 1047, w: 542, h: 120, radius: 28, fill: COLORS.pill, padT: 12, padR: 20, padB: 12, padL: 20, auto: false }),
@@ -228,7 +228,7 @@
     if (state.boxes[id]) state.boxes[id] = clone(d.boxes[id]);
     const hit = findItem(state, id);
     if (hit) {
-      hit.item.style = textStyle({ size: 30, weight: 600 });
+      hit.item.style = textStyle({ size: 31, weight: 600 });
       hit.item.dx = 0;
       hit.item.dy = 0;
     }
