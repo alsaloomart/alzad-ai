@@ -251,57 +251,30 @@
     }
   }
 
-  function fitShell() {
-    const panel = $('#tjPanel');
-    const stage = document.querySelector('.tj-stage');
-    const view = document.getElementById('v-thameen-job');
-    if (!panel || !stage) return;
-    if (window.innerWidth <= 900) {
-      panel.style.height = '';
-      panel.style.maxHeight = '';
-      stage.style.height = '';
-      stage.style.maxHeight = '';
-      if (view) {
-        const top = Math.max(0, view.getBoundingClientRect().top);
-        view.style.height = Math.max(320, Math.round(window.innerHeight - top)) + 'px';
-      }
-      return;
-    }
-    if (view) view.style.height = '';
-    const rawTop = Math.min(panel.getBoundingClientRect().top, stage.getBoundingClientRect().top);
-    const top = Math.max(72, rawTop);
-    const h = Math.max(280, Math.min(window.innerHeight - 16, Math.round(window.innerHeight - top - 12)));
-    panel.style.height = h + 'px';
-    panel.style.maxHeight = h + 'px';
-    stage.style.height = h + 'px';
-    stage.style.maxHeight = h + 'px';
-  }
-
   function fitPreview() {
-    fitShell();
     if (!cv || !cv.parentElement) return;
     const vp = cv.parentElement;
-    const stage = vp.closest('.tj-stage') || vp;
-    const phone = window.innerWidth <= 900;
-    vp.style.height = '';
-    const availW = Math.max(120, (vp.clientWidth || stage.clientWidth) - 8);
-    const availH = Math.max(120, (vp.clientHeight || stage.clientHeight) - 8);
-    const scale = Math.min(availW / C.W, availH / C.H);
-    fitZoom = Math.max(4, Math.floor(scale * 100));
-    if (!userZoom) zoom = fitZoom;
-    const shownW = Math.round(C.W * (zoom / 100));
-    const shownH = Math.round(C.H * (zoom / 100));
-    cv.style.width = shownW + 'px';
-    cv.style.height = shownH + 'px';
-    cv.style.maxWidth = 'none';
-    cv.style.maxHeight = 'none';
-    if (!userZoom && (cv.getBoundingClientRect().height > vp.clientHeight + 1 || cv.getBoundingClientRect().width > vp.clientWidth + 1)) {
-      const fit = Math.min((vp.clientWidth - 8) / C.W, (vp.clientHeight - 8) / C.H);
-      zoom = Math.max(4, Math.floor(fit * 100));
-      cv.style.width = Math.round(C.W * (zoom / 100)) + 'px';
-      cv.style.height = Math.round(C.H * (zoom / 100)) + 'px';
+    const stage = cv.closest('.cestage') || vp;
+    const view = document.getElementById('v-thameen-job');
+    if (!userZoom) {
+      zoom = 100;
+      cv.style.width = '';
+      cv.style.height = '';
+      cv.style.maxWidth = '';
+      cv.style.maxHeight = '';
+      if (view) view.classList.remove('tj-zoomed');
+      vp.style.overflow = '';
+      cv.dataset.baseW = String(Math.round(cv.getBoundingClientRect().width || stage.clientWidth || 390));
+    } else {
+      const baseW = Math.max(80, Number(cv.dataset.baseW) || stage.clientWidth || 390);
+      const fittedW = Math.max(80, Math.round(baseW * (zoom / 100)));
+      cv.style.width = fittedW + 'px';
+      cv.style.height = Math.round(fittedW * (C.H / C.W)) + 'px';
+      cv.style.maxWidth = 'none';
+      cv.style.maxHeight = 'none';
+      if (view) view.classList.add('tj-zoomed');
+      vp.style.overflow = 'auto';
     }
-    if (phone) document.documentElement.style.setProperty('--tj-stage-bottom', Math.round(stage.getBoundingClientRect().bottom) + 'px');
     const zv = $('#tjZv');
     if (zv) zv.textContent = String(zoom);
   }
@@ -408,7 +381,6 @@
       '<label class="tj-field"><span>' + I(IC.type) + 'نوع الخط</span><select id="tjFont">' + C.FONTS.map((f) => '<option value="' + f.id + '"' + (font === f.id ? ' selected' : '') + '>' + f.label + '</option>').join('') + '</select></label>' +
       step('حجم الخط', st.size, IC.size) +
       '<label class="tj-field"><span>' + I(IC.weight) + 'سماكة الخط</span><select id="tjWeight">' + weightOptions(font, st.weight) + '</select></label>' +
-      '<div class="cpick"><span class="cpl">' + I(IC.colors) + 'لون النص</span><div class="cdots" id="tjTypeCol" role="radiogroup" aria-label="لون النص"></div></div>' +
       step('شفافية النص', st.opacity, IC.vis) +
       step('تباعد الحروف', st.tracking, IC.space) +
       step('تباعد الأسطر', Math.round(st.leading * 100), IC.space) +
@@ -419,16 +391,15 @@
   }
 
   function colorPanel() {
-    const st = C.styleTarget(state, state.selected);
     const box = state.boxes[state.selected];
-    const hit = C.findItem(state, state.selected);
+    const hasBox = !!(box && box.fill && box.fill !== 'transparent');
+    const hasDots = !!activeSection();
     return '<div class="tj-field"><span>' + I(IC.box) + 'العنصر المحدد</span><select id="tjSel">' + elementOptions() + '</select></div>' +
       '<button type="button" class="btn" id="tjResetEl">' + I(IC.reset) + '<span>إعادة ضبط العنصر</span></button>' +
-      (hit ? '<div class="tj-seg" id="tjApply"><button type="button" data-all="0" aria-pressed="' + (!state.applyAll) + '">' + I(IC.one) + '<span>هذا البند</span></button><button type="button" data-all="1" aria-pressed="' + (!!state.applyAll) + '">' + I(IC.all) + '<span>جميع بنود القسم</span></button></div>' : '') +
-      (st ? '<div class="cpick"><span class="cpl">' + I(IC.colors) + 'لون النص</span><div class="cdots" id="tjTextCol" role="radiogroup" aria-label="لون النص"></div></div>' : '') +
-      (box && box.fill && box.fill !== 'transparent' ? '<div class="cpick"><span class="cpl">' + I(IC.box) + 'لون الصندوق</span><div class="cdots" id="tjBoxCol" role="radiogroup" aria-label="لون الصندوق"></div></div>' : '') +
-      (activeSection() ? '<div class="cpick"><span class="cpl">' + I(IC.square) + 'لون النقاط</span><div class="cdots" id="tjDotCol" role="radiogroup" aria-label="لون النقاط"></div></div>' : '') +
-      '<p class="dlnote">ألوان الهوية المقفلة في الخلفية والشعار والعنوان التسويقي لا تُعدَّل.</p>';
+      (hasBox ? '<div class="cpick"><span class="cpl">' + I(IC.box) + 'لون الصندوق</span><div class="cdots" id="tjBoxCol" role="radiogroup" aria-label="لون الصندوق"></div></div>' : '') +
+      (hasDots ? '<div class="cpick"><span class="cpl">' + I(IC.square) + 'لون النقاط</span><div class="cdots" id="tjDotCol" role="radiogroup" aria-label="لون النقاط"></div></div>' : '') +
+      (!hasBox && !hasDots ? '<p class="dlnote">لا يوجد لون قابل للتعديل لهذا العنصر.</p>' : '') +
+      '<p class="dlnote">ألوان الهوية المقفلة في الخلفية والشعار والعنوان التسويقي لا تُعدَّل. ألوان النص ثابتة على التصميم الافتراضي.</p>';
   }
 
   function activeBox() {
@@ -669,22 +640,14 @@
       if (label === 'المسافة بين البنود' && sectionKey) Object.assign(map[inp.id], { min: 4, max: 160, set: (n) => { state.sections[sectionKey].itemGap = n; } });
       if (label === 'المسافة بين النقطة والنص' && sectionKey) Object.assign(map[inp.id], { min: 4, max: 40, set: (n) => { state.sections[sectionKey].bullets.gap = n; } });
       if (label === 'حجم النقاط' && sectionKey) Object.assign(map[inp.id], { min: 8, max: 40, set: (n) => { state.sections[sectionKey].bullets.size = n; } });
-      if (label === 'الموضع أفقيًا') Object.assign(map[inp.id], { min: 0, max: 1440, set: (n) => { const target = activeBox(); moveBox(target, n - ((target.marL || 0) - (target.marR || 0)), target.y); } });
-      if (label === 'الموضع عموديًا') Object.assign(map[inp.id], { min: 0, max: 2560, set: (n) => { const target = activeBox(); moveBox(target, target.x, n - ((target.marT || 0) - (target.marB || 0))); } });
-      if (label === 'العرض') Object.assign(map[inp.id], { min: 40, max: 1440, set: (n) => { const target = editableBox(box); const laid = shownBox() || target; resizeBox(target, n, laid.h, 'w'); } });
-      if (label === 'الارتفاع') Object.assign(map[inp.id], { min: 40, max: 1600, set: (n) => { const target = editableBox(box); const laid = shownBox() || target; resizeBox(target, laid.w, n, 'h'); } });
+      if (label === 'الموضع أفقيًا') Object.assign(map[inp.id], { min: 0, max: 1440, set: (n) => { const target = activeBox(); const laid = shownBox() || target; moveBox(target, target.x + (n - laid.x), target.y); } });
+      if (label === 'الموضع عموديًا') Object.assign(map[inp.id], { min: 0, max: 2560, set: (n) => { const target = activeBox(); const laid = shownBox() || target; moveBox(target, target.x, target.y + (n - laid.y)); } });
+      if (label === 'العرض') Object.assign(map[inp.id], { min: 40, max: 1440, set: (n) => { const target = editableBox(box); const laid = shownBox() || target; resizeBox(target, Math.max(40, target.w + (n - laid.w)), target.h, 'w'); } });
+      if (label === 'الارتفاع') Object.assign(map[inp.id], { min: 40, max: 1600, set: (n) => { const target = editableBox(box); const laid = shownBox() || target; resizeBox(target, target.w, Math.max(40, target.h + (n - laid.h)), 'h'); } });
     });
     bindSteps(body, map);
 
-    const pickColor = (hex, stPick) => {
-      snapshot();
-      if (hex === 'grad') C.applyStyle(state, state.selected, { colorGrad: { ang: stPick.ang, span: stPick.span } }, state.applyAll);
-      else C.applyStyle(state, state.selected, { color: hex, colorGrad: null }, state.applyAll);
-      paint(); queueSave();
-    };
-    if (tab === 'type') fillColors('tjTypeCol', st ? st.color : '#1E2859', pickColor);
-    if (tab === 'colors') {
-      fillColors('tjTextCol', st ? st.color : '#1E2859', pickColor);
+    if (tab === 'colors' && box) {
       fillColors('tjBoxCol', box.fill, (hex, stPick) => { snapshot(); if (hex === 'grad') box.fillGrad = { ang: stPick.ang, span: stPick.span }; else { box.fill = hex; box.fillGrad = null; } paint(); queueSave(); });
       const key = activeSection();
       if (key) fillColors('tjDotCol', state.sections[key].bullets.color, (hex, stPick) => { snapshot(); const b = state.sections[key].bullets; if (hex === 'grad') b.colorGrad = { ang: stPick.ang, span: stPick.span }; else { b.color = hex; b.colorGrad = null; } paint(); queueSave(); });
@@ -723,9 +686,12 @@
     if (!box || !ctx) return box;
     const laid = R.laidOut(state, ctx)[id];
     if (!laid) return box;
-    box.w = laid.w;
+    const oneSection = (id === 'conditions' && !state.showBenefits) || (id === 'benefits' && !state.showConditions);
+    if (!oneSection) {
+      box.w = laid.w;
+      box.x = Math.round(laid.x - ((box.marL || 0) - (box.marR || 0)));
+    }
     box.h = laid.h;
-    box.x = Math.round(laid.x - ((box.marL || 0) - (box.marR || 0)));
     box.y = Math.round(laid.y - ((box.marT || 0) - (box.marB || 0)));
     return box;
   }
@@ -873,7 +839,6 @@
       if (corner && current) {
         mode = 'resize'; start = p; orig = { x: current.x, y: current.y, w: current.w, h: current.h, id: state.selected, auto: !!current.auto };
         cv.setPointerCapture(ev.pointerId);
-        ev.preventDefault();
         return;
       }
       const id = R.hitTest(state, p.x, p.y, ctx);
@@ -890,7 +855,6 @@
       cv.setPointerCapture(ev.pointerId);
       paint();
       if (['type', 'colors', 'space', 'box'].includes(tab)) renderPanel();
-      ev.preventDefault();
     };
     const move = (ev) => {
       if (!mode || !orig) return;
@@ -899,6 +863,8 @@
       if (!snapped) { snapshot(); snapped = true; }
       moved = true;
       canvasDirty = true;
+      cv.classList.add('tj-dragging');
+      ev.preventDefault();
       if (mode === 'resize' && orig.auto) {
         const adopted = adoptLaidOut(orig.id);
         if (adopted) {
@@ -962,12 +928,13 @@
       }
       mode = null;
       canvasDirty = false;
+      cv.classList.remove('tj-dragging');
     };
     cv.addEventListener('pointerdown', down);
     cv.addEventListener('pointermove', move);
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', up);
-    cv.addEventListener('touchmove', (ev) => { if (mode) ev.preventDefault(); }, { passive: false });
+    cv.addEventListener('touchmove', (ev) => { if (mode && moved) ev.preventDefault(); }, { passive: false });
   }
 
   function loadPdf() {
@@ -1050,25 +1017,23 @@
   }
 
   function shell() {
-    root.innerHTML = '<div class="tj-app" id="tjApp">' +
-      '<div class="tj-wrap">' +
-      '<div class="tj-stage">' +
-      '<div class="tj-toolbar"><div class="tj-tools"><button type="button" class="btn" id="tjUndo">' + I(IC.undo) + '<span>تراجع</span></button><button type="button" class="btn" id="tjRedo">' + I(IC.redo) + '<span>إعادة</span></button></div>' +
+    root.innerHTML = '<div class="cewrap" id="tjApp">' +
+      '<div class="cestage">' +
+      '<div class="tj-toolbar"><div class="tj-tools"><button type="button" class="btn" id="tjUndo" aria-label="تراجع">' + I(IC.undo) + '<span>تراجع</span></button><button type="button" class="btn" id="tjRedo" aria-label="إعادة">' + I(IC.redo) + '<span>إعادة</span></button></div>' +
       '<div class="tj-zoom"><button type="button" class="btn" id="tjZm" aria-label="تصغير المعاينة">' + I(IC.zoomOut) + '</button><b id="tjZv">100</b><button type="button" class="btn" id="tjZp" aria-label="تكبير المعاينة">' + I(IC.zoomIn) + '</button></div></div>' +
       '<p class="tj-warn" id="tjWarn" hidden></p>' +
       '<p class="tj-warn" id="tjDraftNote" hidden></p>' +
-      '<div class="tj-vp"><canvas class="tj-cv" id="tjCv" width="1440" height="2560" aria-label="معاينة إعلان وظيفي"></canvas></div></div>' +
-      '<div class="tj-panel" id="tjPanel"><div class="tj-tabs" id="tjTabs" role="tablist"></div><div class="tj-body" id="tjBody"></div>' +
-      '<div class="tj-foot"><button type="button" class="btn pri" id="tjExport">' + I(IC.export) + '<span>تصدير</span></button>' +
-      '<button type="button" class="btn tj-desk" id="tjSave">' + I(IC.save) + '<span>حفظ المسودة</span></button>' +
-      '<button type="button" class="btn tj-desk" id="tjCopy">' + I(IC.copy) + '<span>نسخ البرومبت</span></button>' +
-      '<button type="button" class="btn tj-more" id="tjMore" aria-label="المزيد">' + I(IC.more) + '</button></div>' +
-      '<textarea id="tjPromptLive" hidden></textarea></div></div></div>';
+      '<div class="tj-vp"><canvas id="tjCv" width="1440" height="2560" aria-label="معاينة إعلان وظيفي"></canvas></div></div>' +
+      '<div class="cectl" id="tjPanel"><div class="tj-tabs" id="tjTabs" role="tablist"></div><div class="tj-body" id="tjBody"></div>' +
+      '<div class="tj-foot icacts"><button type="button" class="btn pri" id="tjExport">' + I(IC.export) + '<span>تصدير</span></button>' +
+      '<button type="button" class="btn" id="tjSave">' + I(IC.save) + '<span>حفظ المسودة</span></button>' +
+      '<button type="button" class="btn" id="tjCopy">' + I(IC.copy) + '<span>نسخ البرومبت</span></button></div>' +
+      '<textarea id="tjPromptLive" hidden></textarea></div></div>';
     cv = $('#tjCv'); ctx = cv.getContext('2d');
     $('#tjUndo').onclick = () => { endType(); state = C.normalizeFonts(hist.undo(state)); refreshQr().then(() => { renderPanel(); paint(); queueSave(); }); };
     $('#tjRedo').onclick = () => { endType(); state = C.normalizeFonts(hist.redo(state)); refreshQr().then(() => { renderPanel(); paint(); queueSave(); }); };
-    $('#tjZm').onclick = () => { userZoom = true; zoom = Math.max(4, zoom - 10); paint(); };
-    $('#tjZp').onclick = () => { userZoom = true; zoom = Math.min(180, zoom + 10); paint(); };
+    $('#tjZm').onclick = () => { userZoom = true; zoom = Math.max(50, zoom - 10); paint(); };
+    $('#tjZp').onclick = () => { userZoom = true; zoom = Math.min(220, zoom + 10); paint(); };
     $('#tjSave').onclick = async () => { clearTimeout(saveTimer); const ok = await saveDraft(true); const span = $('#tjSave span'); if (span) { span.textContent = ok ? 'حُفظت المسودة' : 'تعذّر الحفظ'; setTimeout(() => { if (span) span.textContent = 'حفظ المسودة'; }, 1400); } };
     const copyPrompt = async (btn) => {
       const t = C.buildPrompt(state);
@@ -1083,17 +1048,13 @@
       const pop = openPop($('#tjExport'), '<button type="button" data-x="png">' + I(IC.png) + '<span>PNG</span></button><button type="button" data-x="jpg">' + I(IC.jpg) + '<span>JPG</span></button><button type="button" data-x="pdf">' + I(IC.pdf) + '<span>PDF</span></button>');
       pop.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { closePops(); exportFile(b.dataset.x); }; });
     };
-    $('#tjMore').onclick = (ev) => {
-      ev.stopPropagation();
-      const pop = openPop($('#tjMore'), '<button type="button" id="tjSaveM">' + I(IC.save) + '<span>حفظ المسودة</span></button><button type="button" id="tjCopyM">' + I(IC.copy) + '<span>نسخ البرومبت</span></button>');
-      pop.querySelector('#tjSaveM').onclick = () => { closePops(); $('#tjSave').click(); };
-      pop.querySelector('#tjCopyM').onclick = async () => { closePops(); await copyPrompt(null); note('تم نسخ البرومبت.'); };
-    };
     document.addEventListener('pointerdown', (ev) => {
-      if (!ev.target.closest('.tj-pop') && !ev.target.closest('#tjExport') && !ev.target.closest('#tjMore') && !ev.target.closest('[data-more]')) closePops();
+      if (!ev.target.closest('.tj-pop') && !ev.target.closest('#tjExport') && !ev.target.closest('[data-more]')) closePops();
     });
     bindCanvas();
     renderPanel();
+    if (window.ZadStickyPreview) ZadStickyPreview.apply(root);
+    if (window.ZadBtnIcons) ZadBtnIcons.decorate(root);
     window.addEventListener('resize', () => { userZoom = false; paint(); });
   }
 

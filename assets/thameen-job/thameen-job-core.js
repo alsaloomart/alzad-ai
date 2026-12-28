@@ -236,7 +236,12 @@
   function applyStyle(state, id, patch, all) {
     if (!id) id = state.selected;
     if (id === 'qr') return;
-    if (patch && patch.font) patch = Object.assign({}, patch, { font: canonFont(patch.font) });
+    if (patch) {
+      patch = Object.assign({}, patch);
+      delete patch.color;
+      delete patch.colorGrad;
+      if (patch.font) patch.font = canonFont(patch.font);
+    }
     if (id === 'conditions' || id === 'benefits') {
       state[id].forEach((it) => Object.assign(it.style, patch));
       return;
@@ -250,12 +255,30 @@
     if (st) Object.assign(st, patch);
   }
 
+  function lockTextColors(state) {
+    const d = defaultState();
+    if (!state || !state.styles) return state;
+    Object.keys(d.styles).forEach((key) => {
+      if (!state.styles[key]) state.styles[key] = clone(d.styles[key]);
+      state.styles[key].color = d.styles[key].color;
+      state.styles[key].colorGrad = null;
+    });
+    ['conditions', 'benefits'].forEach((key) => {
+      (state[key] || []).forEach((it) => {
+        if (!it.style) it.style = textStyle({ size: 31, weight: 600, leading: 1.48 });
+        it.style.color = COLORS.item;
+        it.style.colorGrad = null;
+      });
+    });
+    return state;
+  }
+
   function normalizeFonts(state) {
     const walk = (st) => { if (st && st.font) st.font = canonFont(st.font); };
     if (!state || !state.styles) return state;
     Object.keys(state.styles).forEach((k) => walk(state.styles[k]));
     ['conditions', 'benefits'].forEach((key) => (state[key] || []).forEach((it) => walk(it.style)));
-    return state;
+    return lockTextColors(state);
   }
 
   function resetElement(state, id) {
@@ -513,7 +536,7 @@
     addItem, removeItem, duplicateItem, moveItem, toggleItem,
     styleTarget, applyStyle, resetElement, layoutBoxes, overflow,
     buildPrompt, History, textStyle, item, uid, draftKey, weightsFor,
-    itemRowHeight, estimateLines, canonFont, nearestWeight, normalizeFonts,
+    itemRowHeight, estimateLines, canonFont, nearestWeight, normalizeFonts, lockTextColors,
     clampBox, clampStateBoxes, fitTextBox, fitGap, itemLeading
   };
   root.ZadThameenJobCore = api;
