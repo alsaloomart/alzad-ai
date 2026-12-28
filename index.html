@@ -12860,7 +12860,7 @@ const tplBuiltinPensHtml=function(rows, canEdit){
   return (rows||[]).filter(function(t){return !!t&&t.kind==='builtin'&&!t.archivedAt;}).map(function(t){return tplPenHtml(t,{visibilityOnly:true});}).join('');
 };
 window.ZadTemplates = (() => {
-  let rows = [], canEdit = false, canArt = false, current = null, editing = '', loaded = false, pendingFile = null, pendingArt = null, okTimer = 0;
+  let rows = [], canEdit = false, canArt = false, current = null, editing = '', loaded = false, registryOk = false, pendingFile = null, pendingArt = null, okTimer = 0;
   let versSel = false, archSel = false, versPick = new Set(), archPick = new Set(), cfmVersIds = null, versCtx = null;
   const REGISTRY_IDS = new Set(['cert','condo','welcome-back','new-staff','new-staff-v','newborn','prof-cert','wa-dp','monthly','thameen-job','endcard','qr','about','lguide','colors','font','logo','icons','lgm','motion','mlib','counter','pptx','prompt']);
   const $ = (id) => document.getElementById(id);
@@ -12890,6 +12890,10 @@ window.ZadTemplates = (() => {
       const id = regId(a.dataset.v);
       if (!REGISTRY_IDS.has(id)) return;
       if (group && group.contains(a)) { a.hidden = true; return; }
+      if (!registryOk && id === 'thameen-job') {
+        a.hidden = !(window.ZadAuth && ZadAuth.can('#thameen-job'));
+        return;
+      }
       a.hidden = !rows.some((t) => t.id === id);
     });
   };
@@ -12969,11 +12973,12 @@ window.ZadTemplates = (() => {
   const load = async () => {
     try {
       const [d, me] = await Promise.all([
-        fetch('/api/templates', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then((r) => r.ok ? r.json() : { templates: [], canEdit: false }),
+        fetch('/api/templates', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then((r) => r.ok ? r.json().then((body) => ({ body, ok: true })) : { body: { templates: [], canEdit: false }, ok: false }),
         fetch('/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then((r) => r.ok ? r.json() : {})
       ]);
-      rows = d.templates || [];
-      canEdit = !!d.canEdit || !!(me.capabilities && me.capabilities.manageTemplates);
+      registryOk = !!d.ok;
+      rows = (d.body && d.body.templates) || [];
+      canEdit = !!(d.body && d.body.canEdit) || !!(me.capabilities && me.capabilities.manageTemplates);
       canArt = !!(me.capabilities && me.capabilities.manageArtwork);
       if (window.ZadArtwork) ZadArtwork.setRows(rows);
       loaded = true; paintMenu();
