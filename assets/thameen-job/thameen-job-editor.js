@@ -256,24 +256,41 @@
     const vp = cv.parentElement;
     const stage = cv.closest('.cestage') || vp;
     const view = document.getElementById('v-thameen-job');
-    if (!userZoom) {
+    if (!userZoom || zoom === 100) {
+      userZoom = false;
       zoom = 100;
-      cv.style.width = '';
-      cv.style.height = '';
-      cv.style.maxWidth = '';
-      cv.style.maxHeight = '';
-      if (view) view.classList.remove('tj-zoomed');
+      cv.style.removeProperty('width');
+      cv.style.removeProperty('height');
+      cv.style.removeProperty('max-width');
+      cv.style.removeProperty('max-height');
+      if (view) {
+        view.classList.remove('tj-zoomed');
+        view.style.removeProperty('--tj-zoom-w');
+        view.style.removeProperty('--tj-zoom-h');
+        view.style.removeProperty('--tj-vp-max');
+      }
       vp.style.overflow = '';
+      vp.style.maxHeight = '';
       cv.dataset.baseW = String(Math.round(cv.getBoundingClientRect().width || stage.clientWidth || 390));
     } else {
       const baseW = Math.max(80, Number(cv.dataset.baseW) || stage.clientWidth || 390);
       const fittedW = Math.max(80, Math.round(baseW * (zoom / 100)));
-      cv.style.width = fittedW + 'px';
-      cv.style.height = Math.round(fittedW * (C.H / C.W)) + 'px';
-      cv.style.maxWidth = 'none';
-      cv.style.maxHeight = 'none';
-      if (view) view.classList.add('tj-zoomed');
+      const fittedH = Math.round(fittedW * (C.H / C.W));
+      const phone = window.innerWidth <= 719;
+      const top = Math.max(0, stage.getBoundingClientRect().top);
+      const maxH = phone ? Math.round(window.innerHeight * 0.34) : Math.max(180, Math.round(window.innerHeight - top - 16));
+      if (view) {
+        view.classList.add('tj-zoomed');
+        view.style.setProperty('--tj-zoom-w', fittedW + 'px');
+        view.style.setProperty('--tj-zoom-h', fittedH + 'px');
+        view.style.setProperty('--tj-vp-max', maxH + 'px');
+      }
+      cv.style.setProperty('width', fittedW + 'px', 'important');
+      cv.style.setProperty('height', fittedH + 'px', 'important');
+      cv.style.setProperty('max-width', 'none', 'important');
+      cv.style.setProperty('max-height', 'none', 'important');
       vp.style.overflow = 'auto';
+      vp.style.maxHeight = maxH + 'px';
     }
     const zv = $('#tjZv');
     if (zv) zv.textContent = String(zoom);
@@ -838,6 +855,8 @@
       canvasDirty = false;
       if (corner && current) {
         mode = 'resize'; start = p; orig = { x: current.x, y: current.y, w: current.w, h: current.h, id: state.selected, auto: !!current.auto };
+        cv.classList.add('tj-dragging');
+        cv.style.touchAction = 'none';
         cv.setPointerCapture(ev.pointerId);
         return;
       }
@@ -852,6 +871,8 @@
         const head = state.boxes[orig.id === 'conditions' ? 'condHead' : 'benHead'];
         orig.hx = head.x; orig.hy = head.y;
       }
+      cv.classList.add('tj-dragging');
+      cv.style.touchAction = 'none';
       cv.setPointerCapture(ev.pointerId);
       paint();
       if (['type', 'colors', 'space', 'box'].includes(tab)) renderPanel();
@@ -929,12 +950,13 @@
       mode = null;
       canvasDirty = false;
       cv.classList.remove('tj-dragging');
+      cv.style.touchAction = '';
     };
     cv.addEventListener('pointerdown', down);
     cv.addEventListener('pointermove', move);
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', up);
-    cv.addEventListener('touchmove', (ev) => { if (mode && moved) ev.preventDefault(); }, { passive: false });
+    cv.addEventListener('touchmove', (ev) => { if (mode) ev.preventDefault(); }, { passive: false });
   }
 
   function loadPdf() {
@@ -1032,8 +1054,8 @@
     cv = $('#tjCv'); ctx = cv.getContext('2d');
     $('#tjUndo').onclick = () => { endType(); state = C.normalizeFonts(hist.undo(state)); refreshQr().then(() => { renderPanel(); paint(); queueSave(); }); };
     $('#tjRedo').onclick = () => { endType(); state = C.normalizeFonts(hist.redo(state)); refreshQr().then(() => { renderPanel(); paint(); queueSave(); }); };
-    $('#tjZm').onclick = () => { userZoom = true; zoom = Math.max(50, zoom - 10); paint(); };
-    $('#tjZp').onclick = () => { userZoom = true; zoom = Math.min(220, zoom + 10); paint(); };
+    $('#tjZm').onclick = () => { userZoom = true; zoom = Math.max(50, zoom - 10); if (zoom === 100) userZoom = false; paint(); };
+    $('#tjZp').onclick = () => { userZoom = true; zoom = Math.min(220, zoom + 10); if (zoom === 100) userZoom = false; paint(); };
     $('#tjSave').onclick = async () => { clearTimeout(saveTimer); const ok = await saveDraft(true); const span = $('#tjSave span'); if (span) { span.textContent = ok ? 'حُفظت المسودة' : 'تعذّر الحفظ'; setTimeout(() => { if (span) span.textContent = 'حفظ المسودة'; }, 1400); } };
     const copyPrompt = async (btn) => {
       const t = C.buildPrompt(state);
@@ -1055,7 +1077,14 @@
     renderPanel();
     if (window.ZadStickyPreview) ZadStickyPreview.apply(root);
     if (window.ZadBtnIcons) ZadBtnIcons.decorate(root);
-    window.addEventListener('resize', () => { userZoom = false; paint(); });
+    let lastWidth = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (window.innerWidth !== lastWidth) {
+        lastWidth = window.innerWidth;
+        userZoom = false;
+      }
+      paint();
+    });
   }
 
   async function init() {

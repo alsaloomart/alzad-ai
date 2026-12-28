@@ -164,6 +164,10 @@ test('تنبيه التجاوز لا يحذف النص، والبرومبت يت
   assert.equal(isThameenJobAsset('monthly/base.png'), false);
   assert.match(editor, /pointerdown/);
   assert.match(css, /#tjCv\{[^}]*touch-action:pan-y/);
+  assert.match(css, /--tj-zoom-w/);
+  assert.match(css, /--tj-vp-max/);
+  assert.match(editor, /if \(mode\) ev\.preventDefault\(\)/);
+  assert.match(editor, /window\.innerWidth !== lastWidth/);
   assert.match(css, /max-width:390px/);
   assert.match(editor, /class="cewrap"/);
   assert.match(editor, /class="cestage"/);
