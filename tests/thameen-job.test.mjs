@@ -41,7 +41,11 @@ test('القالب مسجل لإدارة ثمين والتبويبات التس�
   assert.equal(d.email, 'HR.ALZAAD@ORG.SA');
   assert.deepEqual(d.conditions.map((x) => x.text), ['سعودي الجنسية', 'يحمل رخصة سارية', 'متفرغ', 'لديه القدرة على تحمل السفر']);
   assert.deepEqual(d.benefits.map((x) => x.text), ['راتب شهري 3000 ريال', 'التسجيل في التأمينات الاجتماعية', 'توفير سكن داخل مقر العمل للعزاب']);
-  assert.equal(d.styles.job.font, 'Itf Huwiya Arabic');
+  assert.equal(d.styles.job.font, 'Alexandria');
+  assert.ok(C.FONTS.length >= 4);
+  assert.equal(d.sections.conditions.itemGap, d.sections.benefits.itemGap);
+  assert.equal(d.styles.job.weight, 600);
+  assert.equal(d.conditions[0].style.weight, 600);
 });
 
 test('إضافة عدد كبير من الشروط والمميزات والإخفاء والحذف والتكرار وإعادة الترتيب', () => {
@@ -74,10 +78,19 @@ test('التنسيق مستقل لكل بند، والتطبيق على كل ب�
   const a = s.conditions[0], b = s.conditions[1], c = s.benefits[0];
   C.applyStyle(s, a.id, { size: 28, color: '#951A41', tracking: 0 }, false);
   assert.equal(a.style.size, 28);
-  assert.equal(b.style.size, 36);
+  assert.equal(b.style.size, 30);
   C.applyStyle(s, a.id, { weight: 500, align: 'center' }, true);
   assert.equal(b.style.weight, 500);
-  assert.equal(c.style.weight, 700);
+  assert.equal(c.style.weight, 600);
+  s.sections.conditions.itemGap = 12;
+  assert.equal(s.sections.benefits.itemGap, 70);
+  s.boxes.conditions.auto = false;
+  s.boxes.conditions.h = 520;
+  s.boxes.benefits.auto = true;
+  const laid = C.layoutBoxes(s);
+  assert.equal(laid.conditions.w, 620);
+  assert.equal(laid.conditions.h, 520);
+  assert.equal(laid.benefits.w, 620);
   assert.equal(C.emailOk('HR.ALZAAD@ORG.SA'), true);
   assert.equal(C.emailOk('not-an-email'), false);
 });
@@ -88,6 +101,10 @@ test('تنبيه التجاوز لا يحذف النص، والبرومبت يت
   s.jobTitle = 'مدير معرض ثمين للعمليات الميدانية الطويلة';
   const notes = C.overflow(s);
   assert.ok(notes.includes('المسمى الوظيفي'));
+  for (let i = 0; i < 16; i++) C.addItem(s, 'conditions', 'شرط إضافي طويل يحتاج إلى سطرين عند العرض داخل الصندوق رقم ' + (i + 1));
+  const grown = C.layoutBoxes(s);
+  assert.ok(grown.conditions.y + grown.conditions.h <= C.FOOTER_TOP - 8);
+  assert.ok(C.overflow(s).includes('الشروط'));
   assert.equal(s.conditions[1].text, 'يحمل رخصة سارية');
   const p = C.buildPrompt(s);
   assert.match(p, /مدير معرض ثمين/);
@@ -106,6 +123,8 @@ test('الصلاحيات: الموارد البشرية وثمين والمدي�
   assert.equal(canAccessThameenJob(hr), true);
   assert.equal(canAccessThameenJob(thameen), true);
   assert.equal(canAccessThameenJob(admin), true);
+  assert.equal(canAccessThameenJob({ role: 'staff', isActive: true, departments: '*' }), false);
+  assert.equal(canAccessThameenJob({ role: 'staff', isActive: true, departments: '*' }, ['dept-finance']), false);
   assert.equal(canAccessThameenJob(finance), false);
   assert.equal(canAccessThameenJob(pmo), false);
   assert.equal(canAccessThameenJob(performance), false);
@@ -141,7 +160,9 @@ test('الصلاحيات: الموارد البشرية وثمين والمدي�
   assert.equal((await call(finance, '/api/thameen-job/artwork')).status, 403);
 
   assert.match(html, /if \(v === 'thameen-job'\)/);
-  assert.match(html, /d.includes\('sec-hr'\) \|\| d.includes\('dept-thameen'\)/);
+  assert.match(html, /sec-hr/);
+  assert.match(html, /dept-thameen/);
+  assert.doesNotMatch(html.slice(html.indexOf("if (v === 'thameen-job')"), html.indexOf("if (v === 'thameen-job')") + 520), /d === '\*'/);
   const gate = html.slice(html.indexOf("if (v === 'thameen-job')"), html.indexOf("if (v === 'thameen-job')") + 420);
   assert.equal(gate.includes('dept-performance'), false);
   assert.match(editor, /هذا القالب متاح للموارد البشرية ومدير ثمين ومدير النظام فقط/);
@@ -175,6 +196,17 @@ test('الباركود المولّد يُفك إلى الرابط المدخل�
   assert.ok(decoded, 'تعذّر فك الباركود');
   assert.equal(decoded.data, link);
   assert.match(editor, /format: \[1440, 2560\]/);
+  assert.match(editor, /vendor\/jspdf\.umd\.min\.js/);
+  assert.doesNotMatch(editor, /cdnjs\.cloudflare\.com/);
+  assert.equal(C.draftKey('hr@example.com'), 'zad-thameen-job-draft:hr@example.com');
+  assert.match(editor, /C\.draftKey/);
+  const s = C.defaultState();
+  s.jobTitle = 'محاسب';
+  s.email = 'jobs@example.com';
+  C.resetElement(s, 'job');
+  assert.equal(s.jobTitle, 'محاسب');
+  C.resetElement(s, 'email');
+  assert.equal(s.email, 'jobs@example.com');
   assert.match(editor, /width = C.W/);
   assert.ok(!/A\+|A−/.test(editor));
   assert.ok(!/border-(right|left|inline-start):\s*\d+px solid #951A41/.test(css));

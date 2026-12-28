@@ -345,8 +345,12 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
 
     if (p === '/api/thameen-job' || p.startsWith('/api/thameen-job/')) {
       const staff = await currentStaff(req, { fresh: true });
+      const origin = req.headers.origin || '';
+      const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
+        && req.headers['x-requested-with'] === 'zad';
       await handleThameenJob(p, method, {
-        staff, root,
+        staff, root, store: getStore(), sameOrigin,
+        readJson: async () => { const raw = await readBody(req, 2 * 1024 * 1024); return raw ? JSON.parse(raw) : {}; },
         json: (status, obj) => json(res, status, obj),
         send: (status, body, type, extra) => send(res, status, body, type, extra)
       });

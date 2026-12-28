@@ -68,7 +68,7 @@
 
   function drawText(ctx, text, x, y, w, h, st) {
     const value = String(text || '');
-    if (!value) return { overflow: false };
+    if (!value) return { overflow: false, lines: 0 };
     applyFont(ctx, st);
     if (st.colorGrad && root.ZadColorFX) ctx.fillStyle = root.ZadColorFX.gradient(ctx, x, y, w, h || st.size, st.colorGrad.ang || 0, (st.colorGrad.span == null ? 58 : st.colorGrad.span) / 100);
     const lines = wrapLines(ctx, value, Math.max(20, w));
@@ -80,11 +80,11 @@
     const widest = lines.reduce((m, line) => Math.max(m, ctx.measureText(line).width), 0);
     lines.forEach((line, i) => drawLine(ctx, line, x, top + leading * i + leading / 2, w, st));
     ctx.globalAlpha = 1;
-    return { overflow: widest > w + 1 || block > (h || block) + 1, lines: lines.length };
+    return { overflow: widest > w + 1 || block > (h || block) + 1, lines: lines.length, block };
   }
 
   function drawBullet(ctx, x, y, b) {
-    const s = b.size || 22;
+    const s = b.size || 18;
     ctx.save();
     ctx.fillStyle = b.colorGrad && root.ZadColorFX
       ? root.ZadColorFX.gradient(ctx, x - s / 2, y - s / 2, s, s, b.colorGrad.ang || 0, (b.colorGrad.span == null ? 58 : b.colorGrad.span) / 100)
@@ -102,7 +102,7 @@
       ctx.closePath();
       ctx.fill();
     } else {
-      roundRect(ctx, x - s / 2, y - s / 2, s, s, 5);
+      roundRect(ctx, x - s / 2, y - s / 2, s, s, 4);
       ctx.fill();
     }
     ctx.restore();
@@ -132,29 +132,48 @@
   function makeMatrix(link) {
     const qrcode = root.qrcode;
     if (!qrcode || !link) return null;
-    const q = qrcode(0, 'M');
-    q.addData(String(link));
-    q.make();
-    const n = q.getModuleCount();
-    const m = [];
-    for (let r = 0; r < n; r++) {
-      m[r] = [];
-      for (let c = 0; c < n; c++) m[r][c] = q.isDark(r, c);
+    try {
+      const q = qrcode(0, 'M');
+      q.addData(String(link));
+      q.make();
+      const n = q.getModuleCount();
+      const m = [];
+      for (let r = 0; r < n; r++) {
+        m[r] = [];
+        for (let c = 0; c < n; c++) m[r][c] = q.isDark(r, c);
+      }
+      return m;
+    } catch (e) {
+      return null;
     }
-    return m;
   }
 
-  function itemBand(state, key, boxes) {
+  function measureItem(ctx, it, box, section) {
+    const st = it.style || C.textStyle();
+    applyFont(ctx, st);
+    const textRight = box.x + box.w - box.padR - section.bullets.size - section.bullets.gap;
+    const textLeft = box.x + box.padL;
+    const maxW = Math.max(20, textRight - textLeft);
+    const lines = wrapLines(ctx, it.text, maxW);
+    const leading = (st.leading || 1.25) * (st.size || 32);
+    const block = Math.max(leading, lines.length * leading);
+    return { lines, leading, block, rowH: Math.ceil(block + (st.para || 0)), maxW, textLeft, textRight, st };
+  }
+
+  function itemBand(ctx, state, key, boxes) {
     const items = C.visibleItems(state[key]);
     const box = boxes[key];
-    const top = box.y + box.padT + state.gaps.headToItems;
+    const section = state.sections[key];
+    const top = box.y + box.padT + section.headToItems;
     const bottom = box.y + box.h - box.padB;
-    const avail = Math.max(40, bottom - top);
-    const gap = state.gaps.itemGap + (items[0] && items[0].style ? items[0].style.para || 0 : 0);
-    const minRow = Math.max(36, ...items.map((it) => (it.style && it.style.size) || 36));
-    const fit = items.length ? (avail - gap * (items.length - 1)) / items.length : 0;
-    const rowH = items.length ? Math.max(minRow, Math.min(72, fit)) : 0;
-    return { items, box, top, gap, rowH, overflow: items.length * rowH + gap * Math.max(0, items.length - 1) > avail + 2 };
+    const rows = items.map((it) => measureItem(ctx, it, box, section));
+    let y = top;
+    const placed = rows.map((row, i) => {
+      const slot = { row, y, h: row.rowH };
+      y += row.rowH + (i < rows.length - 1 ? section.itemGap : 0);
+      return slot;
+    });
+    return { items, box, section, top, placed, overflow: y > bottom + 2 || box.y + box.h > C.FOOTER_TOP - 8 };
   }
 
   function drawSection(ctx, state, key, boxes) {
@@ -164,12 +183,27 @@
     const head = boxes[key === 'conditions' ? 'condHead' : 'benHead'];
     const headStyle = state.styles[key === 'conditions' ? 'condHead' : 'benHead'];
     ctx.save();
-    ctx.fillStyle = fillFor(ctx, box.fill, box.fillGrad, box.x, box.y, box.w, box.h);
-    ctx.shadowColor = 'rgba(40,48,70,.10)';
+    ctx.shadowColor = 'rgba(30, 40, 70, 0.12)';
     ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 8;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = 'rgba(255,255,255,0.58)';
     roundRect(ctx, box.x, box.y, box.w, box.h, box.radius);
     ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.fillStyle = fillFor(ctx, box.fill, box.fillGrad, box.x, box.y, box.w, box.h);
+    ctx.globalAlpha = 0.55;
+    roundRect(ctx, box.x, box.y, box.w, box.h, box.radius);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, box.x + 1.2, box.y + 1.2, box.w - 2.4, box.h - 2.4, Math.max(0, box.radius - 1));
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(226, 230, 236, 0.7)';
+    ctx.lineWidth = 1.25;
+    roundRect(ctx, box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1, box.radius);
+    ctx.stroke();
     ctx.restore();
     ctx.save();
     ctx.fillStyle = fillFor(ctx, head.fill, head.fillGrad, head.x, head.y, head.w, head.h);
@@ -178,24 +212,23 @@
     ctx.restore();
     drawText(ctx, key === 'conditions' ? 'الشروط' : 'المميزات', head.x, head.y, head.w, head.h, headStyle);
 
-    const band = itemBand(state, key, boxes);
+    const band = itemBand(ctx, state, key, boxes);
     ctx.save();
     roundRect(ctx, box.x, box.y, box.w, box.h, box.radius);
     ctx.clip();
-    band.items.forEach((it, i) => {
-      const cy = band.top + i * (band.rowH + band.gap) + band.rowH / 2 + (it.dy || 0);
-      const bulletX = box.x + box.w - box.padR - (state.bullets.size / 2);
-      drawBullet(ctx, bulletX, cy, state.bullets);
-      const textRight = bulletX - state.bullets.size / 2 - state.bullets.gap;
-      const textLeft = box.x + box.padL;
-      const st = it.style || C.textStyle();
-      drawText(ctx, it.text, textLeft + (it.dx || 0), cy - band.rowH / 2, Math.max(20, textRight - textLeft), band.rowH, st);
+    band.placed.forEach((slot, i) => {
+      const it = band.items[i];
+      const cy = slot.y + slot.row.block / 2 + (it.dy || 0);
+      const bulletX = box.x + box.w - box.padR - (band.section.bullets.size / 2);
+      drawBullet(ctx, bulletX, cy, band.section.bullets);
+      const st = slot.row.st;
+      drawText(ctx, it.text, slot.row.textLeft + (it.dx || 0), slot.y, slot.row.maxW, slot.row.block, Object.assign({}, st, { valign: 'top' }));
     });
     ctx.restore();
     return band.overflow;
   }
 
-  function hitTest(state, x, y) {
+  function hitTest(state, x, y, ctx) {
     const boxes = C.layoutBoxes(state);
     const inside = (b) => x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h;
     if (state.showQr && inside(boxes.qr)) return 'qr';
@@ -206,25 +239,29 @@
     for (const key of ['conditions', 'benefits']) {
       if (!(key === 'conditions' ? state.showConditions : state.showBenefits)) continue;
       if (!inside(boxes[key])) continue;
-      const band = itemBand(state, key, boxes);
-      for (let i = 0; i < band.items.length; i++) {
-        const y0 = band.top + i * (band.rowH + band.gap) + (band.items[i].dy || 0);
-        if (y >= y0 && y <= y0 + band.rowH) return band.items[i].id;
+      if (!ctx) return key;
+      const band = itemBand(ctx, state, key, boxes);
+      for (let i = 0; i < band.placed.length; i++) {
+        const slot = band.placed[i];
+        const y0 = slot.y + (band.items[i].dy || 0);
+        if (y >= y0 && y <= y0 + slot.h) return band.items[i].id;
       }
       return key;
     }
     return null;
   }
 
-  function selectedBox(state, boxes, id) {
+  function selectedBox(state, boxes, id, ctx) {
     if (boxes[id]) return boxes[id];
     const hit = C.findItem(state, id);
     if (!hit) return null;
-    const band = itemBand(state, hit.key, boxes);
-    const i = band.items.findIndex((it) => it.id === id);
-    if (i < 0) return boxes[hit.key];
     const box = boxes[hit.key];
-    return { x: box.x + 8, y: band.top + i * (band.rowH + band.gap), w: box.w - 16, h: band.rowH, radius: 12 };
+    if (!ctx) return box;
+    const band = itemBand(ctx, state, hit.key, boxes);
+    const i = band.items.findIndex((it) => it.id === id);
+    if (i < 0) return box;
+    const slot = band.placed[i];
+    return { x: box.x + 8, y: slot.y, w: box.w - 16, h: slot.h, radius: 12 };
   }
 
   function render(ctx, state, assets) {
@@ -265,7 +302,7 @@
       }
     }
     if (assets && assets.selected) {
-      const box = selectedBox(state, boxes, assets.selected);
+      const box = selectedBox(state, boxes, assets.selected, ctx);
       if (box) {
         ctx.save();
         ctx.strokeStyle = '#951A41';
@@ -287,5 +324,5 @@
     return { boxes, overflow: [...new Set(overflow)] };
   }
 
-  root.ZadThameenJobRender = { render, hitTest, makeMatrix, roundRect, selectedBox };
+  root.ZadThameenJobRender = { render, hitTest, makeMatrix, roundRect, selectedBox, itemBand };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

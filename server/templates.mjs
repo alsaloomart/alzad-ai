@@ -114,7 +114,7 @@ export function cleanTitle(v) {
 /** هل يرى هذا الموظف القالب. المدير ودور media يريان المسودة وغير المؤرشف. O(d). */
 export function templateVisible(tpl, staff) {
   if (!tpl || tpl.archivedAt) return false;
-  if (tpl.id === 'thameen-job') return canAccessThameenJob(staff);
+  if (tpl.id === 'thameen-job') return canAccessThameenJob(staff, tpl.visibility === '*' || Array.isArray(tpl.visibility) ? tpl.visibility : undefined);
   if (tpl.status === 'draft' && !hasMediaGrant(staff)) return false;
   if (hasMediaGrant(staff)) return true;
   const v = tpl.visibility;
