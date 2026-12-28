@@ -3,13 +3,18 @@
   'use strict';
 
   const W = 1440, H = 2560;
-  const FONT = 'Alexandria';
+  const FONT = 'TJ Alexandria';
   const FOOTER_TOP = 2167;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const FONT_ALIAS = {
+    Alexandria: 'TJ Alexandria',
+    Tajawal: 'TJ Tajawal',
+    Cairo: 'TJ Cairo'
+  };
   const FONTS = [
-    { id: 'Alexandria', label: 'Alexandria', weights: [300, 400, 500, 600, 700, 800, 900] },
-    { id: 'Tajawal', label: 'Tajawal', weights: [300, 400, 500, 700, 800, 900] },
-    { id: 'Cairo', label: 'Cairo', weights: [300, 400, 500, 600, 700, 800, 900] },
+    { id: 'TJ Alexandria', label: 'Alexandria', weights: [300, 400, 500, 600, 700, 800, 900] },
+    { id: 'TJ Tajawal', label: 'Tajawal', weights: [300, 400, 500, 700, 800, 900] },
+    { id: 'TJ Cairo', label: 'Cairo', weights: [300, 400, 500, 600, 700, 800, 900] },
     { id: 'Itf Huwiya Arabic', label: 'Itf Huwiya Arabic', weights: [300, 400, 500, 700, 900] }
   ];
 
@@ -79,7 +84,7 @@
     return Object.assign({
       headToItems: 108,
       itemGap: 70,
-      bullets: { size: 20, color: COLORS.orange, shape: 'square', gap: 16 }
+      bullets: { size: 22, color: COLORS.orange, shape: 'square', gap: 16 }
     }, over || {});
   }
 
@@ -117,8 +122,8 @@
       ],
       styles: {
         job: textStyle({ size: 50, weight: 500, color: COLORS.white, align: 'center' }),
-        condHead: textStyle({ size: 45, weight: 600, color: COLORS.white, align: 'center' }),
-        benHead: textStyle({ size: 45, weight: 600, color: COLORS.white, align: 'center' }),
+        condHead: textStyle({ size: 46, weight: 600, color: COLORS.white, align: 'center' }),
+        benHead: textStyle({ size: 46, weight: 600, color: COLORS.white, align: 'center' }),
         email: textStyle({ size: 50, weight: 400, color: COLORS.white, align: 'right', dir: 'ltr' })
       },
       boxes: {
@@ -205,14 +210,37 @@
     return hit.item;
   }
 
+  function canonFont(id) {
+    return FONT_ALIAS[id] || id || FONT;
+  }
+
+  function nearestWeight(font, current) {
+    const weights = weightsFor(canonFont(font));
+    const want = Number(current) || 400;
+    if (weights.includes(want)) return want;
+    return weights.reduce((best, w) => Math.abs(w - want) < Math.abs(best - want) ? w : best, weights[0]);
+  }
+
   function styleTarget(state, id) {
     if (!id) id = state.selected;
+    if (id === 'qr') return null;
     if (state.styles[id]) return state.styles[id];
+    if (id === 'conditions' || id === 'benefits') {
+      const first = (state[id] || []).find((it) => it && it.style) || null;
+      return first ? first.style : null;
+    }
     const hit = findItem(state, id);
     return hit ? hit.item.style : null;
   }
 
   function applyStyle(state, id, patch, all) {
+    if (!id) id = state.selected;
+    if (id === 'qr') return;
+    if (patch && patch.font) patch = Object.assign({}, patch, { font: canonFont(patch.font) });
+    if (id === 'conditions' || id === 'benefits') {
+      state[id].forEach((it) => Object.assign(it.style, patch));
+      return;
+    }
     const hit = findItem(state, id);
     if (hit && all) {
       state[hit.key].forEach((it) => Object.assign(it.style, patch));
@@ -220,6 +248,14 @@
     }
     const st = styleTarget(state, id);
     if (st) Object.assign(st, patch);
+  }
+
+  function normalizeFonts(state) {
+    const walk = (st) => { if (st && st.font) st.font = canonFont(st.font); };
+    if (!state || !state.styles) return state;
+    Object.keys(state.styles).forEach((k) => walk(state.styles[k]));
+    ['conditions', 'benefits'].forEach((key) => (state[key] || []).forEach((it) => walk(it.style)));
+    return state;
   }
 
   function resetElement(state, id) {
@@ -248,11 +284,16 @@
   }
 
   function clampBox(box) {
-    box.w = Math.max(40, Math.min(1440, Math.round(box.w)));
-    box.h = Math.max(40, Math.min(2560, Math.round(box.h)));
-    box.x = Math.max(0, Math.min(1440 - box.w, Math.round(box.x)));
-    box.y = Math.max(0, Math.min(2560 - box.h, Math.round(box.y)));
+    box.w = Math.max(40, Math.min(1440, Math.round(Number(box.w) || 40)));
+    box.h = Math.max(40, Math.min(2560, Math.round(Number(box.h) || 40)));
+    box.x = Math.max(0, Math.min(1440 - box.w, Math.round(Number(box.x) || 0)));
+    box.y = Math.max(0, Math.min(2560 - box.h, Math.round(Number(box.y) || 0)));
     return box;
+  }
+
+  function clampStateBoxes(state) {
+    Object.keys(state.boxes || {}).forEach((key) => clampBox(state.boxes[key]));
+    return state;
   }
 
   function estimateLines(text, size, maxW) {
@@ -268,12 +309,27 @@
     return lines;
   }
 
-  function itemRowHeight(it, box, section) {
+  function wrapLeading(st, lineCount) {
+    const size = st.size || 32;
+    const leading = st.leading || 1.25;
+    if (lineCount > 1) return Math.max(leading, 1.48) * size;
+    return leading * size;
+  }
+
+  function itemRowHeight(it, box, section, lineCount) {
     const st = it.style || textStyle();
     const inner = Math.max(40, box.w - box.padL - box.padR - (section.bullets.size || 18) - (section.bullets.gap || 16));
-    const lines = estimateLines(it.text, st.size || 32, inner);
-    const leading = (st.leading || 1.25) * (st.size || 32);
-    return Math.ceil(lines * leading + (st.para || 0));
+    const lines = lineCount || estimateLines(it.text, st.size || 32, inner);
+    return Math.ceil(lines * wrapLeading(st, lines) + (st.para || 0));
+  }
+
+  function fitGap(gap, rowsH, count, room) {
+    const gaps = Math.max(0, count - 1);
+    if (!gaps) return gap;
+    if (rowsH + gap * gaps <= room) return gap;
+    const floor = Math.max(22, Math.round(gap * 0.55));
+    const fitted = Math.floor((room - rowsH) / gaps);
+    return Math.max(floor, Math.min(gap, fitted));
   }
 
   function sectionNeed(state, key, box) {
@@ -318,8 +374,24 @@
       const maxH = Math.max(120, FOOTER_TOP - 18 - boxes[key].y);
       boxes[key].h = Math.min(maxH, Math.max(598, Math.round(need)));
     });
+    ['job', 'condHead', 'benHead', 'email', 'qr'].forEach((key) => {
+      const box = boxes[key];
+      if (!box || !box.auto) return;
+      const d = defaultState().boxes[key];
+      if (key === 'qr') {
+        box.w = d.w;
+        box.h = d.h;
+      }
+    });
     Object.keys(boxes).forEach((key) => clampBox(boxes[key]));
     return boxes;
+  }
+
+  function fitTextBox(box, textW, textH) {
+    if (!box || !box.auto) return box;
+    box.w = Math.max(40, Math.ceil(textW + (box.padL || 0) + (box.padR || 0)));
+    box.h = Math.max(40, Math.ceil(textH + (box.padT || 0) + (box.padB || 0)));
+    return clampBox(box);
   }
 
   function overflow(state) {
@@ -336,7 +408,11 @@
         y += itemRowHeight(it, box, section);
         if (i < items.length - 1) y += section.itemGap;
       });
-      if (y > box.y + box.h - box.padB + 2 || box.y + box.h > FOOTER_TOP - 8) notes.push(label);
+      const room = box.h - box.padT - box.padB - section.headToItems;
+      const rowsH = items.reduce((sum, it) => sum + itemRowHeight(it, box, section), 0);
+      const gap = fitGap(section.itemGap, rowsH, items.length, room);
+      const used = rowsH + gap * Math.max(0, items.length - 1);
+      if (used > room + 2 || box.y + box.h > FOOTER_TOP - 8) notes.push(label);
     });
     if (state.showJob && String(state.jobTitle || '').length > 22) notes.push('المسمى الوظيفي');
     if (state.showEmail && String(state.email || '').length > 28) notes.push('البريد الإلكتروني');
@@ -344,33 +420,49 @@
   }
 
   function buildPrompt(state) {
-    const cond = visibleItems(state.conditions).map((it) => '- ' + it.text).join('\n') || '- لا يوجد';
-    const ben = visibleItems(state.benefits).map((it) => '- ' + it.text).join('\n') || '- لا يوجد';
-    const styleLine = (name, st) => name + ': الخط ' + st.font + '، الحجم ' + st.size + '، السماكة ' + st.weight + '، اللون ' + st.color + '، الشفافية ' + st.opacity + '٪، تباعد الحروف ' + st.tracking + '، تباعد الأسطر ' + st.leading + '، تباعد الفقرة ' + (st.para || 0) + '، المحاذاة ' + st.align + '، الاتجاه ' + st.dir;
+    const boxes = layoutBoxes(state);
+    const styleLine = (name, st) => name + ': الخط ' + st.font + '، الحجم ' + st.size + '، السماكة ' + st.weight + '، اللون ' + st.color + '، الشفافية ' + st.opacity + '٪، تباعد الحروف ' + st.tracking + '، تباعد الأسطر ' + st.leading + '، تباعد الفقرة ' + (st.para || 0) + '، المحاذاة ' + st.align + '، المحاذاة العمودية ' + (st.valign || 'middle') + '، الاتجاه ' + st.dir;
+    const boxLine = (name, box) => name + ': الموضع ' + box.x + '×' + box.y + '، العرض ' + box.w + '، الارتفاع ' + box.h + '، الهوامش الداخلية ' + box.padT + '/' + box.padR + '/' + box.padB + '/' + box.padL + '، الهوامش الخارجية ' + box.marT + '/' + box.marR + '/' + box.marB + '/' + box.marL;
     const lines = [
       'صمّم إعلانًا وظيفيًا لمشروع ثمين وفق التصميم المرجعي المرفق، مع المحافظة الكاملة على الهوية البصرية.',
-      'المقاس: 1440×2560 بنسبة 9:16.',
-      'المسمى الوظيفي: ' + (state.showJob ? state.jobTitle : 'مخفي'),
-      'الشروط الظاهرة فقط:',
-      cond,
-      'المميزات الظاهرة فقط:',
-      ben
+      'المقاس: 1440×2560 بنسبة 9:16.'
     ];
+    if (state.showJob) lines.push('المسمى الوظيفي: ' + state.jobTitle);
+    if (state.showConditions) {
+      lines.push('الشروط الظاهرة فقط:');
+      lines.push(visibleItems(state.conditions).map((it) => '- ' + it.text).join('\n') || '- لا يوجد');
+    }
+    if (state.showBenefits) {
+      lines.push('المميزات الظاهرة فقط:');
+      lines.push(visibleItems(state.benefits).map((it) => '- ' + it.text).join('\n') || '- لا يوجد');
+    }
     if (state.showEmail) lines.push('البريد الإلكتروني: ' + state.email);
-    else lines.push('البريد الإلكتروني: مخفي، لا ترسمه.');
     if (state.showQr && (state.qr.link || state.qr.image)) {
       lines.push('ضع الباركود الأصلي كما هو داخل المربع المستدير الفارغ أسفل يسار التصميم، دون إعادة رسمه أو تغيير محتواه.');
       if (state.qr.link) lines.push('رابط الباركود: ' + state.qr.link);
-    } else {
+    } else if (!state.showQr) {
       lines.push('الباركود مخفي: أبقِ المربع المستدير فارغًا كما في الأصل، ولا تخترع باركودًا.');
     }
     lines.push('إعدادات التنسيق الحالية:');
-    lines.push(styleLine('المسمى الوظيفي', state.styles.job));
-    lines.push(styleLine('عنوان الشروط', state.styles.condHead));
-    lines.push(styleLine('عنوان المميزات', state.styles.benHead));
-    lines.push(styleLine('البريد الإلكتروني', state.styles.email));
-    visibleItems(state.conditions).forEach((it, i) => lines.push(styleLine('شرط ' + (i + 1), it.style)));
-    visibleItems(state.benefits).forEach((it, i) => lines.push(styleLine('ميزة ' + (i + 1), it.style)));
+    if (state.showJob) lines.push(styleLine('المسمى الوظيفي', state.styles.job));
+    if (state.showConditions) {
+      lines.push(styleLine('عنوان الشروط', state.styles.condHead));
+      visibleItems(state.conditions).forEach((it, i) => lines.push(styleLine('شرط ' + (i + 1), it.style)));
+      lines.push('تباعد الشروط: بين العنوان والبنود ' + state.sections.conditions.headToItems + '، بين البنود ' + state.sections.conditions.itemGap + '، حجم النقاط ' + state.sections.conditions.bullets.size);
+      lines.push(boxLine('صندوق الشروط', boxes.conditions));
+    }
+    if (state.showBenefits) {
+      lines.push(styleLine('عنوان المميزات', state.styles.benHead));
+      visibleItems(state.benefits).forEach((it, i) => lines.push(styleLine('ميزة ' + (i + 1), it.style)));
+      lines.push('تباعد المميزات: بين العنوان والبنود ' + state.sections.benefits.headToItems + '، بين البنود ' + state.sections.benefits.itemGap + '، حجم النقاط ' + state.sections.benefits.bullets.size);
+      lines.push(boxLine('صندوق المميزات', boxes.benefits));
+    }
+    if (state.showEmail) {
+      lines.push(styleLine('البريد الإلكتروني', state.styles.email));
+      lines.push(boxLine('البريد الإلكتروني', boxes.email));
+    }
+    if (state.showQr) lines.push(boxLine('الباركود', boxes.qr));
+    lines.push('المسافة بين الصندوقين: ' + state.gaps.boxes);
     lines.push('حافظ على العناصر الثابتة كما في الأصل: شعار ثمين، عنوان «إعلان وظيفي»، العبارة «مقعدٌ شاغر لطموحٍ لا يعرف الحدود»، عبارة «فرصة وظيفية بمسمى»، عبارة «يسعدنا استقبال طلبك»، صورة الكرسي، الخلفية، الزخارف، وألوان الهوية.');
     lines.push('لا تضف أي عناصر أو نصوص غير المدخلة أعلاه.');
     lines.push('التزم بالتصميم المرجعي ولا تغيّر هويته البصرية.');
@@ -406,7 +498,8 @@
   }
 
   function weightsFor(font) {
-    const hit = FONTS.find((f) => f.id === font);
+    const id = canonFont(font);
+    const hit = FONTS.find((f) => f.id === id);
     return hit ? hit.weights.slice() : [400, 700];
   }
 
@@ -416,7 +509,8 @@
     addItem, removeItem, duplicateItem, moveItem, toggleItem,
     styleTarget, applyStyle, resetElement, layoutBoxes, overflow,
     buildPrompt, History, textStyle, item, uid, draftKey, weightsFor,
-    itemRowHeight, estimateLines
+    itemRowHeight, estimateLines, canonFont, nearestWeight, normalizeFonts,
+    clampBox, clampStateBoxes, fitTextBox, fitGap, wrapLeading
   };
   root.ZadThameenJobCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

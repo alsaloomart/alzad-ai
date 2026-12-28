@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { BUILTINS, templateVisible } from '../server/templates.mjs';
 import { VIS_TOOLS } from '../server/admin.mjs';
-import { canAccessThameenJob, handleThameenJob } from '../server/thameen-job.mjs';
+import { canAccessThameenJob, handleThameenJob, isThameenJobAsset, normalizeAssetRel } from '../server/thameen-job.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -41,13 +41,14 @@ test('القالب مسجل لإدارة ثمين والتبويبات التس�
   assert.equal(d.email, 'HR.ALZAAD@ORG.SA');
   assert.deepEqual(d.conditions.map((x) => x.text), ['سعودي الجنسية', 'يحمل رخصة سارية', 'متفرغ', 'لديه القدرة على تحمل السفر']);
   assert.deepEqual(d.benefits.map((x) => x.text), ['راتب شهري 3000 ريال', 'التسجيل في التأمينات الاجتماعية', 'توفير سكن داخل مقر العمل للعزاب']);
-  assert.equal(d.styles.job.font, 'Alexandria');
+  assert.equal(d.styles.job.font, 'TJ Alexandria');
   assert.ok(C.FONTS.length >= 4);
   assert.equal(d.sections.conditions.itemGap, d.sections.benefits.itemGap);
   assert.equal(d.styles.job.weight, 500);
   assert.equal(d.conditions[0].style.weight, 600);
   assert.equal(d.conditions[0].style.size, 31);
-  assert.equal(d.styles.condHead.size, 45);
+  assert.equal(d.styles.condHead.size, 46);
+  assert.equal(d.sections.conditions.bullets.size, 22);
   assert.equal(d.styles.email.weight, 400);
 });
 
@@ -118,8 +119,34 @@ test('تنبيه التجاوز لا يحذف النص، والبرومبت يت
   assert.match(p, /شعار ثمين/);
   assert.match(p, /لا تضف أي عناصر/);
   assert.match(p, /التصميم المرجعي/);
+  assert.match(p, /المحاذاة العمودية/);
+  assert.match(p, /تباعد الشروط/);
   s.showEmail = false;
-  assert.match(C.buildPrompt(s), /البريد الإلكتروني: مخفي/);
+  s.showConditions = false;
+  const hidden = C.buildPrompt(s);
+  assert.doesNotMatch(hidden, /الشروط الظاهرة فقط/);
+  assert.doesNotMatch(hidden, /سعودي الجنسية/);
+  assert.equal(C.nearestWeight('TJ Tajawal', 600), 500);
+  assert.equal(C.nearestWeight('TJ Cairo', 600), 600);
+  const styled = C.defaultState();
+  styled.selected = 'conditions';
+  C.applyStyle(styled, 'conditions', { size: 26, color: '#951A41' }, false);
+  assert.equal(styled.conditions[0].style.size, 26);
+  assert.equal(styled.conditions[3].style.color, '#951A41');
+  assert.equal(styled.benefits[0].style.size, 31);
+  assert.equal(C.styleTarget(styled, 'qr'), null);
+  styled.boxes.job.x = -40;
+  styled.boxes.job.w = 2000;
+  C.clampStateBoxes(styled);
+  assert.equal(styled.boxes.job.x, 0);
+  assert.ok(styled.boxes.job.w <= 1440);
+  assert.equal(normalizeAssetRel('thameen-job/./base.png'), 'thameen-job/base.png');
+  assert.equal(isThameenJobAsset('thameen-job/foo/../base.png'), true);
+  assert.equal(isThameenJobAsset('monthly/base.png'), false);
+  assert.match(editor, /pointerdown/);
+  assert.doesNotMatch(editor, /window\.addEventListener\('mouseup'/);
+  assert.match(editor, /queueSave/);
+  assert.match(css, /tj-drawer/);
 });
 
 test('الصلاحيات: الموارد البشرية وثمين والمدير مسموحون، وغيرهم والإعلام والزائر ممنوعون', async () => {

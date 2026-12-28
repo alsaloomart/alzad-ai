@@ -310,6 +310,7 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
     if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) {
       let rel = '';
       try { rel = decodeURIComponent(p.slice('/assets/'.length)); } catch { rel = ''; }
+      rel = rel.replace(/\\/g, '/');
       if (isThameenJobAsset(rel)) {
         const staff = await currentStaff(req, { fresh: true });
         const vis = await readVisibility(getStore());

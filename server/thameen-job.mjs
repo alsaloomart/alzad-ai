@@ -36,8 +36,19 @@ export function canAccessThameenJob(staff, visibility) {
   return matchesScopes(staff, THAMEEN_JOB_SCOPES);
 }
 
+export function normalizeAssetRel(rel) {
+  const raw = String(rel || '').replace(/\\/g, '/');
+  const parts = [];
+  raw.split('/').forEach((part) => {
+    if (!part || part === '.') return;
+    if (part === '..') parts.pop();
+    else parts.push(part);
+  });
+  return parts.join('/');
+}
+
 export function isThameenJobAsset(rel) {
-  const n = String(rel || '').replace(/\\/g, '/');
+  const n = normalizeAssetRel(rel);
   return n === 'thameen-job/base.png' || n === 'thameen-job/reference.png';
 }
 
