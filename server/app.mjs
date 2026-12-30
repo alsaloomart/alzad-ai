@@ -13,6 +13,7 @@ import * as L from './local-admin.mjs';
 import { compressAll } from './kb.mjs';
 import { handleAdmin, readVisibility } from './admin.mjs';
 import { handleTemplates, canManageArtwork } from './templates.mjs';
+import { handleThameenJob, canAccessThameenJob, isThameenJobAsset } from './thameen-job.mjs';
 import { handleAudio } from './audio.mjs';
 import { handleLogos } from './logos.mjs';
 import { hasMediaGrant } from './authz.mjs';
@@ -306,7 +307,18 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
       return sendCompressed(req, res, variants, 'application/json; charset=utf-8', 'private, no-store', 'Cookie');
     }
 
-    if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) return serveAsset(req, res, p);
+    if (p.startsWith('/assets/') && (method === 'GET' || method === 'HEAD')) {
+      let rel = '';
+      try { rel = decodeURIComponent(p.slice('/assets/'.length)); } catch { rel = ''; }
+      rel = rel.replace(/\\/g, '/');
+      if (isThameenJobAsset(rel)) {
+        const staff = await currentStaff(req, { fresh: true });
+        const vis = await readVisibility(getStore());
+        const visibility = Object.prototype.hasOwnProperty.call(vis, 'thameen-job') ? vis['thameen-job'] : undefined;
+        if (!canAccessThameenJob(staff, visibility)) return json(res, staff ? 403 : 401, { error: staff ? 'forbidden' : 'unauthenticated' });
+      }
+      return serveAsset(req, res, p);
+    }
     if (p.startsWith('/letter-assets/') && (method === 'GET' || method === 'HEAD')) {
       const name = p.slice('/letter-assets/'.length);
       if (!name || name.includes('/') || name.includes('\\') || name.includes('..')) return json(res, 404, { error: 'not_found' });
@@ -345,6 +357,20 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
     /* صلاحيات ظهور القوالب والأدوات: عامة للقراءة (لا أسرار فيها)، والتعديل لمدير المنصة فقط */
     if (p === '/api/visibility' && method === 'GET') {
       return json(res, 200, { visibility: await readVisibility(getStore()) });
+    }
+
+    if (p === '/api/thameen-job' || p.startsWith('/api/thameen-job/')) {
+      const staff = await currentStaff(req, { fresh: true });
+      const origin = req.headers.origin || '';
+      const sameOrigin = ((origin && origin === expectedOrigin()) || req.headers['sec-fetch-site'] === 'same-origin')
+        && req.headers['x-requested-with'] === 'zad';
+      await handleThameenJob(p, method, {
+        staff, root, store: getStore(), sameOrigin,
+        readJson: async () => { const raw = await readBody(req, 2 * 1024 * 1024); return raw ? JSON.parse(raw) : {}; },
+        json: (status, obj) => json(res, status, obj),
+        send: (status, body, type, extra) => send(res, status, body, type, extra)
+      });
+      return;
     }
 
     if (p === '/api/templates' || p.startsWith('/api/templates/')) {
