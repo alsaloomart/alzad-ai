@@ -163,12 +163,12 @@
       const r = await fetch('/api/thameen-job/draft', { credentials: 'same-origin', headers: { Accept: 'application/json', 'x-requested-with': 'zad' } });
       if (r.ok) {
         const body = await r.json();
-        if (body && body.draft && body.draft.conditions) { state = C.normalizeFonts(body.draft); return; }
+        if (body && body.draft) { state = C.normalizeDraft(body.draft); return; }
       }
     } catch (e) {}
     try {
       const v = JSON.parse(localStorage.getItem(C.draftKey(userEmail())) || 'null');
-      if (v && v.conditions) state = C.normalizeFonts(v);
+      if (v) state = C.normalizeDraft(v);
     } catch (e) {
       note('تعذّر قراءة المسودة المحفوظة.');
     }
@@ -1124,7 +1124,7 @@
   window.ZadThameenJob = {
     init,
     getState: () => state,
-    setState: (s) => { state = C.normalizeFonts(s); refreshQr().then(() => { if ($('#tjBody')) renderPanel(); paint(); }); },
+    setState: (s) => { state = C.normalizeDraft(s); refreshQr().then(() => { if ($('#tjBody')) renderPanel(); paint(); }); },
     exportFile, paint, fitPreview
   };
   const boot = () => {

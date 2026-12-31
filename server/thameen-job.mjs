@@ -63,6 +63,61 @@ function draftEmail(staff) {
   return String(staff && staff.email || '').trim().toLowerCase();
 }
 
+const DRAFT_TEXT_MAX = 2000;
+const DRAFT_IMAGE_MAX = 900000;
+const DRAFT_JSON_MAX = 64 * 1024;
+const DRAFT_JSON_IMAGE_MAX = 960 * 1024;
+const DRAFT_KEYS_MAX = 80;
+const DRAFT_LIST_MAX = 200;
+const DRAFT_NODES_MAX = 4000;
+const DRAFT_DEPTH_MAX = 12;
+
+function inspectDraftValue(value, key, depth, acc) {
+  if (depth > DRAFT_DEPTH_MAX) return 'bad_draft';
+  acc.nodes += 1;
+  if (acc.nodes > DRAFT_NODES_MAX) return 'draft_too_large';
+  if (typeof value === 'string') {
+    const image = key === 'image' && value.startsWith('data:image/');
+    if (value.length > (image ? DRAFT_IMAGE_MAX : DRAFT_TEXT_MAX)) return 'draft_too_large';
+    if (image) acc.hasImage = true;
+    return null;
+  }
+  if (value == null || typeof value === 'number' || typeof value === 'boolean') return null;
+  if (Array.isArray(value)) {
+    if (value.length > DRAFT_LIST_MAX) return 'draft_too_large';
+    for (const item of value) {
+      const err = inspectDraftValue(item, key, depth + 1, acc);
+      if (err) return err;
+    }
+    return null;
+  }
+  if (typeof value === 'object') {
+    const keys = Object.keys(value);
+    if (keys.length > DRAFT_KEYS_MAX) return 'draft_too_large';
+    for (const k of keys) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return 'bad_draft';
+      const err = inspectDraftValue(value[k], k, depth + 1, acc);
+      if (err) return err;
+    }
+    return null;
+  }
+  return 'bad_draft';
+}
+
+/** حدود المسودة: نص كل حقل، وعدد العقد، وحجم JSON. التعقيد O(n) زمنًا ومساحة لحجم المسودة n. */
+export function validateThameenJobDraft(draft) {
+  if (!draft || typeof draft !== 'object' || Array.isArray(draft)) return 'bad_draft';
+  let json;
+  try { json = JSON.stringify(draft); } catch { return 'bad_draft'; }
+  if (typeof json !== 'string') return 'bad_draft';
+  const acc = { nodes: 0, hasImage: false };
+  const err = inspectDraftValue(draft, '', 0, acc);
+  if (err) return err;
+  const max = acc.hasImage ? DRAFT_JSON_IMAGE_MAX : DRAFT_JSON_MAX;
+  if (Buffer.byteLength(json) > max) return 'draft_too_large';
+  return null;
+}
+
 export async function handleThameenJob(p, method, deps) {
   if (p !== '/api/thameen-job' && !p.startsWith('/api/thameen-job/')) return false;
   const staff = deps.staff;
@@ -99,6 +154,11 @@ export async function handleThameenJob(p, method, deps) {
       try { body = await deps.readJson(); } catch { deps.json(400, { error: 'bad_body' }); return true; }
       if (!body || typeof body !== 'object' || !body.draft || typeof body.draft !== 'object') {
         deps.json(400, { error: 'bad_draft' });
+        return true;
+      }
+      const draftErr = validateThameenJobDraft(body.draft);
+      if (draftErr) {
+        deps.json(400, { error: draftErr });
         return true;
       }
       try {

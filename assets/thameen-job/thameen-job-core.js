@@ -277,8 +277,109 @@
     const walk = (st) => { if (st && st.font) st.font = canonFont(st.font); };
     if (!state || !state.styles) return state;
     Object.keys(state.styles).forEach((k) => walk(state.styles[k]));
-    ['conditions', 'benefits'].forEach((key) => (state[key] || []).forEach((it) => walk(it.style)));
+    ['conditions', 'benefits'].forEach((key) => (state[key] || []).forEach((it) => walk(it && it.style)));
     return lockTextColors(state);
+  }
+
+  function asBool(v, fallback) {
+    return typeof v === 'boolean' ? v : fallback;
+  }
+
+  function asText(v, fallback) {
+    return typeof v === 'string' ? v : fallback;
+  }
+
+  function asNum(v, fallback) {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function mergeStyle(raw, fallback) {
+    const st = textStyle(fallback);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return st;
+    if (typeof raw.font === 'string' && raw.font) st.font = canonFont(raw.font);
+    st.size = asNum(raw.size, st.size);
+    st.weight = asNum(raw.weight, st.weight);
+    if (typeof raw.color === 'string') st.color = raw.color;
+    st.opacity = asNum(raw.opacity, st.opacity);
+    st.tracking = asNum(raw.tracking, st.tracking);
+    st.leading = asNum(raw.leading, st.leading);
+    st.para = asNum(raw.para, st.para);
+    if (typeof raw.align === 'string') st.align = raw.align;
+    if (typeof raw.valign === 'string') st.valign = raw.valign;
+    if (typeof raw.dir === 'string') st.dir = raw.dir;
+    if (raw.colorGrad && typeof raw.colorGrad === 'object') st.colorGrad = { ang: asNum(raw.colorGrad.ang, 0), span: asNum(raw.colorGrad.span, 58) };
+    return st;
+  }
+
+  function mergeBox(raw, fallback) {
+    const box = boxStyle(fallback);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return box;
+    ['x', 'y', 'w', 'h', 'padT', 'padR', 'padB', 'padL', 'marT', 'marR', 'marB', 'marL', 'radius'].forEach((k) => {
+      box[k] = asNum(raw[k], box[k]);
+    });
+    if (typeof raw.fill === 'string') box.fill = raw.fill;
+    box.auto = asBool(raw.auto, box.auto);
+    return clampBox(box);
+  }
+
+  function mergeSection(raw, fallback) {
+    const section = sectionStyle(fallback);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return section;
+    section.headToItems = asNum(raw.headToItems, section.headToItems);
+    section.itemGap = asNum(raw.itemGap, section.itemGap);
+    const bullets = raw.bullets && typeof raw.bullets === 'object' ? raw.bullets : {};
+    section.bullets.size = asNum(bullets.size, section.bullets.size);
+    if (typeof bullets.color === 'string') section.bullets.color = bullets.color;
+    if (typeof bullets.shape === 'string') section.bullets.shape = bullets.shape;
+    section.bullets.gap = asNum(bullets.gap, section.bullets.gap);
+    return section;
+  }
+
+  function mergeItem(raw) {
+    const base = item('', { style: textStyle({ size: 31, weight: 600, leading: 1.48 }) });
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+    if (typeof raw.id === 'string' && raw.id) base.id = raw.id;
+    base.text = asText(raw.text, '');
+    base.hidden = !!raw.hidden;
+    base.style = mergeStyle(raw.style, { size: 31, weight: 600, leading: 1.48 });
+    base.dx = asNum(raw.dx, 0);
+    base.dy = asNum(raw.dy, 0);
+    return base;
+  }
+
+  /** يطبّع مسودة محفوظة بشكل ناقص أو تالف إلى حالة صالحة. التعقيد O(k) لعدد البنود والمفاتيح k. */
+  function normalizeDraft(raw) {
+    const d = defaultState();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return normalizeFonts(d);
+    d.jobTitle = asText(raw.jobTitle, d.jobTitle);
+    d.email = asText(raw.email, d.email);
+    d.showJob = asBool(raw.showJob, d.showJob);
+    d.showConditions = asBool(raw.showConditions, d.showConditions);
+    d.showBenefits = asBool(raw.showBenefits, d.showBenefits);
+    d.showEmail = asBool(raw.showEmail, d.showEmail);
+    d.showQr = asBool(raw.showQr, d.showQr);
+    d.applyAll = asBool(raw.applyAll, d.applyAll);
+    if (typeof raw.selected === 'string' && raw.selected) d.selected = raw.selected;
+    const qr = raw.qr && typeof raw.qr === 'object' && !Array.isArray(raw.qr) ? raw.qr : {};
+    d.qr = {
+      mode: asText(qr.mode, ''),
+      link: asText(qr.link, ''),
+      image: asText(qr.image, ''),
+      name: asText(qr.name, '')
+    };
+    if (Array.isArray(raw.conditions)) d.conditions = raw.conditions.map(mergeItem);
+    if (Array.isArray(raw.benefits)) d.benefits = raw.benefits.map(mergeItem);
+    const styles = raw.styles && typeof raw.styles === 'object' && !Array.isArray(raw.styles) ? raw.styles : {};
+    Object.keys(d.styles).forEach((key) => { d.styles[key] = mergeStyle(styles[key], d.styles[key]); });
+    const boxes = raw.boxes && typeof raw.boxes === 'object' && !Array.isArray(raw.boxes) ? raw.boxes : {};
+    Object.keys(d.boxes).forEach((key) => { d.boxes[key] = mergeBox(boxes[key], d.boxes[key]); });
+    const sections = raw.sections && typeof raw.sections === 'object' && !Array.isArray(raw.sections) ? raw.sections : {};
+    d.sections.conditions = mergeSection(sections.conditions, d.sections.conditions);
+    d.sections.benefits = mergeSection(sections.benefits, d.sections.benefits);
+    const gaps = raw.gaps && typeof raw.gaps === 'object' ? raw.gaps : {};
+    d.gaps.boxes = asNum(gaps.boxes, d.gaps.boxes);
+    return normalizeFonts(d);
   }
 
   function resetElement(state, id) {
@@ -536,7 +637,7 @@
     addItem, removeItem, duplicateItem, moveItem, toggleItem,
     styleTarget, applyStyle, resetElement, layoutBoxes, overflow,
     buildPrompt, History, textStyle, item, uid, draftKey, weightsFor,
-    itemRowHeight, estimateLines, canonFont, nearestWeight, normalizeFonts, lockTextColors,
+    itemRowHeight, estimateLines, canonFont, nearestWeight, normalizeFonts, normalizeDraft, lockTextColors,
     clampBox, clampStateBoxes, fitTextBox, fitGap, itemLeading
   };
   root.ZadThameenJobCore = api;
