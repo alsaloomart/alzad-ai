@@ -13,6 +13,7 @@ COPY assets ./assets
 COPY vendor ./vendor
 COPY letters ./letters
 COPY tests ./tests
+COPY HANDOFF.md ./
 RUN apk add --no-cache python3 unzip libreoffice-writer font-noto-arabic poppler-utils fontconfig \
   && mkdir -p /usr/share/fonts/truetype/mohanad \
   && cp /app/letters/fonts/*.ttf /usr/share/fonts/truetype/mohanad/ \

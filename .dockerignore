@@ -3,6 +3,7 @@
 node_modules
 docs
 *.md
+!HANDOFF.md
 chat-worker.js
 wrangler.toml
 .env
