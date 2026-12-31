@@ -2,7 +2,8 @@
  * إصدار خطابات المكتبة من خادم المنصة. الملفات الأصلية لا تُعدَّل.
  * التحميل: docx من النص الأصلي بعد استبدال الحقول، وPDF عبر LibreOffice حتى يبقى التخطيط العربي.
  */
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,11 +15,32 @@ import {
 const FILL = path.join(path.dirname(fileURLToPath(import.meta.url)), 'letters_fill.py');
 const ID_RE = /^[a-z0-9-]{1,40}$/;
 
-let chain = Promise.resolve();
-function queued(fn) {
-  const run = chain.then(fn, fn);
-  chain = run.then(() => {}, () => {});
+/* تحويل ليبر أوفيس يُسلسَل وحده. نص المعاينة لا ينتظره. */
+let officeChain = Promise.resolve();
+function queuedOffice(fn) {
+  const run = officeChain.then(fn, fn);
+  officeChain = run.then(() => {}, () => {});
   return run;
+}
+
+const FONT_FILES = {
+  'AL-Mohanad.ttf': 'AL-Mohanad.ttf',
+  'AL-Mohanad-Bold.ttf': 'AL-Mohanad Bold.ttf',
+  'AL-Mohanad-ExtraBold.ttf': 'AL-Mohanad Extra Bold.ttf'
+};
+let letterheadJpeg = null;
+
+export function readLetterAsset(root, name) {
+  if (name === 'letterhead.jpg') {
+    if (!letterheadJpeg) {
+      const doc = path.join(root, LETTERHEAD_DOC);
+      letterheadJpeg = execFileSync('unzip', ['-p', doc, 'word/media/image1.jpg']);
+    }
+    return { body: letterheadJpeg, type: 'image/jpeg' };
+  }
+  const file = FONT_FILES[name];
+  if (!file) return null;
+  return { body: readFileSync(path.join(root, 'letters', 'fonts', file)), type: 'font/ttf' };
 }
 
 function fill(payload) {
@@ -83,14 +105,15 @@ export async function invokeFill(payload) {
 }
 
 export function runLetterQueued(fn) {
-  return queued(fn);
+  return queuedOffice(fn);
 }
 
 export { layoutOf };
 
 export async function renderLetter(root, letter, values, formats, layout) {
   const extra = layout && typeof layout === 'object' ? layout : {};
-  return queued(async () => {
+  const needsOffice = formats.some((f) => f === 'pdf' || f === 'png');
+  const run = async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'zad-letter-'));
     try {
       const made = await fill({
@@ -119,7 +142,8 @@ export async function renderLetter(root, letter, values, formats, layout) {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
-  });
+  };
+  return needsOffice ? queuedOffice(run) : run();
 }
 
 function disposition(filename, fallback) {

@@ -18,7 +18,7 @@ import { handleAudio } from './audio.mjs';
 import { handleLogos } from './logos.mjs';
 import { hasMediaGrant } from './authz.mjs';
 import { departmentsForForm, scopeKnowledge } from './departments.mjs';
-import { handleLetters } from './letters.mjs';
+import { handleLetters, readLetterAsset } from './letters.mjs';
 import { ensureBulkJanitor, handleLettersBulk } from './letters-bulk.mjs';
 
 const TYPES = {
@@ -318,6 +318,19 @@ export function createApp({ cfg, content, fullKb, store, pool, live, fetchImpl =
         if (!canAccessThameenJob(staff, visibility)) return json(res, staff ? 403 : 401, { error: staff ? 'forbidden' : 'unauthenticated' });
       }
       return serveAsset(req, res, p);
+    }
+    if (p.startsWith('/letter-assets/') && (method === 'GET' || method === 'HEAD')) {
+      const name = p.slice('/letter-assets/'.length);
+      if (!name || name.includes('/') || name.includes('\\') || name.includes('..')) return json(res, 404, { error: 'not_found' });
+      let asset = null;
+      try { asset = readLetterAsset(root, name); } catch { asset = null; }
+      if (!asset) return json(res, 404, { error: 'not_found' });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', asset.type);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Content-Length', asset.body.length);
+      if (method === 'HEAD') return res.end();
+      return res.end(asset.body);
     }
     if (p.startsWith('/muwahid-button/') && (method === 'GET' || method === 'HEAD')) {
       const m = /^\/muwahid-button\/([a-f0-9]{64})\.css$/.exec(p);
