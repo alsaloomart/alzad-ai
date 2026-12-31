@@ -2,8 +2,8 @@
 .github
 node_modules
 docs
-tests
 *.md
+!HANDOFF.md
 chat-worker.js
 wrangler.toml
 .env

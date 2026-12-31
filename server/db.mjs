@@ -6,6 +6,10 @@ import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import pg from 'pg';
+import { backupBeforeMigrate } from './db-backup.mjs';
+import {
+  snapshotCert, compareCertSnapshots, CertGuardError, migrationCannotRunInTransaction
+} from './cert-guard.mjs';
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'db', 'migrations');
 
@@ -22,25 +26,55 @@ export function createPool(cfg) {
   return pool;
 }
 
-export async function migrate(pool, log) {
+export async function migrate(pool, log, opts = {}) {
+  const dir = opts.dir || MIGRATIONS_DIR;
+  const env = opts.env || process.env;
   const client = await pool.connect();
   try {
     await client.query('SELECT pg_advisory_lock(727272)');
     await client.query(`CREATE TABLE IF NOT EXISTS art_schema_migrations (
       version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
     const done = new Set((await client.query('SELECT version FROM art_schema_migrations')).rows.map((r) => r.version));
-    const files = (await readdir(MIGRATIONS_DIR)).filter((f) => /^\d+_.+\.sql$/.test(f)).sort();
-    for (const f of files) {
-      if (done.has(f)) continue;
-      const sql = await readFile(path.join(MIGRATIONS_DIR, f), 'utf8');
+    const files = (await readdir(dir)).filter((f) => /^\d+_.+\.sql$/.test(f)).sort();
+    const pending = files.filter((f) => !done.has(f));
+    if (pending.length) await backupBeforeMigrate(pool, log, env);
+    let before = await snapshotCert(client);
+    for (const f of pending) {
+      const sql = await readFile(path.join(dir, f), 'utf8');
+      const noTx = migrationCannotRunInTransaction(sql);
+      if (noTx && before.tables && (before.template || (before.versions && before.versions.length))) {
+        if (log) log.error('cert_guard_failed', { reason: 'non_transactional_migration', version: f });
+        throw new CertGuardError('non_transactional_migration:' + f);
+      }
+      if (noTx) {
+        await client.query(sql);
+        const after = await snapshotCert(client);
+        const reason = compareCertSnapshots(before, after);
+        if (reason) {
+          if (log) log.error('cert_guard_failed', { reason, version: f });
+          throw new CertGuardError(reason);
+        }
+        await client.query('INSERT INTO art_schema_migrations (version) VALUES ($1)', [f]);
+        before = after;
+        if (log) log.info('db_migration_applied', { version: f });
+        continue;
+      }
       await client.query('BEGIN');
       try {
         await client.query(sql);
+        const after = await snapshotCert(client);
+        const reason = compareCertSnapshots(before, after);
+        if (reason) {
+          await client.query('ROLLBACK');
+          if (log) log.error('cert_guard_failed', { reason, version: f });
+          throw new CertGuardError(reason);
+        }
         await client.query('INSERT INTO art_schema_migrations (version) VALUES ($1)', [f]);
         await client.query('COMMIT');
+        before = after;
         if (log) log.info('db_migration_applied', { version: f });
       } catch (e) {
-        await client.query('ROLLBACK');
+        try { await client.query('ROLLBACK'); } catch {}
         throw e;
       }
     }
