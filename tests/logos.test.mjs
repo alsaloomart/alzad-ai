@@ -419,6 +419,43 @@ test('واجهة المكتبة: أداة في أدوات الهوية والإ�
   assert.equal(f.lgWarnText([]), '');
 });
 
+test('بطاقة الزاد في شهر وحدها فيها حقل تاريخ قابل للتعديل', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = html.indexOf('const LG_MAX_COLORS=');
+  const end = html.indexOf('window.ZadLogos = (() => {');
+  const esc = html.slice(html.indexOf('const tplEsc='), html.indexOf('const tplPenHtml='));
+  const f = new Function(esc + html.slice(start, end) + '; return { lgCardsHtml, LG_MONTH_ID, LG_MONTH_DATE, LG_MONTH_NAT, lgIsMonthLogo, lgMonthDateOf };')();
+  assert.equal(f.LG_MONTH_ID, 'lg-17afe6d225e1c7d5');
+  assert.equal(f.LG_MONTH_DATE, '21 / 5 / 1447 هـ  -  20 / 6 / 1448 هـ | نوفمبر 2026 م');
+  assert.equal(f.LG_MONTH_NAT.weight, 700);
+  assert.equal(f.LG_MONTH_NAT.size, 85);
+  assert.equal(f.LG_MONTH_NAT.maskY, 470);
+  const month = { id: f.LG_MONTH_ID, title: 'الزاد في شهر', colors: ZAD_LOGO_COLORS, gradient: ZAD_LOGO_GRADIENT };
+  const other = { id: 'lg-0123456789abcdef', title: 'برنامج', colors: ZAD_LOGO_COLORS, gradient: ZAD_LOGO_GRADIENT };
+  const monthHtml = f.lgCardsHtml([month], false);
+  const otherHtml = f.lgCardsHtml([other], false);
+  assert.match(monthHtml, /data-lgdate="lg-17afe6d225e1c7d5"/);
+  assert.match(monthHtml, /21 \/ 5 \/ 1447 هـ  -  20 \/ 6 \/ 1448 هـ \| نوفمبر 2026 م/);
+  assert.match(monthHtml, /التاريخ/);
+  assert.match(monthHtml, /<rect x="3.5" y="5.5" width="17" height="15"/);
+  assert.doesNotMatch(otherHtml, /data-lgdate=/);
+  assert.equal(f.lgIsMonthLogo(month), true);
+  assert.equal(f.lgIsMonthLogo(other), false);
+  assert.equal(f.lgMonthDateOf({}), f.LG_MONTH_DATE);
+  assert.equal(f.lgMonthDateOf({ dateText: 'رمضان 1448 هـ' }), 'رمضان 1448 هـ');
+  assert.equal(f.lgMonthDateOf({ dateText: '' }), '');
+  const custom = f.lgCardsHtml([month], false, { [f.LG_MONTH_ID]: { dateText: 'رمضان 1448 هـ' } });
+  assert.match(custom, /value="رمضان 1448 هـ"/);
+  const tint = html.slice(html.indexOf('const LgTint=(()=>{'), html.indexOf('window.ZadLogos = (() => {'));
+  assert.match(tint, /maskMonthDate/);
+  assert.match(tint, /drawMonthDate/);
+  assert.match(tint, /monthDate/);
+  assert.match(tint, /ItfHuwiyaArabic-Bold\.ttf/);
+  assert.match(html, /id !== LG_MONTH_ID\) return/);
+  assert.match(html, /\.zlb-date-lab\{[^}]*background:#F2F2F2/);
+  assert.doesNotMatch(html.slice(html.indexOf('.zlb-date{'), html.indexOf('.zlb-date{') + 500), /#951A41|#941A41|rgba\(149,\s*26,\s*65/);
+});
+
 test('ملاحظتا المراجعة: شريط الحفظ لا يغطي آخر عنصر، وزر المساعد لا يغطي آخر بطاقة على الجوال', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   /* ART/161-ز: الشريط خارج منطقة التمرير (.tplbody) فلا يغطي آخر عنصر ولا يحتاج scroll-padding */
