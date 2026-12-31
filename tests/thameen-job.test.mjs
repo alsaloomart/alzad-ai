@@ -2,10 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import http from 'node:http';
 import vm from 'node:vm';
 import { BUILTINS, templateVisible } from '../server/templates.mjs';
 import { VIS_TOOLS } from '../server/admin.mjs';
 import { canAccessThameenJob, handleThameenJob, isThameenJobAsset, normalizeAssetRel } from '../server/thameen-job.mjs';
+import { createApp, createLogger } from '../server/app.mjs';
+import { loadConfig } from '../server/config.mjs';
+import { loadContent } from '../server/kb.mjs';
+import { sha256Hex } from '../server/muwahid.mjs';
+import { createPool, createStore, migrate } from '../server/db.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -306,4 +312,319 @@ test('الباركود المولّد يُفك إلى الرابط المدخل�
   const base = readFileSync(new URL('../assets/thameen-job/base.png', import.meta.url));
   assert.equal(base.readUInt32BE(16), 1440);
   assert.equal(base.readUInt32BE(20), 2560);
+});
+
+function draftStore() {
+  const drafts = new Map();
+  return {
+    drafts,
+    async getSetting() { return null; },
+    async getThameenJobDraft(email) { return drafts.has(email) ? drafts.get(email) : null; },
+    async setThameenJobDraft(email, data) { drafts.set(email, JSON.parse(JSON.stringify(data))); }
+  };
+}
+
+async function callDraft(staff, method, store, extra = {}) {
+  let out;
+  const query = extra.query || new URLSearchParams();
+  const headers = extra.headers || {};
+  await handleThameenJob('/api/thameen-job/draft', method, {
+    staff, root, store, sameOrigin: extra.sameOrigin !== false,
+    query,
+    header: (name) => headers[String(name || '').toLowerCase()] || headers[name] || '',
+    readJson: async () => extra.body || {},
+    json: (status, obj) => { out = { status, obj }; },
+    send: (status, body) => { out = { status, body }; }
+  });
+  return out;
+}
+
+test('ملكية المسودة: القراءة والكتابة ببريد الجلسة فقط حتى مع بريد آخر في الطلب', async () => {
+  const store = draftStore();
+  const staffA = { role: 'staff', isActive: true, departments: ['sec-hr'], email: 'hr.a@example.com' };
+  const staffB = { role: 'staff', isActive: true, departments: ['dept-thameen'], email: 'th.b@example.com' };
+  const draftA = { jobTitle: 'مسودة أ', conditions: [{ text: 'أ' }] };
+  const draftB = { jobTitle: 'مسودة ب', conditions: [{ text: 'ب' }] };
+  await store.setThameenJobDraft('hr.a@example.com', draftA);
+  await store.setThameenJobDraft('th.b@example.com', draftB);
+
+  const spoof = {
+    query: new URLSearchParams({ email: 'th.b@example.com' }),
+    headers: { 'x-email': 'th.b@example.com', 'x-staff-email': 'th.b@example.com' },
+    body: { email: 'th.b@example.com', draft: { jobTitle: 'محاولة', conditions: [] } }
+  };
+  const gotA = await callDraft(staffA, 'GET', store, spoof);
+  assert.equal(gotA.status, 200);
+  assert.deepEqual(gotA.obj.draft, draftA);
+  const gotB = await callDraft(staffB, 'GET', store, {
+    query: new URLSearchParams({ email: 'hr.a@example.com' }),
+    headers: { 'x-email': 'hr.a@example.com' },
+    body: { email: 'hr.a@example.com' }
+  });
+  assert.equal(gotB.status, 200);
+  assert.deepEqual(gotB.obj.draft, draftB);
+
+  const saved = { jobTitle: 'حفظ أ', conditions: [{ text: 'شرط أ' }] };
+  const putA = await callDraft(staffA, 'PUT', store, {
+    query: new URLSearchParams({ email: 'th.b@example.com' }),
+    headers: { 'x-email': 'th.b@example.com' },
+    body: { email: 'th.b@example.com', draft: saved }
+  });
+  assert.equal(putA.status, 200);
+  assert.deepEqual(await store.getThameenJobDraft('hr.a@example.com'), saved);
+  assert.deepEqual(await store.getThameenJobDraft('th.b@example.com'), draftB);
+});
+
+test('المسودة ترفض غير المخوّلين بـ 403 على القراءة والحفظ', async () => {
+  const store = draftStore();
+  await store.setThameenJobDraft('fin@example.com', { jobTitle: 'سري', conditions: [] });
+  const denied = [
+    { role: 'staff', isActive: true, departments: ['dept-finance'], email: 'fin@example.com' },
+    { role: 'staff', isActive: true, departments: ['sec-pmo'], email: 'pmo@example.com' },
+    { role: 'media', isActive: true, departments: ['sec-media'], email: 'media@example.com' },
+    { role: 'staff', isActive: true, departments: '*', email: 'star@example.com' }
+  ];
+  for (const staff of denied) {
+    assert.equal((await callDraft(staff, 'GET', store)).status, 403);
+    assert.equal((await callDraft(staff, 'PUT', store, { body: { draft: { jobTitle: 'x', conditions: [] } } })).status, 403);
+  }
+  assert.equal((await callDraft(null, 'GET', store)).status, 401);
+  assert.equal(store.drafts.has('fin@example.com'), true);
+  assert.equal((await store.getThameenJobDraft('fin@example.com')).jobTitle, 'سري');
+});
+
+test('حدود المسودة: 2001 حرفًا وصورة كبيرة مسموحة تُحفظان، والتجاوز يُرفض', async () => {
+  const store = draftStore();
+  const staffA = { role: 'staff', isActive: true, departments: ['sec-hr'], email: 'hr.a@example.com' };
+  const ok = await callDraft(staffA, 'PUT', store, { body: { draft: { jobTitle: 'سائق', conditions: [{ text: 'سعودي الجنسية' }] } } });
+  assert.equal(ok.status, 200);
+  const longField = await callDraft(staffA, 'PUT', store, { body: { draft: { jobTitle: 'س'.repeat(2001), conditions: [] } } });
+  assert.equal(longField.status, 200);
+  assert.equal((await store.getThameenJobDraft('hr.a@example.com')).jobTitle.length, 2001);
+  const image = 'data:image/png;base64,' + 'A'.repeat(950000);
+  const withImage = await callDraft(staffA, 'PUT', store, { body: { draft: { jobTitle: 'سائق', conditions: [], qr: { image } } } });
+  assert.equal(withImage.status, 200);
+  assert.equal((await store.getThameenJobDraft('hr.a@example.com')).qr.image.length, image.length);
+  const tooLong = await callDraft(staffA, 'PUT', store, { body: { draft: { jobTitle: 'س'.repeat(10001), conditions: [] } } });
+  assert.equal(tooLong.status, 400);
+  assert.equal(tooLong.obj.error, 'draft_too_large');
+  const bulky = { jobTitle: 'سائق', conditions: [], qr: { image: 'data:image/png;base64,' + 'B'.repeat(2 * 1024 * 1024) } };
+  const tooBig = await callDraft(staffA, 'PUT', store, { body: { draft: bulky } });
+  assert.equal(tooBig.status, 400);
+  assert.equal(tooBig.obj.error, 'draft_too_large');
+  assert.equal((await store.getThameenJobDraft('hr.a@example.com')).qr.image.length, image.length);
+});
+
+test('المسار الحقيقي عبر التطبيق يعزل مسودة كل موظف ويرفض غير المخوّل', async () => {
+  const tokenA = 'A'.repeat(43);
+  const tokenB = 'B'.repeat(43);
+  const tokenF = 'F'.repeat(43);
+  const issuer = 'https://login.microsoftonline.com/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/v2.0';
+  const people = {
+    a: { id: 'hra', email: 'hr.a@example.com', name: 'موارد أ', role: 'staff', departments: ['sec-hr'], isActive: true },
+    b: { id: 'thb', email: 'th.b@example.com', name: 'ثمين ب', role: 'staff', departments: ['dept-thameen'], isActive: true },
+    f: { id: 'fin', email: 'fin@example.com', name: 'مالية', role: 'staff', departments: ['dept-finance'], isActive: true }
+  };
+  const tokens = { [sha256Hex(tokenA)]: people.a, [sha256Hex(tokenB)]: people.b, [sha256Hex(tokenF)]: people.f };
+  const drafts = new Map();
+  const store = {
+    async findSession(hash, now) {
+      const staff = tokens[hash];
+      if (!staff) return null;
+      return { issuer, accessExpiresAt: now + 60_000, staffId: staff.id };
+    },
+    async findStaff(id) { return Object.values(people).find((s) => s.id === id) || null; },
+    async getSetting() { return null; },
+    async getThameenJobDraft(email) { return drafts.has(email) ? drafts.get(email) : null; },
+    async setThameenJobDraft(email, data) { drafts.set(email, JSON.parse(JSON.stringify(data))); }
+  };
+  const cfg = loadConfig({
+    NODE_ENV: 'test', COOKIE_SECURE: 'false', DATABASE_URL: 'postgres://127.0.0.1/art_test', SESSION_SECRET: 's'.repeat(48),
+    ENTRA_ENABLED: 'true', ENTRA_TENANT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    ENTRA_CLIENT_ID: 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff', ENTRA_CLIENT_SECRET: 'test-only-not-a-secret',
+    ENTRA_REDIRECT_URI: 'https://art.example.test/auth/callback'
+  });
+  const app = createApp({ cfg, content: loadContent(root), store, root, log: createLogger('error', { write() {} }) });
+  const srv = http.createServer(app);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const hdr = (token, extra = {}) => ({
+    cookie: 'art_session=' + token,
+    'x-requested-with': 'zad',
+    'sec-fetch-site': 'same-origin',
+    Accept: 'application/json',
+    ...extra
+  });
+  try {
+    const putA = await fetch(base + '/api/thameen-job/draft', {
+      method: 'PUT', headers: hdr(tokenA, { 'content-type': 'application/json' }),
+      body: JSON.stringify({ email: people.b.email, draft: { jobTitle: 'من أ', conditions: [{ text: 'أ' }] } })
+    });
+    assert.equal(putA.status, 200);
+    const putB = await fetch(base + '/api/thameen-job/draft', {
+      method: 'PUT', headers: hdr(tokenB, { 'content-type': 'application/json' }),
+      body: JSON.stringify({ email: people.a.email, draft: { jobTitle: 'من ب', conditions: [{ text: 'ب' }] } })
+    });
+    assert.equal(putB.status, 200);
+    assert.equal(drafts.get(people.a.email).jobTitle, 'من أ');
+    assert.equal(drafts.get(people.b.email).jobTitle, 'من ب');
+
+    const getA = await fetch(base + '/api/thameen-job/draft?email=' + encodeURIComponent(people.b.email), {
+      headers: hdr(tokenA, { 'x-email': people.b.email, 'x-staff-email': people.b.email })
+    });
+    assert.equal(getA.status, 200);
+    assert.equal((await getA.json()).draft.jobTitle, 'من أ');
+
+    const denyGet = await fetch(base + '/api/thameen-job/draft?email=' + encodeURIComponent(people.a.email), {
+      headers: hdr(tokenF, { 'x-email': people.a.email })
+    });
+    assert.equal(denyGet.status, 403);
+    const denyPut = await fetch(base + '/api/thameen-job/draft', {
+      method: 'PUT', headers: hdr(tokenF, { 'content-type': 'application/json' }),
+      body: JSON.stringify({ email: people.a.email, draft: { jobTitle: 'اختراق', conditions: [] } })
+    });
+    assert.equal(denyPut.status, 403);
+    assert.equal(drafts.get(people.a.email).jobTitle, 'من أ');
+  } finally {
+    srv.close();
+  }
+});
+
+test('المسودة التالفة تُطبَّع إلى حالة افتراضية بلا رمي', () => {
+  const broken = [
+    null,
+    'نص',
+    12,
+    [],
+    { conditions: 'تالف', styles: null, boxes: 1, sections: 'x' },
+    { conditions: [{ text: 9, style: null }], styles: { job: null }, boxes: { job: 'bad' } },
+    { jobTitle: 3, email: {}, qr: 'bad', conditions: [null, { text: 'بند' }] }
+  ];
+  for (const raw of broken) {
+    const state = C.normalizeDraft(raw);
+    assert.equal(typeof state.jobTitle, 'string');
+    assert.ok(Array.isArray(state.conditions));
+    assert.ok(state.styles && state.styles.job && state.styles.job.font);
+    assert.ok(state.boxes && state.boxes.job);
+    assert.ok(state.sections && state.sections.conditions);
+    assert.doesNotThrow(() => C.layoutBoxes(state));
+    assert.doesNotThrow(() => C.buildPrompt(state));
+    assert.doesNotThrow(() => C.overflow(state));
+  }
+  const kept = C.normalizeDraft({ jobTitle: 'محاسب', conditions: [{ id: 'c1', text: 'شرط محفوظ', hidden: false }] });
+  assert.equal(kept.jobTitle, 'محاسب');
+  assert.equal(kept.conditions[0].text, 'شرط محفوظ');
+  assert.equal(kept.conditions[0].style.size, 31);
+  assert.match(editor, /C\.normalizeDraft/);
+});
+
+test('تحميل المسودة يحفظ كل الحقول بما فيها التدرج والصورة', () => {
+  const state = C.defaultState();
+  state.jobTitle = 'محاسب ميداني';
+  state.email = 'jobs@example.com';
+  state.showQr = true;
+  state.qr = { mode: 'image', link: '', image: 'data:image/png;base64,QUJD', name: 'qr.png' };
+  state.boxes.job.fillGrad = { ang: 20, span: 40 };
+  state.boxes.conditions.fillGrad = { ang: 90, span: 58 };
+  state.boxes.benefits.fillGrad = null;
+  state.sections.conditions.bullets.colorGrad = { ang: 15, span: 50 };
+  state.sections.benefits.bullets.colorGrad = { ang: 200, span: 30 };
+  state.styles.job.colorGrad = { ang: 10, span: 40 };
+  state.conditions[0].style.colorGrad = { ang: 5, span: 20 };
+  state.gaps.boxes = 28;
+  state.selected = 'conditions';
+  state.applyAll = true;
+  const saved = C.clone(state);
+  const loaded = C.normalizeDraft(saved);
+  assert.deepEqual(loaded, saved);
+  const again = C.normalizeDraft(C.clone(loaded));
+  assert.deepEqual(again, saved);
+});
+
+test('فشل الحفظ التلقائي يظهر رسالة عربية ولا يُبتلع بصمت', () => {
+  const saveFn = editor.slice(editor.indexOf('function saveDraft'), editor.indexOf('async function loadDraft'));
+  assert.match(saveFn, /note\('تعذّر حفظ المسودة على الخادم.'\)/);
+  assert.doesNotMatch(saveFn, /else if \(explicit && r\.status !== 503/);
+  assert.doesNotMatch(saveFn, /if \(explicit && !staticHost\(\)\) note\('تعذّر حفظ المسودة على الخادم.'\)/);
+  assert.match(saveFn, /else if \(serverOk \|\| !serverTried\) \{\s*note\(''\);/);
+});
+
+test('المسار الحقيقي يرفض جسم المسودة الأكبر من حد الطلب', async () => {
+  const tokenA = 'A'.repeat(43);
+  const issuer = 'https://login.microsoftonline.com/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/v2.0';
+  const staff = { id: 'hra', email: 'hr.a@example.com', name: 'موارد أ', role: 'staff', departments: ['sec-hr'], isActive: true };
+  const store = {
+    async findSession(hash, now) {
+      if (hash !== sha256Hex(tokenA)) return null;
+      return { issuer, accessExpiresAt: now + 60_000, staffId: staff.id };
+    },
+    async findStaff(id) { return id === staff.id ? staff : null; },
+    async getSetting() { return null; },
+    async getThameenJobDraft() { return null; },
+    async setThameenJobDraft() { throw new Error('should_not_write'); }
+  };
+  const cfg = loadConfig({
+    NODE_ENV: 'test', COOKIE_SECURE: 'false', DATABASE_URL: 'postgres://127.0.0.1/art_test', SESSION_SECRET: 's'.repeat(48),
+    ENTRA_ENABLED: 'true', ENTRA_TENANT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    ENTRA_CLIENT_ID: 'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff', ENTRA_CLIENT_SECRET: 'test-only-not-a-secret',
+    ENTRA_REDIRECT_URI: 'https://art.example.test/auth/callback'
+  });
+  const app = createApp({ cfg, content: loadContent(root), store, root, log: createLogger('error', { write() {} }) });
+  const srv = http.createServer(app);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const huge = JSON.stringify({ draft: { jobTitle: 'سائق', conditions: [], pad: 'x'.repeat(2 * 1024 * 1024) } });
+    const r = await fetch(base + '/api/thameen-job/draft', {
+      method: 'PUT',
+      headers: {
+        cookie: 'art_session=' + tokenA,
+        'x-requested-with': 'zad',
+        'sec-fetch-site': 'same-origin',
+        'content-type': 'application/json'
+      },
+      body: huge
+    });
+    assert.ok(r.status === 400 || r.status === 413);
+  } finally {
+    srv.close();
+  }
+});
+
+const DB = process.env.TEST_DATABASE_URL;
+const skipDb = !DB && 'TEST_DATABASE_URL غير مضبوط';
+
+test('PostgreSQL: قراءة المسودة وكتابتها معزولتان ببريد المالك', { skip: skipDb }, async () => {
+  const admin = createPool({ databaseUrl: DB });
+  const schema = 'thameen_job_draft_test';
+  let pool;
+  try {
+    await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    const url = new URL(DB);
+    url.searchParams.set('options', `-csearch_path=${schema}`);
+    pool = createPool({ databaseUrl: url.toString() });
+    await migrate(pool, createLogger('error', { write() {} }));
+    const applied = await pool.query('SELECT version FROM art_schema_migrations WHERE version = $1', ['020_thameen_job_drafts.sql']);
+    assert.equal(applied.rowCount, 1);
+    const store = createStore(pool);
+    const emailA = 'hr.a@example.com';
+    const emailB = 'th.b@example.com';
+    await store.setThameenJobDraft(emailA, { jobTitle: 'مسودة أ', owner: 'a' });
+    await store.setThameenJobDraft(emailB, { jobTitle: 'مسودة ب', owner: 'b' });
+    assert.deepEqual(await store.getThameenJobDraft(emailA), { jobTitle: 'مسودة أ', owner: 'a' });
+    assert.deepEqual(await store.getThameenJobDraft(emailB), { jobTitle: 'مسودة ب', owner: 'b' });
+    await store.setThameenJobDraft(emailA, { jobTitle: 'تحديث أ', owner: 'a2' });
+    assert.deepEqual(await store.getThameenJobDraft(emailA), { jobTitle: 'تحديث أ', owner: 'a2' });
+    assert.deepEqual(await store.getThameenJobDraft(emailB), { jobTitle: 'مسودة ب', owner: 'b' });
+    const rows = await pool.query('SELECT email, data FROM art_thameen_job_drafts ORDER BY email');
+    assert.equal(rows.rowCount, 2);
+    assert.equal(rows.rows[0].email, emailA);
+    assert.equal(rows.rows[1].email, emailB);
+    assert.equal((await store.getThameenJobDraft('other@example.com')), null);
+  } finally {
+    if (pool) await pool.end();
+    try { await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`); } catch {}
+    await admin.end();
+  }
 });

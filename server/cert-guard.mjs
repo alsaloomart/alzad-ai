@@ -32,14 +32,14 @@ function tsNorm(v) {
 }
 
 async function tableExists(q, name) {
-  const r = await q.query('SELECT to_regclass($1) AS t', ['public.' + name]);
+  const r = await q.query('SELECT to_regclass($1) AS t', [name]);
   return !!(r.rows[0] && r.rows[0].t);
 }
 
 async function columnsOf(q, table) {
   const r = await q.query(
     `SELECT column_name FROM information_schema.columns
-     WHERE table_schema = 'public' AND table_name = $1`,
+     WHERE table_schema = current_schema() AND table_name = $1`,
     [table]
   );
   return new Set(r.rows.map((x) => x.column_name));
