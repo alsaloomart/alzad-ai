@@ -60,6 +60,10 @@ function startBackgroundDbRetry() {
       await attachDatabase(conn);
       log.info('db_reconnected');
     } catch (e) {
+      if (e && e.code === 'backup_failed') {
+        log.error('db_backup_failed_refuse_migrate', { reason: e.reason || 'backup_failed' });
+        process.exit(1);
+      }
       log.warn('db_background_retry_failed', { code: e && e.code });
     } finally {
       backgroundBusy = false;
@@ -72,6 +76,10 @@ if (cfg.databaseUrl) {
   try {
     await attachDatabase(await connectWithStartupRetry(cfg, log, { startupMs: retryEnv.startupMs }));
   } catch (e) {
+    if (e && e.code === 'backup_failed') {
+      log.error('db_backup_failed_refuse_migrate', { reason: e.reason || 'backup_failed' });
+      process.exit(1);
+    }
     log.error('db_unavailable_visitor_mode', { code: e && e.code });
     live.store = null;
     live.pool = null;

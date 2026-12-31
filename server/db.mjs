@@ -6,6 +6,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import pg from 'pg';
+import { backupBeforeMigrate } from './db-backup.mjs';
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'db', 'migrations');
 
@@ -26,6 +27,7 @@ export async function migrate(pool, log) {
   const client = await pool.connect();
   try {
     await client.query('SELECT pg_advisory_lock(727272)');
+    await backupBeforeMigrate(pool, log);
     await client.query(`CREATE TABLE IF NOT EXISTS art_schema_migrations (
       version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
     const done = new Set((await client.query('SELECT version FROM art_schema_migrations')).rows.map((r) => r.version));

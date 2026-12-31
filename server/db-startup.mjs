@@ -43,6 +43,7 @@ export async function connectWithStartupRetry(cfg, log, { startupMs = 60_000, in
       return await tryConnectDatabase(cfg, log);
     } catch (e) {
       lastErr = e;
+      if (e && e.code === 'backup_failed') throw e;
       attempt += 1;
       const backoff = Math.min(maxDelayMs, initialDelayMs * 2 ** (attempt - 1));
       const wait = Math.min(backoff, Math.max(0, deadline - Date.now()));

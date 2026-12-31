@@ -1,0 +1,188 @@
+{
+  "designs": [
+    {
+      "id": "cert",
+      "title": "شهادة شكر وتقدير",
+      "files": {
+        "assets/cert-bg.jpg": "d2860d479878fbf876d0998450774faeff11153cb84cbfe2fb5ff64ca3a0008a"
+      },
+      "slices": {
+        "<section class=\"view wrap icv\" id=\"v-cert\" … <section class=\"view wrap icv\" id=\"v-condo\"": "3f36ad25b285c6c5480c1cd9733815656a210f89a2146bb9183a6612d1693e78",
+        "const CERT_SZ={min:36,max:120,step:3}; … /* ===== clip export": "2c8611f7c94ff9e9c2336c2f7e56465c9edd496cba22312a93d58fc82789452f"
+      }
+    },
+    {
+      "id": "condo",
+      "title": "تعزية",
+      "files": {
+        "assets/condo-bg.jpg": "4b8039647d6545d5c0d72ea7d04fe501d661a0b512e3c6ae00f83ed0fcc8c11a"
+      },
+      "slices": {
+        "<section class=\"view wrap icv\" id=\"v-condo\" … <section class=\"view wrap icv\" id=\"v-welcome-back\"": "3ffc3ca259417f48b267cd9d83f49083019390aa8d4720e89c2e6c301d883546",
+        "/* condolence template */ … const WELCOME=(()=>{": "567104afb8c3d1bfe50821e0a2e41b2aa3efcd6ee2c9f90a98f6cb38d478117e"
+      }
+    },
+    {
+      "id": "welcome-back",
+      "title": "عودًا حميدًا للموظف",
+      "files": {
+        "assets/welcome-back-base.png": "10b9f060341f5c2bc8894b63666a72da35e656ab184e44d4b21a7ed91c555e0f"
+      },
+      "slices": {
+        "<section class=\"view wrap icv\" id=\"v-welcome-back\" … <section class=\"view wrap icv\" id=\"v-new-staff\"": "86cceb45165dfc1bf2543ef3d032b4cbec5ad116f68f83286f1df967c629923e",
+        "const WELCOME=(()=>{ … /* ===== قالبا «ترحيب موظف»": "af1360e9ba75c4048beecd360d66c69a97aa63bb511c2d0e3fa0a9b2af12b33a"
+      }
+    },
+    {
+      "id": "new-staff",
+      "title": "ترحيب موظف ( عرضي )",
+      "files": {
+        "assets/new-staff-base.png": "b7d2043bccb6a6c5098eb735a1cba3f2fd67f108c857fa305ddbb300bc1a1e4f"
+      },
+      "slices": {
+        "<section class=\"view wrap icv\" id=\"v-new-staff\" … <section class=\"view wrap icv\" id=\"v-new-staff-v\"": "b1e06bee1f3e820dbf4ce55e56d2ec91846c5fcd60d78ec4c1b468c9a48ae04c",
+        "/* ===== قالبا «ترحيب موظف» … window.NEWSTAFF=NEWSTAFF;window.NEWSTAFFV=NEWSTAFFV;": "8d89959b35446a9f4f612e3203e8d393fa540b4fc307426ab1a1cb3cf1049fdf"
+      }
+    },
+    {
+      "id": "new-staff-v",
+      "title": "ترحيب موظف ( طولي )",
+      "files": {
+        "assets/new-staff-v-base.png": "9a9a21e4cec8c590e4ea6013ba2f5c5b5c706d8cf18dd330871fee39f4319dea"
+      },
+      "slices": {
+        "<section class=\"view wrap icv\" id=\"v-new-staff-v\" … <section class=\"view wrap icv\" id=\"v-newborn\"": "c514b8f023f64d0a0b4b427f69e4540a4b3abfc38f94cf628e398fb98ef96deb",
+        "/* ===== قالبا «ترحيب موظف» … window.NEWSTAFF=NEWSTAFF;window.NEWSTAFFV=NEWSTAFFV;": "8d89959b35446a9f4f612e3203e8d393fa540b4fc307426ab1a1cb3cf1049fdf"
+      }
+    },
+    {
+      "id": "newborn",
+      "title": "تهنئة مولود",
+      "files": {
+        "assets/newborn-base.png": "35ba6a7ba07e6e48ee778e76684ce162e915715fdd5c2057931637d7ac968398",
+        "assets/newborn-female.jpg": "67113dcad5c416ed55e0202461295aa87df8c5bb536a5f3c12fc71058586fd6a"
+      },
+      "slices": {
+        "<section class=\"view wrap icv\" id=\"v-newborn\" … <section class=\"view wrap icv\" id=\"v-prof-cert\"": "d8794132d053724868e977e5f5d63da13123f6f8398ffdaec54c59f87e033df5",
+        "/* ===== قالب تهنئة مولود / مولودة … window.NEWBORN=NEWBORN;": "63367eea765ef256e1651de6c325bfa6efbbafbf949582b1fe81b92673fd3139"
+      }
+    },
+    {
+      "id": "prof-cert",
+      "title": "الحصول على شهادة مهنية",
+      "files": {
+        "assets/cert-frame.png": "1887463204a4b6d24968c0121508196360cb43624c51976d50c627186c69a18a",
+        "assets/cert-logo-white.png": "a8e9b35d51acf9e0b1aa017c9ca9c055080e61706bcd25a8de71719304a9386e",
+        "assets/cert-footer.png": "59b4f56681e1648b05395d7654894dcff03fc4364f0308347b48a09610320598"
+      },
+      "slices": {
+        "<section class=\"view wrap icv\" id=\"v-prof-cert\" … <section class=\"view wrap icv\" id=\"v-wa-dp\"": "9c3018905d622f88d83db61e35497f53e95d1185c3d4a68a5c190b744d43ac59",
+        "/* ===== الحصول على شهادة مهنية … window.PROFCERT=PROFCERT;": "7debf6841084c931f49fcb23e57756d7b0a0c5fb87281f2031b3b355b0ac6fdf"
+      }
+    },
+    {
+      "id": "endcard",
+      "title": "كليشة الختام",
+      "files": {
+        "assets/cliche-h.png": "f913c548c0432b51148e996cf66a073defb0ef95517055e4917fd662de99caee",
+        "assets/cliche-v.png": "831a425cfdc1d9873de4a4a204169e18a490bf23d350156c046a7f6709dd43b0",
+        "assets/bumper-1.mp4": "aada96ab225ece7ff1fa10ae00e7ceb22b3a9f0a29da4525d2f401233fb35ff8",
+        "assets/bumper-2.mp4": "907623f55606e0e816aa798765362140508837dc91f8ed1d6c28719badf9d485"
+      },
+      "slices": {
+        "<section class=\"view wrap ecv\" id=\"v-endcard\" … <section class=\"view wrap icv qrv\" id=\"v-qr\"": "8707bee4a898ddab6b4139991ee05257e1b321e6ba2a8a4909a1fd3caa023ab8",
+        "const SOCIAL=(()=>{ … /* ===== ZadTextFX:": "242173b1556a81037a6ec860749479e6f66cecd7a32d74467a70724bb9cd2563"
+      }
+    },
+    {
+      "id": "qr",
+      "title": "حركة الباركود",
+      "files": {
+        "assets/qr-default.jpg": "3ff4506ca869c7434987151c740d6676cf87522f9b834b2822a2f48a7df96234"
+      },
+      "slices": {
+        "<section class=\"view wrap icv qrv\" id=\"v-qr\" … <section class=\"view wrap icv\" id=\"v-cert\"": "4bbaaba9cc815a555c1284cd8b434e8d93b4d5c16eed63f4eea5cd455641873c",
+        "/* ===== QR code motion ===== */ … /* ===== logo usage guide ===== */": "5aba0feabc0029710d81b9de9026353912b71c9a6f2c8f533669afabee32ec21"
+      }
+    },
+    {
+      "id": "wa-dp",
+      "title": "صورة عرض واتس اب",
+      "files": {},
+      "slices": {
+        "<section class=\"view wrap icv\" id=\"v-wa-dp\" … <section class=\"view wrap\" id=\"v-monthly\"": "d7f9a40bea85dba4c92880150c94c1c0240abad0ab6d2780dcd08076496548e0",
+        "/* ===== صورة عرض واتس اب (قسم الإعلام) ===== … window.WADP=WADP;": "a7fd36f2f6e5df116f4cd9c61d3c5f39e180672e96078eac46d48135768c485e"
+      }
+    },
+    {
+      "id": "monthly",
+      "title": "الزاد في شهر",
+      "files": {
+        "assets/monthly/monthly-core.js": "d116cb0b4d74a7d8447a0e6650eb8ab664de4811dcb4b27c385efe3c8433945a",
+        "assets/monthly/monthly-render.js": "bee90f888bf1bfa8f6bd99523db335c24caeecf8ccb1a07ead87f5d366a6d8b9",
+        "assets/monthly/monthly-editor.js": "ca3750cb958ca7a4fc970c86592bb234303d06d276029db0d38c6ce67a2e5c71",
+        "assets/monthly/monthly-editor.css": "abf26b32b0b2651cfe7bd40feccf2b34cac083b941c9b111787833399d4528d8"
+      },
+      "slices": {
+        "<section class=\"view wrap\" id=\"v-monthly\" … <section class=\"view wrap icv\" id=\"v-thameen-job\"": "ffc37e22ee90925a540dd0390297a406905f6bb5c60b5ec111ec2667a6f55404"
+      }
+    },
+    {
+      "id": "thameen-job",
+      "title": "قالب إعلان وظيفي",
+      "files": {
+        "assets/thameen-job/base.png": "90b99109e5269ea9f2dd4bb709047241def31c6e38a1cfaf14267a0c515b883e",
+        "assets/thameen-job/reference.png": "847f0879d937b06d8106605c6f0bf6f4be778db4747f110624c986065d15a101",
+        "assets/thameen-job/thameen-job-core.js": "ee52c5361e774759b786fb9c92262b4857b6769da824f5c48c6d5734cb332dd0",
+        "assets/thameen-job/thameen-job-render.js": "ea67737cef7ebf3e15e8c9435d6d152f77282768f14b4f2d0a207ca3a3f5a8bc",
+        "assets/thameen-job/thameen-job-editor.js": "92f49cb2b88a106c90808dd153ab3953898df8fc724a5a82cf1f2268d47fcdcf",
+        "assets/thameen-job/thameen-job-editor.css": "cf452082720dca32a95682dad6c1e12d82b8332f6a82609c8d83debb6f1a5c49",
+        "assets/thameen-job/fonts.css": "9aed9f714fc4d958a8bd794799dbbaed81b91376dd3f5685c6832b99f10f4169",
+        "assets/thameen-job/qrcode-generator.js": "164fc2c1c9eaf0a03aa8dfdb855e82e41a5c6922fbad8bb3238116207e26bef7",
+        "assets/thameen-job/fonts/alexandria-arabic-300.woff2": "3f1b192ae38badab198cce40ce0e216ff6fb058925234a547cb0ec5d9772362a",
+        "assets/thameen-job/fonts/alexandria-arabic-400.woff2": "12b6fcccf51efd01b70e9c477e1d411b3eb14f90e1f109181fda12b24b27c019",
+        "assets/thameen-job/fonts/alexandria-arabic-500.woff2": "376f66859ed36d83fb43bd1ca8b0a89bd1ebe88002b1abc35917a6baa61263bb",
+        "assets/thameen-job/fonts/alexandria-arabic-600.woff2": "73aaa55f3a3dd4fd524a7c7ee38355c14de74f8fce9de9450856012506a220cf",
+        "assets/thameen-job/fonts/alexandria-arabic-700.woff2": "dce0b86c40a96ffbeedbe24d2ea6e358749b6590fe1e016a109558e8240c90c7",
+        "assets/thameen-job/fonts/alexandria-arabic-800.woff2": "cde4d421c4fef8b983740b42fad009beb3b39680e2446437c8f4787053a6e300",
+        "assets/thameen-job/fonts/alexandria-arabic-900.woff2": "7256ac7f66f0e32a1251b0075140b0b0ac6c658fc3308b2fa2fd7c78927755f6",
+        "assets/thameen-job/fonts/alexandria-latin-300.woff2": "62a31834da2119d8e306d6c8416397beccf430607a0b87cf54903f6cf4c4d6d6",
+        "assets/thameen-job/fonts/alexandria-latin-400.woff2": "82215db8ea654708d92829ecca96f33dff5c7f571ba76e6902abc7e93f4127e4",
+        "assets/thameen-job/fonts/alexandria-latin-500.woff2": "6c5f18eb6c680061135d9d417d13d8f142edc0779ee6c7635b5e85eb664b9cde",
+        "assets/thameen-job/fonts/alexandria-latin-600.woff2": "89da8554698ca09884b53a465bece84c45fac99ce0c220267232a2f69d238bf0",
+        "assets/thameen-job/fonts/alexandria-latin-700.woff2": "b9162e96620b03b5da49fa6d5c0b68834942659481d7be10dbff7895b38da3bc",
+        "assets/thameen-job/fonts/alexandria-latin-800.woff2": "16c668298056f66f596e29be7ae326e832c4632eda6720e8d25a67d9a4dac8f1",
+        "assets/thameen-job/fonts/alexandria-latin-900.woff2": "0745c43ec52f3292f99e3b0a75894815c1a3fd6e865b5df6f66b14329df4b60a",
+        "assets/thameen-job/fonts/cairo-arabic-300.woff2": "6af72a65fa687a191ef2b5052685ef7d6fc999fded4980107c8cb1a9ec82919b",
+        "assets/thameen-job/fonts/cairo-arabic-400.woff2": "673b09d876a8d35a8e0beb633961ff166b000f51bd2222c4c13e236bc16eaf87",
+        "assets/thameen-job/fonts/cairo-arabic-500.woff2": "9f14ddbaf5c5d952d1c987fc107f0528fcb62449151307687995a8cf4249f719",
+        "assets/thameen-job/fonts/cairo-arabic-600.woff2": "7db1f16449e8c709a9663f077fb1ead2dd8cec168ecac2292b065783b041b617",
+        "assets/thameen-job/fonts/cairo-arabic-700.woff2": "09147def57e55e626f58b97b08590c19130477db1b44c6410e8b2eaa4497fd3d",
+        "assets/thameen-job/fonts/cairo-arabic-800.woff2": "75f1a0a8fb96721a33848dd5d521f7afcb3519d59e213c3b5eecabdb960a6210",
+        "assets/thameen-job/fonts/cairo-arabic-900.woff2": "7b2c8098438580b8a316fae9b1444a128e0a00e868462a393285000e56a6e13f",
+        "assets/thameen-job/fonts/cairo-latin-300.woff2": "38476e147dc7451719be381dcae92dd8789e925c49b87f4ede737342b34c53d7",
+        "assets/thameen-job/fonts/cairo-latin-400.woff2": "cc8b30e9bfe6a385b5619c0d0a34b8f562e02ee4c09ab0637eed496ca3944fcb",
+        "assets/thameen-job/fonts/cairo-latin-500.woff2": "9bb8e2fafc6cca216aaf1b57cec060af174d88a41e5bfe8902dba898a63d1678",
+        "assets/thameen-job/fonts/cairo-latin-600.woff2": "26400cd1ea38935ad4f1154941477d6dd1d57a6e0465d07654e91ad38f43128e",
+        "assets/thameen-job/fonts/cairo-latin-700.woff2": "2fdd535e5cf84aa96b0329bea21f6f060400a4fc699aba9fc3c651a63caa3d03",
+        "assets/thameen-job/fonts/cairo-latin-800.woff2": "4a74c5425b3bc5ba8a7efe4495f7addc8e41055f1246efae01992328f3e8db0a",
+        "assets/thameen-job/fonts/cairo-latin-900.woff2": "b592cbd3146f76d70e35b1cb5807a0df441c83c29a5bc70d7b68c4269cc8444d",
+        "assets/thameen-job/fonts/tajawal-arabic-300.woff2": "075577f2a1faca2f668002264e4eefdc70b7d70362cce17435f8c041f6361bd3",
+        "assets/thameen-job/fonts/tajawal-arabic-400.woff2": "23b83b14d389fe939ef93df560ce5da3a992daa34ef4236ab4738bdf47b27855",
+        "assets/thameen-job/fonts/tajawal-arabic-500.woff2": "a16a687f3e55917fa09a5592d74efcb5287f1a8ae73bbf14c0a7f1cea911ecc2",
+        "assets/thameen-job/fonts/tajawal-arabic-700.woff2": "00faae007e32de07f97656ea0e51020c682e1e9010f3c2a46869d9eff33fa1ee",
+        "assets/thameen-job/fonts/tajawal-arabic-800.woff2": "40b611385ec69e8ad97ba2cd107190f4a24a15380e44918073ff73bf3ba0f4a1",
+        "assets/thameen-job/fonts/tajawal-arabic-900.woff2": "6645ff32e249aa869dcdf3c2b5431f18408078f68da151efd496f4711422ae1a",
+        "assets/thameen-job/fonts/tajawal-latin-300.woff2": "d2c657214a232704251c3ad2733fefde88159c61e9b30b424502acabd6ff7427",
+        "assets/thameen-job/fonts/tajawal-latin-400.woff2": "b081f7bf790678b56a2c0502651d6873cbabc09e78fe40655df15f918b1e369b",
+        "assets/thameen-job/fonts/tajawal-latin-500.woff2": "9986de5db80ec050300f1cea25d651a5779ae62b91a39b5667ac23d0c7668cbb",
+        "assets/thameen-job/fonts/tajawal-latin-700.woff2": "de8f431c146ab1feb612cb7ced0842ae5c4e2f12067d13db0badeca73977200b",
+        "assets/thameen-job/fonts/tajawal-latin-800.woff2": "00241262004f96088a827ad4c5d423dbbc0648224e1cd990e5e5ff8e912157c9",
+        "assets/thameen-job/fonts/tajawal-latin-900.woff2": "518d9efed800bdd33e0b5b09b2fe59debfff6656e5ea6e3b7169b26cbad269bc"
+      },
+      "slices": {
+        "<section class=\"view wrap icv\" id=\"v-thameen-job\" … </section>": "2a7c602039eea7dcd5a0d0e222d58f47580d4c546cdfb851ff3f56dc8e1e2a08"
+      }
+    }
+  ]
+}
