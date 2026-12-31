@@ -63,10 +63,9 @@ function draftEmail(staff) {
   return String(staff && staff.email || '').trim().toLowerCase();
 }
 
-const DRAFT_TEXT_MAX = 2000;
-const DRAFT_IMAGE_MAX = 900000;
-const DRAFT_JSON_MAX = 64 * 1024;
-const DRAFT_JSON_IMAGE_MAX = 960 * 1024;
+const DRAFT_TEXT_MAX = 10000;
+const DRAFT_IMAGE_MAX = 2 * 1024 * 1024;
+const DRAFT_JSON_MAX = 2 * 1024 * 1024;
 const DRAFT_KEYS_MAX = 80;
 const DRAFT_LIST_MAX = 200;
 const DRAFT_NODES_MAX = 4000;
@@ -79,7 +78,6 @@ function inspectDraftValue(value, key, depth, acc) {
   if (typeof value === 'string') {
     const image = key === 'image' && value.startsWith('data:image/');
     if (value.length > (image ? DRAFT_IMAGE_MAX : DRAFT_TEXT_MAX)) return 'draft_too_large';
-    if (image) acc.hasImage = true;
     return null;
   }
   if (value == null || typeof value === 'number' || typeof value === 'boolean') return null;
@@ -110,11 +108,10 @@ export function validateThameenJobDraft(draft) {
   let json;
   try { json = JSON.stringify(draft); } catch { return 'bad_draft'; }
   if (typeof json !== 'string') return 'bad_draft';
-  const acc = { nodes: 0, hasImage: false };
+  const acc = { nodes: 0 };
   const err = inspectDraftValue(draft, '', 0, acc);
   if (err) return err;
-  const max = acc.hasImage ? DRAFT_JSON_IMAGE_MAX : DRAFT_JSON_MAX;
-  if (Buffer.byteLength(json) > max) return 'draft_too_large';
+  if (Buffer.byteLength(json) > DRAFT_JSON_MAX) return 'draft_too_large';
   return null;
 }
 
@@ -151,7 +148,10 @@ export async function handleThameenJob(p, method, deps) {
         return true;
       }
       let body;
-      try { body = await deps.readJson(); } catch { deps.json(400, { error: 'bad_body' }); return true; }
+      try { body = await deps.readJson(); } catch (e) {
+        deps.json(e && e.message === 'body_too_large' ? 413 : 400, { error: e && e.message === 'body_too_large' ? 'too_large' : 'bad_body' });
+        return true;
+      }
       if (!body || typeof body !== 'object' || !body.draft || typeof body.draft !== 'object') {
         deps.json(400, { error: 'bad_draft' });
         return true;

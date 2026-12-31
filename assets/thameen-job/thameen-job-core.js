@@ -294,6 +294,12 @@
     return Number.isFinite(n) ? n : fallback;
   }
 
+  function mergeGrad(raw) {
+    if (raw == null) return raw === null ? null : undefined;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+    return { ang: asNum(raw.ang, 0), span: asNum(raw.span, 58) };
+  }
+
   function mergeStyle(raw, fallback) {
     const st = textStyle(fallback);
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return st;
@@ -308,7 +314,10 @@
     if (typeof raw.align === 'string') st.align = raw.align;
     if (typeof raw.valign === 'string') st.valign = raw.valign;
     if (typeof raw.dir === 'string') st.dir = raw.dir;
-    if (raw.colorGrad && typeof raw.colorGrad === 'object') st.colorGrad = { ang: asNum(raw.colorGrad.ang, 0), span: asNum(raw.colorGrad.span, 58) };
+    if (Object.prototype.hasOwnProperty.call(raw, 'colorGrad')) {
+      const grad = mergeGrad(raw.colorGrad);
+      if (grad !== undefined) st.colorGrad = grad;
+    }
     return st;
   }
 
@@ -320,6 +329,10 @@
     });
     if (typeof raw.fill === 'string') box.fill = raw.fill;
     box.auto = asBool(raw.auto, box.auto);
+    if (Object.prototype.hasOwnProperty.call(raw, 'fillGrad')) {
+      const grad = mergeGrad(raw.fillGrad);
+      if (grad !== undefined) box.fillGrad = grad;
+    }
     return clampBox(box);
   }
 
@@ -328,11 +341,15 @@
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return section;
     section.headToItems = asNum(raw.headToItems, section.headToItems);
     section.itemGap = asNum(raw.itemGap, section.itemGap);
-    const bullets = raw.bullets && typeof raw.bullets === 'object' ? raw.bullets : {};
+    const bullets = raw.bullets && typeof raw.bullets === 'object' && !Array.isArray(raw.bullets) ? raw.bullets : {};
     section.bullets.size = asNum(bullets.size, section.bullets.size);
     if (typeof bullets.color === 'string') section.bullets.color = bullets.color;
     if (typeof bullets.shape === 'string') section.bullets.shape = bullets.shape;
     section.bullets.gap = asNum(bullets.gap, section.bullets.gap);
+    if (Object.prototype.hasOwnProperty.call(bullets, 'colorGrad')) {
+      const grad = mergeGrad(bullets.colorGrad);
+      if (grad !== undefined) section.bullets.colorGrad = grad;
+    }
     return section;
   }
 
@@ -379,7 +396,10 @@
     d.sections.benefits = mergeSection(sections.benefits, d.sections.benefits);
     const gaps = raw.gaps && typeof raw.gaps === 'object' ? raw.gaps : {};
     d.gaps.boxes = asNum(gaps.boxes, d.gaps.boxes);
-    return normalizeFonts(d);
+    const walk = (st) => { if (st && st.font) st.font = canonFont(st.font); };
+    Object.keys(d.styles).forEach((k) => walk(d.styles[k]));
+    ['conditions', 'benefits'].forEach((key) => (d[key] || []).forEach((it) => walk(it && it.style)));
+    return d;
   }
 
   function resetElement(state, id) {

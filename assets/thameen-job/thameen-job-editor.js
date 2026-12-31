@@ -131,11 +131,11 @@
           });
           if (seq !== saveSeq) return true;
           if (r.ok) serverOk = true;
-          else if (explicit && r.status !== 503 && r.status !== 404) {
+          else if (r.status !== 503 && r.status !== 404) {
             note('تعذّر حفظ المسودة على الخادم.');
           }
         } catch (e) {
-          if (explicit && !staticHost()) note('تعذّر حفظ المسودة على الخادم.');
+          if (!staticHost()) note('تعذّر حفظ المسودة على الخادم.');
         }
       }
       if (seq !== saveSeq) return true;
@@ -148,7 +148,7 @@
       if (explicit) {
         if (serverOk || staticHost() || !serverTried) note(serverOk ? 'حُفظت المسودة في حسابك.' : 'حُفظت المسودة على هذا الجهاز.');
         else if (!serverOk) note('حُفظت المسودة على هذا الجهاز. تعذّر حفظها في حسابك.');
-      } else if (!explicit) {
+      } else if (serverOk || !serverTried) {
         note('');
       }
       return true;
