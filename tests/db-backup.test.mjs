@@ -1,7 +1,7 @@
 /** نسخ ما قبل الترحيل: بلا مسار لا عمل، والفشل مغلق، والحذف يقتصر على ملفات السكربت. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -70,6 +70,36 @@ test('الاحتفاظ يحذف الأقدم من ملفات السكربت فق
   assert.equal(BACKUP_NAME_RE.test('art-pre-migrate-20260101T000000Z.sql.gz'), true);
   assert.equal(BACKUP_NAME_RE.test('other.sql.gz'), false);
   assert.equal(readFileSync(path.join(dir, 'keep-me.txt'), 'utf8'), 'x');
+});
+
+test('مجلد يطابق نمط الاسم لا يُحذف ولا يُسقط التقليم', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'art-keep-dir-'));
+  mkdirSync(path.join(dir, 'art-pre-migrate-20260101T000000Z.sql.gz'));
+  writeFileSync(path.join(dir, 'art-pre-migrate-20260102T000000Z.sql.gz'), 'b');
+  writeFileSync(path.join(dir, 'art-pre-migrate-20260103T000000Z.sql.gz'), 'c');
+  writeFileSync(path.join(dir, 'art-pre-migrate-20260104T000000Z.sql.gz'), 'd');
+  const removed = await pruneOwnBackups(dir, 2);
+  assert.deepEqual(removed, ['art-pre-migrate-20260102T000000Z.sql.gz']);
+  const left = readdirSync(dir).sort();
+  assert.deepEqual(left, [
+    'art-pre-migrate-20260101T000000Z.sql.gz',
+    'art-pre-migrate-20260103T000000Z.sql.gz',
+    'art-pre-migrate-20260104T000000Z.sql.gz'
+  ]);
+});
+
+test('مسار النسخ إن كان ملفًا يفشل مغلقًا برمز backup_failed', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'art-bak-file-'));
+  const asFile = path.join(dir, 'not-a-dir');
+  writeFileSync(asFile, 'x');
+  await assert.rejects(
+    () => backupBeforeMigrate(
+      { query: async () => ({ rows: [{ n: '160000' }] }) },
+      null,
+      { ART_BACKUP_DIR: asFile, DATABASE_URL: 'postgresql://art:x@127.0.0.1:5432/art' }
+    ),
+    (e) => e instanceof BackupError && e.code === 'backup_failed'
+  );
 });
 
 test('عند ضبط المسار بلا DATABASE_URL يُرفض النسخ', async () => {

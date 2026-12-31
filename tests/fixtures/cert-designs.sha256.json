@@ -7,7 +7,7 @@
         "assets/cert-bg.jpg": "d2860d479878fbf876d0998450774faeff11153cb84cbfe2fb5ff64ca3a0008a"
       },
       "slices": {
-        "<section class=\"view wrap icv\" id=\"v-cert\" … <section class=\"view wrap icv\" id=\"v-condo\"": "3f36ad25b285c6c5480c1cd9733815656a210f89a2146bb9183a6612d1693e78",
+        "<section class=\"view wrap icv\" id=\"v-cert\" … <section class=\"view wrap icv\" id=\"v-pptx\"": "93475db07a029d81c48eb14ec04f052a73d8f7375abca7208ee17a0aa1e83319",
         "const CERT_SZ={min:36,max:120,step:3}; … /* ===== clip export": "2c8611f7c94ff9e9c2336c2f7e56465c9edd496cba22312a93d58fc82789452f"
       }
     },
@@ -90,7 +90,7 @@
         "assets/bumper-2.mp4": "907623f55606e0e816aa798765362140508837dc91f8ed1d6c28719badf9d485"
       },
       "slices": {
-        "<section class=\"view wrap ecv\" id=\"v-endcard\" … <section class=\"view wrap icv qrv\" id=\"v-qr\"": "8707bee4a898ddab6b4139991ee05257e1b321e6ba2a8a4909a1fd3caa023ab8",
+        "<section class=\"view wrap ecv\" id=\"v-endcard\" … <section class=\"view wrap icv mlv\" id=\"v-mlib\"": "e274b0ad7424849dfc3d44ed4a2650134a6a9d8b03e71d7e070ab6787d4f6fa5",
         "const SOCIAL=(()=>{ … /* ===== ZadTextFX:": "242173b1556a81037a6ec860749479e6f66cecd7a32d74467a70724bb9cd2563"
       }
     },

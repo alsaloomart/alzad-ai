@@ -128,10 +128,19 @@ export async function resolvePgDump(serverMajor, env = process.env) {
 
 export async function pruneOwnBackups(dir, keep) {
   const names = (await readdir(dir)).filter((n) => BACKUP_NAME_RE.test(n)).sort();
-  const extra = names.length - keep;
+  const files = [];
+  for (const name of names) {
+    try {
+      const st = await stat(path.join(dir, name));
+      if (st.isFile()) files.push(name);
+    } catch {
+      /* مسار غير قابل للقراءة يُتخطى حتى لا يُسقط الخادم بعد نسخة ناجحة */
+    }
+  }
+  const extra = files.length - keep;
   if (extra <= 0) return [];
   const removed = [];
-  for (const name of names.slice(0, extra)) {
+  for (const name of files.slice(0, extra)) {
     await unlink(path.join(dir, name));
     removed.push(name);
   }
@@ -180,45 +189,56 @@ export async function backupBeforeMigrate(pool, log, env = process.env) {
     }
     return { skipped: true };
   }
-  const databaseUrl = env.DATABASE_URL || '';
-  if (!databaseUrl) throw new BackupError('database_url_missing', 'لا يمكن النسخ بلا إعداد اتصال');
-
-  let serverMajor = 0;
   try {
-    const r = await pool.query("SELECT current_setting('server_version_num') AS n");
-    serverMajor = serverMajorFromNum(r.rows[0] && r.rows[0].n);
-  } catch {
-    throw new BackupError('server_version_unreadable', 'تعذّر قراءة إصدار خادم القاعدة');
-  }
-  if (!serverMajor) throw new BackupError('server_version_unreadable', 'إصدار خادم القاعدة غير مفهوم');
+    const databaseUrl = env.DATABASE_URL || '';
+    if (!databaseUrl) throw new BackupError('database_url_missing', 'لا يمكن النسخ بلا إعداد اتصال');
 
-  const dumpEnv = pgDumpEnv(databaseUrl, env);
-  const client = await resolvePgDump(serverMajor, dumpEnv);
-  if (client.major < serverMajor) {
-    log?.error('db_backup_client_older', { clientMajor: client.major, serverMajor });
-    throw new BackupError('pg_dump_older_than_server', 'عميل النسخ أقدم من خادم القاعدة');
-  }
-  if (client.major !== serverMajor) {
-    log?.warn('db_backup_client_mismatch', { clientMajor: client.major, serverMajor });
-  }
-
-  await mkdir(dir, { recursive: true });
-  let dest = path.join(dir, stampName());
-  for (let seq = 1; seq < 20; seq += 1) {
+    let serverMajor = 0;
     try {
-      await stat(dest);
-      dest = path.join(dir, stampName(new Date(), seq));
-    } catch {
-      break;
+      const r = await pool.query("SELECT current_setting('server_version_num') AS n");
+      serverMajor = serverMajorFromNum(r.rows[0] && r.rows[0].n);
+    } catch (e) {
+      if (e instanceof BackupError) throw e;
+      throw new BackupError('server_version_unreadable', 'تعذّر قراءة إصدار خادم القاعدة');
     }
-  }
+    if (!serverMajor) throw new BackupError('server_version_unreadable', 'إصدار خادم القاعدة غير مفهوم');
 
-  log?.info('db_backup_started', { file: path.basename(dest), serverMajor, clientMajor: client.major });
-  try {
-    await gzipDump(client.bin, dest, dumpEnv);
-    await verifyGzipDump(dest);
+    const dumpEnv = pgDumpEnv(databaseUrl, env);
+    const client = await resolvePgDump(serverMajor, dumpEnv);
+    if (client.major < serverMajor) {
+      log?.error('db_backup_client_older', { clientMajor: client.major, serverMajor });
+      throw new BackupError('pg_dump_older_than_server', 'عميل النسخ أقدم من خادم القاعدة');
+    }
+    if (client.major !== serverMajor) {
+      log?.warn('db_backup_client_mismatch', { clientMajor: client.major, serverMajor });
+    }
+
+    await mkdir(dir, { recursive: true });
+    let dest = path.join(dir, stampName());
+    for (let seq = 1; seq < 20; seq += 1) {
+      try {
+        await stat(dest);
+        dest = path.join(dir, stampName(new Date(), seq));
+      } catch {
+        break;
+      }
+    }
+
+    log?.info('db_backup_started', { file: path.basename(dest), serverMajor, clientMajor: client.major });
+    try {
+      await gzipDump(client.bin, dest, dumpEnv);
+      await verifyGzipDump(dest);
+    } catch (e) {
+      try { await unlink(dest); } catch {}
+      if (e instanceof BackupError) throw e;
+      throw new BackupError('backup_io', 'تعذّر حفظ النسخة الاحتياطية');
+    }
+
+    const keep = backupKeep(env);
+    const removed = await pruneOwnBackups(dir, keep);
+    log?.info('db_backup_ok', { file: path.basename(dest), keep, pruned: removed.length });
+    return { skipped: false, file: dest, serverMajor, clientMajor: client.major };
   } catch (e) {
-    try { await unlink(dest); } catch {}
     if (e instanceof BackupError) {
       log?.error('db_backup_failed', { reason: e.reason });
       throw e;
@@ -226,9 +246,4 @@ export async function backupBeforeMigrate(pool, log, env = process.env) {
     log?.error('db_backup_failed', { reason: 'io' });
     throw new BackupError('backup_io', 'تعذّر حفظ النسخة الاحتياطية');
   }
-
-  const keep = backupKeep(env);
-  const removed = await pruneOwnBackups(dir, keep);
-  log?.info('db_backup_ok', { file: path.basename(dest), keep, pruned: removed.length });
-  return { skipped: false, file: dest, serverMajor, clientMajor: client.major };
 }

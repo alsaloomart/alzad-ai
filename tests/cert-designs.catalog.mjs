@@ -23,7 +23,7 @@ export const CERT_DESIGNS = [
     title: 'شهادة شكر وتقدير',
     files: ['assets/cert-bg.jpg'],
     slices: [
-      ['<section class="view wrap icv" id="v-cert"', '<section class="view wrap icv" id="v-condo"'],
+      ['<section class="view wrap icv" id="v-cert"', '<section class="view wrap icv" id="v-pptx"'],
       ['const CERT_SZ={min:36,max:120,step:3};', '/* ===== clip export']
     ]
   },
@@ -86,7 +86,7 @@ export const CERT_DESIGNS = [
     title: 'كليشة الختام',
     files: ['assets/cliche-h.png', 'assets/cliche-v.png', 'assets/bumper-1.mp4', 'assets/bumper-2.mp4'],
     slices: [
-      ['<section class="view wrap ecv" id="v-endcard"', '<section class="view wrap icv qrv" id="v-qr"'],
+      ['<section class="view wrap ecv" id="v-endcard"', '<section class="view wrap icv mlv" id="v-mlib"'],
       ['const SOCIAL=(()=>{', '/* ===== ZadTextFX:']
     ]
   },

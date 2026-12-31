@@ -64,6 +64,10 @@ function startBackgroundDbRetry() {
         log.error('db_backup_failed_refuse_migrate', { reason: e.reason || 'backup_failed' });
         process.exit(1);
       }
+      if (e && e.code === 'cert_guard_failed') {
+        log.error('cert_guard_failed_refuse_start', { reason: e.reason || 'cert_guard_failed' });
+        process.exit(1);
+      }
       log.warn('db_background_retry_failed', { code: e && e.code });
     } finally {
       backgroundBusy = false;
@@ -78,6 +82,10 @@ if (cfg.databaseUrl) {
   } catch (e) {
     if (e && e.code === 'backup_failed') {
       log.error('db_backup_failed_refuse_migrate', { reason: e.reason || 'backup_failed' });
+      process.exit(1);
+    }
+    if (e && e.code === 'cert_guard_failed') {
+      log.error('cert_guard_failed_refuse_start', { reason: e.reason || 'cert_guard_failed' });
       process.exit(1);
     }
     log.error('db_unavailable_visitor_mode', { code: e && e.code });

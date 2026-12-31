@@ -3,6 +3,7 @@
  * O(1) مكاني لكل محاولة (تجمع اتصال واحد).
  */
 import { createPool, migrate, createStore } from './db.mjs';
+import { guardedEnsureBuiltinTemplates } from './cert-guard.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -24,6 +25,7 @@ export async function tryConnectDatabase(cfg, log) {
     pool = createPool(cfg);
     pool.on('error', () => log?.warn('db_pool_error'));
     await migrate(pool, log);
+    await guardedEnsureBuiltinTemplates(pool, log);
     return { pool, store: createStore(pool) };
   } catch (e) {
     if (pool) await pool.end().catch(() => {});
@@ -43,7 +45,7 @@ export async function connectWithStartupRetry(cfg, log, { startupMs = 60_000, in
       return await tryConnectDatabase(cfg, log);
     } catch (e) {
       lastErr = e;
-      if (e && e.code === 'backup_failed') throw e;
+      if (e && (e.code === 'backup_failed' || e.code === 'cert_guard_failed')) throw e;
       attempt += 1;
       const backoff = Math.min(maxDelayMs, initialDelayMs * 2 ** (attempt - 1));
       const wait = Math.min(backoff, Math.max(0, deadline - Date.now()));
